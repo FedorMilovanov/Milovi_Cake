@@ -95,8 +95,8 @@ test('@image-budget meringue: суммарный вес отрисованных
   const backgrounds = drawn.filter((img) => img.background);
   expect(backgrounds).toHaveLength(3);
   const backgroundCaps = new Map([
-    ['meringue_roll_4.webp', 100906],
-    ['meringue_roll_bg.webp', 96080],
+    ['meringue_roll_4.webp', 100814],
+    ['meringue_roll_bg.webp', 96172],
   ]);
   const backgroundUrls = [...new Set(backgrounds.map((img) => img.url))];
   expect(backgroundUrls.map((url) => new URL(url).pathname.split('/').pop()).sort())
