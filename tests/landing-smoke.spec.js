@@ -2558,6 +2558,32 @@ test('meringue first paint is not gated by deferred navigation or a loading scre
   await expect(page.locator('#faq')).toBeAttached();
 });
 
+test('meringue decorative backgrounds remain lazy and fill their sections', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));
+  await page.goto('/meringue-roll/', {waitUntil:'domcontentloaded'});
+  const images=page.locator('img.style-band-photo,img.delivery-bg');
+  await expect(images).toHaveCount(3);
+  const sources=['../img/meringue_roll_bg.webp','../img/meringue_roll_bg.webp','../img/meringue_roll_4.webp'];
+  for(let i=0;i<3;i++){
+    const image=images.nth(i);
+    await expect(image).toHaveAttribute('src',sources[i]);
+    await expect(image).toHaveAttribute('loading','lazy');
+    await expect(image).toHaveAttribute('alt','');
+    await expect(image).toHaveAttribute('aria-hidden','true');
+    await image.scrollIntoViewIfNeeded();
+    await expect.poll(()=>image.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
+    const geometry=await image.evaluate(e=>{
+      const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),s=getComputedStyle(e);
+      return {delta:Math.max(Math.abs(r.width-p.width),Math.abs(r.height-p.height),Math.abs(r.left-p.left),Math.abs(r.top-p.top)),fit:s.objectFit,opacity:s.opacity,filter:s.filter};
+    });
+    expect(geometry.delta).toBeLessThanOrEqual(1);
+    expect(geometry.fit).toBe('cover');
+    if(i<2)expect(geometry.opacity).toBe('0.08');
+    else expect(geometry.filter).toBe('brightness(0.12) saturate(0.5)');
+  }
+});
+
 for (const route of ['/prigorody/', '/certificates/', '/call/']) {
   for (const theme of ['light', 'dark']) {
     test('document paints before deferred consent loader on ' + route + ' (' + theme + ')', async ({page}) => {

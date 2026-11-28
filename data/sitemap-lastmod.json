@@ -14,7 +14,7 @@
       "date": "2026-11-20"
     },
     "/meringue-roll/": {
-      "hash": "d1468fe32985de209186671bf19b408f834690d38abecf2b3680936209a40585",
+      "hash": "42ca405015862133485c88179fd631c04a8a0f4dac1e8ae592b2c46485a9ed71",
       "date": "2026-11-28"
     },
     "/prigorody/": {
@@ -83,7 +83,8 @@
     },
     "/gallery/": {
       "hash": "d85be64647a4d18596073493b947a3626190f5e61f039b0efdc657b200ba6540",
-      "date": "2026-11-20"
+      "date": "2026-11-20",
+      "gallery_data_hash": "4cf3ec90c1d7e482e59bcf9155eb03cd1f3eb89d68138acb068979d180eef383"
     },
     "/tort-s-dostavkoy/": {
       "hash": "464cf043d4b368ee8b0fad17dc87904b7993a4e5d8700a69481f07816e84cd7f",

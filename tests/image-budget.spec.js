@@ -86,10 +86,29 @@ test('@image-budget meringue: суммарный вес отрисованных
   await scrollThrough(page);
   await page.waitForTimeout(600);
 
+  // These two existing CSS background assets became native lazy images.
+  // Keep the historical foreground budget unchanged and account for every
+  // background byte separately, with the original asset sizes as hard caps.
   const drawn = await page.evaluate(() => [...document.images]
     .filter((img) => img.currentSrc && img.currentSrc.startsWith(location.origin))
-    .map((img) => img.currentSrc));
-  const unique = [...new Set(drawn)];
+    .map((img) => ({ url: img.currentSrc, background: img.matches('.style-band-photo, .delivery-bg') })));
+  const backgrounds = drawn.filter((img) => img.background);
+  expect(backgrounds).toHaveLength(3);
+  const backgroundCaps = new Map([
+    ['meringue_roll_4.webp', 100814],
+    ['meringue_roll_bg.webp', 96172],
+  ]);
+  const backgroundUrls = [...new Set(backgrounds.map((img) => img.url))];
+  expect(backgroundUrls.map((url) => new URL(url).pathname.split('/').pop()).sort())
+    .toEqual([...backgroundCaps.keys()].sort());
+  let backgroundTotal = 0;
+  for (const url of backgroundUrls) {
+    const size = await sizeOf(page, bytes, url);
+    expect(size, url).toBeLessThanOrEqual(backgroundCaps.get(new URL(url).pathname.split('/').pop()));
+    backgroundTotal += size;
+  }
+  expect(backgroundTotal).toBeLessThanOrEqual(196986);
+  const unique = [...new Set(drawn.filter((img) => !img.background).map((img) => img.url))];
 
   let total = 0;
   const heavy = [];

@@ -14,6 +14,8 @@
 Для городских страниц дата дополнительно проставляется в
 `prigorody/_cities.csv` (колонка `lastmod`), потому что этот файл — источник
 истины для `scripts/sync_prigorody_sitemap.py --check`.
+Галерея дополнительно учитывает единственный источник карточек js/gallery/data.js;
+его отдельный хэш хранится рядом с HTML-хэшем, без изменения дат других страниц.
 
 Run:
     python3 scripts/sync_sitemap_lastmod.py           # обновить sitemap и состояние
@@ -49,6 +51,35 @@ def content_hash(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     text = REVISION_SUFFIX.sub("", text)
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def page_state(url_path: str, digest: str, previous: dict[str, str],
+               lastmod: str, today: str, gallery_digest: str | None = None) -> dict[str, str]:
+    unchanged = previous.get("hash") == digest
+    if url_path == "/gallery/":
+        if gallery_digest is None:
+            raise ValueError("Gallery fingerprint is required")
+        unchanged = unchanged and previous.get("gallery_data_hash") == gallery_digest
+    record = {"hash": digest, "date": previous.get("date", lastmod) if unchanged else today}
+    if url_path == "/gallery/":
+        record["gallery_data_hash"] = gallery_digest
+    return record
+
+
+def check_gallery_fingerprint_contract() -> None:
+    route = "/gallery/"
+    old = {"hash": "html", "date": "2026-01-01", "gallery_data_hash": "data"}
+    assert page_state(route, "html", old, "2026-01-01", "2026-01-02", "data") == old
+    assert page_state(route, "html", old, "2026-01-01", "2026-01-02", "new") == {
+        "hash": "html", "date": "2026-01-02", "gallery_data_hash": "new"
+    }
+    assert page_state(route, "new-html", old, "2026-01-01", "2026-01-02", "data")["date"] == "2026-01-02"
+    assert page_state("/", "html", old, "2026-01-01", "2026-01-02") == {
+        "hash": "html", "date": "2026-01-01"
+    }
+    # Even on the same day the stored dependency must match the new content.
+    assert page_state(route, "html", old, "2026-01-01", "2026-01-01", "new") != old
+    assert page_state(route, "html", {}, "2026-01-01", "2026-01-02", "data")["date"] == "2026-01-02"
 
 
 def load_state() -> dict[str, dict[str, str]]:
@@ -113,13 +144,14 @@ def main() -> int:
             continue
         digest = content_hash(path)
         previous = state.get(url_path) or {}
-        if previous.get("hash") == digest:
-            changed_on = previous.get("date", lastmod)
-        else:
-            changed_on = today
+        gallery_digest = content_hash(ROOT / "js" / "gallery" / "data.js") if url_path == "/gallery/" else None
+        record = page_state(url_path, digest, previous, lastmod, today, gallery_digest)
+        changed_on = record["date"]
         if changed_on != lastmod:
             problems.append(f"{url_path}: в sitemap {lastmod}, по контенту {changed_on}")
-        new_state[url_path] = {"hash": digest, "date": changed_on}
+        if url_path == "/gallery/" and previous != record:
+            problems.append(f"{url_path}: fingerprint галереи не синхронизирован")
+        new_state[url_path] = record
         dates[url_path] = changed_on
 
     stale_state = sorted(set(state) - set(new_state))
@@ -127,6 +159,7 @@ def main() -> int:
         problems.append(f"{gone}: запись есть в состоянии, но URL больше нет в sitemap")
 
     if args.check:
+        check_gallery_fingerprint_contract()
         if problems:
             raise SystemExit(
                 "sitemap lastmod расходится с контентом:\n- "
@@ -143,11 +176,12 @@ def main() -> int:
             f"<lastmod>{dates[url_path]}</lastmod>", body, count=1
         )
         text = text.replace(body, replacement, 1)
-    SITEMAP.write_text(text, encoding="utf-8")
+    SITEMAP.write_text(text, encoding="utf-8", newline="\n")
     STATE.parent.mkdir(parents=True, exist_ok=True)
     STATE.write_text(
         json.dumps({"schema_version": 1, "pages": new_state}, ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8",
+        newline="\n",
     )
     csv_changed = update_cities_csv(dates)
     bumped = sum(1 for p in problems if "по контенту" in p)
