@@ -149,8 +149,8 @@ def main() -> int:
         changed_on = record["date"]
         if changed_on != lastmod:
             problems.append(f"{url_path}: в sitemap {lastmod}, по контенту {changed_on}")
-        if url_path == "/gallery/" and previous != record:
-            problems.append(f"{url_path}: fingerprint галереи не синхронизирован")
+        if previous != record:
+            problems.append(f"{url_path}: fingerprint контента не синхронизирован")
         new_state[url_path] = record
         dates[url_path] = changed_on
 
