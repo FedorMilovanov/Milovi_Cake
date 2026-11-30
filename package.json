@@ -56,6 +56,6 @@
     "esbuild": "0.28.2",
     "html-validate": "^11.21.1",
     "playwright": "1.65.1",
-    "terser": "5.51.2"
+    "terser": "5.51.4"
   }
 }
