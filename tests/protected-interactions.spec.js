@@ -243,6 +243,8 @@ test.describe('premium baseline consolidation contracts', () => {
     for (const route of ['/', '/prigorody/pushkin/']) {
       for (const badge of ['google', 'yandex']) {
         await page.goto(route, { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('#reviewsModalTemplate')).toHaveCount(1);
+        await expect(page.locator('#reviewsModal')).toHaveCount(0);
         // A natural press can span several frames while the section enters view.
         await page.locator(`.map-badge-${badge}`).click({ delay: 150 });
         try {
@@ -272,6 +274,8 @@ test.describe('premium baseline consolidation contracts', () => {
   test('review lists have named keyboard scroll regions', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 700 });
     await page.goto('/prigorody/pushkin/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#reviewsModalTemplate')).toHaveCount(1);
+    await expect(page.locator('#reviewsModal')).toHaveCount(0);
     await page.locator('.map-badge-google').click({ delay: 150 });
     await expect(page.locator('#reviewsModal')).toHaveClass(/open/);
 
