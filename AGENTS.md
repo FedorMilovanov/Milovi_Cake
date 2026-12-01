@@ -1,12 +1,22 @@
 # AGENTS.md — Milovi Cake
 
+## ENGINEERING FIRST — общий принцип работы (25.11.2026)
+
+**Меньше координационной суеты — больше проверенной инженерной работы за одну волну.** Каноническая модель: [AuditRepo Operating Model — ENGINEERING FIRST](https://github.com/FedorMilovanov/AuditRepo/blob/main/AUDITREPO_OPERATING_MODEL.md). Прямые поручения владельца действуют немедленно в разрешённой зоне, не дожидаясь слияния документации.
+
+- По умолчанию агент самостоятельно ведёт назначенный scope от диагностики до исправления и пропорциональной проверки. Связанные мелочи закрывает вместе; не создаёт роли, очереди, согласования и документы ради процесса.
+- «Продолжай» означает следующий полезный блок работы в текущем доступном сеансе. Не выдумывать фоновые действия, не повторять неизменный статус и не перезапускать CI без нового основания. При HOLD — выполнять независимую разрешённую работу.
+- Если поручена сама операция, довести её до проверки результата в точном месте назначения. Issue, PR и handoff не заменяют результат; сохранять действующие разрешения, проверку содержимого и gates.
+- MAX — опциональная роль только в явно назначенном или уже действующем направлении. MAX работает как инженер и интегратор, а не диспетчер микрозадач. Делегировать целостные пакеты только при реальной пользе параллельности/специализации/независимой приёмки; сохранять единственного writer и один содержательный handoff на готовый пакет.
+- Мера результата — устранённая и проверенная причина, готовая дельта и доказательства на точной ревизии, а не число сообщений, коммитов или агентов. Не расширять scope ради искусственной крупности.
+
 > **Если ты ИИ-агент (Arena, Cursor, Copilot, ChatGPT, Claude, Gemini, любая) — этот файл обязателен к прочтению ДО любого изменения кода.**
 >
 > Игнорирование = регресс, который придётся откатывать. Это не теория — за полгода уже было >10 откатов из-за нарушений.
 
 **Владелец проекта:** Виктория Милованова
 **Технический контакт:** через GitHub Issues / прямую переписку
-**Дата документа:** 2026-10-26 | **Версия:** AGENTS-r6
+**Дата документа:** 2026-12-01 | **Версия:** AGENTS-r7
 
 ---
 
@@ -18,6 +28,18 @@
 4. Запрещено трогать список в [§3 PROTECTED FILES] без письменного разрешения владельца.
 5. После правки CSS/JS — обновить revision только изменённых runtime assets и синхронизировать exact asset→revision с `sw.js`.
 6. Перед коммитом — прогнать [§7 ОБЯЗАТЕЛЬНЫЕ ПРОВЕРКИ].
+
+---
+
+## Shared workstation and Remote Commander policy
+
+Follow the [canonical shared execution protocol](https://github.com/FedorMilovanov/AuditRepo/blob/main/LOCAL_EXECUTION_RESOURCE_PROTOCOL.md). These minimum rules apply even if the linked document is temporarily unavailable:
+
+- **API-first, not API-only.** Use GitHub/API for structured repository state and hosted CI for full browser matrices. Use Remote Commander for bounded local batches, worktree edits or short probes when it materially improves speed, quality or evidence. Use a browser when rendered/interactive behavior is the evidence required.
+- Classify the actual workload: LIGHT (targeted reads/short commands/edits), MEDIUM (bounded transforms or isolated probes), HEAVY (full builds/browser matrices, persistent browser/server trees, bulk media). LIGHT and genuinely bounded MEDIUM work do not need a heavy slot. Never split or relabel HEAVY work to evade admission.
+- Before HEAVY work on the shared Windows workstation, obtain fresh Commit/RAM/disk counters and confirm shared admission. Until a cross-process controller is deployed and verified, allow at most one HEAVY job across the workstation; if ownership/admission is unknown, use hosted CI or HOLD. Warn at 75% Commit, deny new HEAVY work at 80%, diagnose at 90%; also deny if free RAM is below 6 GiB or target-disk reserve below 15 GiB. No parallel browser engines.
+- Local WebKit and CUDA are disabled by default; use hosted WebKit CI. A local exception requires explicit owner approval, isolation, one slot and memory supervision. Default browser probe deadline is 10 minutes; heavy local build/QA is 20 minutes unless a separately justified bounded deadline is established.
+- Track and clean only the job's own processes/children. Never terminate owner tabs or unrelated processes. Preserve exact-head checks, source integrity, visual acceptance and all security, rights and release gates.
 
 ---
 
@@ -402,6 +424,14 @@ grep -E "CACHE_NAME|\?v=" sw.js
 
 > **Главная боль владельца:** предыдущие агенты прогоняли десятки Playwright-тестов, отчитывались «61 passed», но в реальной мобильной версии оставались **очевидные баги, которые видно невооружённым глазом**: обрезанная кнопка «Добавить в корзину», цена наезжает на кнопку, полупрозрачная нижняя панель поверх текста, дубли элементов. **Так нельзя. Это проходит мимо носа, как верблюд.**
 
+### Arena Sandbox: Chromium для локального QA
+
+Если задача требует реального браузерного свидетельства в Arena Sandbox, сначала следуйте [каноническому Arena Browser Readiness runbook](https://github.com/FedorMilovanov/AuditRepo/blob/main/references/ARENA_BROWSER_READINESS.md): осмотрите среду, переиспользуйте работающий браузер, выполните настоящий smoke-test и только затем проверяйте целевые страницы.
+
+- Известный воспроизводимый fallback: Chromium 153.0.8010.0 + `@sparticuz/chromium@153.0.0` + `playwright@1.64.1`, изолированно под `/tmp/arena-browser`. Не понижайте уже работающий более новый стек. Наблюдение Chromium 158 в отдельной сессии пока не является полностью закреплённой версией.
+- Не добавляйте Arena bootstrap в проектные `package.json`, lockfile или CI только ради локального браузера. Не повторяйте заблокированный CDN install; не копируйте весь `Chromium.args` и не включайте `--disable-web-security`.
+- Этот fallback даёт Chromium-only evidence. Он не подтверждает WebKit, Firefox, Safari или физическое мобильное устройство. Недоступное покрытие отмечайте как `NOT_TESTED` / `ENVIRONMENT_LIMITATION`, а не как PASS.
+
 ### 11.1 Почему Playwright их пропускал
 Стандартные проверки типа `expect(locator).toBeVisible()` или сравнение скриншотов с baseline ловят только **регрессии относительно предыдущего состояния**. Они НЕ ловят:
 - текст, который **не влезает** в кнопку и обрезается (`overflow` / `text-overflow`);
@@ -489,6 +519,7 @@ grep -E "CACHE_NAME|\?v=" sw.js
 | AGENTS-r4 | 2026-06-06 | Добавлены §11 (визуальный контроль — Playwright НЕ достаточно, протокол скриншотов на 8 ширинах, content-aware guard'ы, правило «верблюда», коварные зоны) и §12 (что можно трогать и в какую сторону + список «не нашего стиля» + премиум-фичи: видео-полоса с магнитным hover, прототип в `_mockups/video-strip-demo.html`). Зафиксировано: синий wave-text hover — ОРИГИНАЛ владельца, не баг. |
 | AGENTS-r5 | 2026-09-06 | Синхронизированы executable contracts: per-asset revisions, fail-closed `!important` baseline, актуальная QA-цепочка (IP/video-schema), mobile-nav alpha 0.94 и запрет volatile aggregate/version claims. |
 | AGENTS-r6 | 2026-10-26 | Зафиксированы SEO/GEO/Schema инварианты: индекс `196158` и GPS `59.83494, 30.350265` (Пулковская ул., 19), синхронизация цен с `js/main.js`, 100% паритет `FAQPage` JSON-LD ↔ видимый HTML и образовательная граница `french.milovicake.ru`. |
+| AGENTS-r7 | 2026-12-01 | Сведены ENGINEERING FIRST, общая политика рабочей станции/API-first и Arena Chromium readiness со ссылками на канонические runbook AuditRepo; устаревшие дубли не копируются. |
 
 ---
 
