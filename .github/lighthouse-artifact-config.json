@@ -70,7 +70,7 @@
             "total-byte-weight": [
               "error",
               {
-                "maxNumericValue": 634880,
+                "maxNumericValue": 532480,
                 "aggregationMethod": "pessimistic"
               }
             ]

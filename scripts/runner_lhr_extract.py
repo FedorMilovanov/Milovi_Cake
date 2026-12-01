@@ -71,23 +71,33 @@ def audit_items(lhr: dict, audit_id: str) -> list[dict]:
 
 
 def lcp_element(lhr: dict) -> dict:
-    """Что именно стало LCP-элементом и из чего сложилась его задержка."""
-    items = audit_items(lhr, "largest-contentful-paint-element")
-    node = ''
-    for item in items:
-        for sub in item.get("items") or []:
-            candidate = (sub.get("node") or {}).get("snippet")
-            if candidate:
-                node = candidate
-                break
-        if node:
-            break
+    """Keep legacy simulated phases separate from modern observed trace phases."""
+    observed_node = ""
+    observed_phases = {}
+    for item in audit_items(lhr, "lcp-phases-insight"):
+        if item.get("type") == "node" and not observed_node:
+            observed_node = item.get("snippet") or ""
+        if item.get("type") != "table":
+            continue
+        for row in item.get("items") or []:
+            phase, duration = row.get("phase"), row.get("duration")
+            if (isinstance(phase, str) and isinstance(duration, (int, float))
+                    and not isinstance(duration, bool) and math.isfinite(duration) and duration >= 0):
+                observed_phases[phase] = round(duration, 1)
+
+    # Legacy phases are simulated; preserve their original keys and meaning.
+    node = ""
     phases = {}
-    for item in items:
-        for sub in item.get("items") or []:
-            if isinstance(sub.get("phase"), str):
-                phases[sub["phase"]] = round(float(sub.get("timing") or 0.0), 1)
-    return {"snippet": node, "phases": phases}
+    for item in audit_items(lhr, "largest-contentful-paint-element"):
+        for row in item.get("items") or []:
+            if not node:
+                node = (row.get("node") or {}).get("snippet") or ""
+            phase, timing = row.get("phase"), row.get("timing")
+            if (isinstance(phase, str) and isinstance(timing, (int, float))
+                    and not isinstance(timing, bool) and math.isfinite(timing) and timing >= 0):
+                phases[phase] = round(timing, 1)
+    return {"snippet": node or observed_node, "phases": phases,
+            "observed_phases": observed_phases}
 
 
 def main_thread(lhr: dict) -> dict:
@@ -368,6 +378,33 @@ def self_test() -> int:
     }
 
     failures = 0
+    legacy_lcp = {"details": {"items": [{"items": [
+        {"node": {"snippet": "<img legacy>"}},
+        {"phase": "TTFB", "timing": 12.34},
+        {"phase": "missing"},
+    ]}]}}
+    modern_lcp = {"details": {"items": [
+        {"type": "table", "items": [
+            {"phase": "timeToFirstByte", "duration": 12.34},
+            {"phase": "elementRenderDelay", "duration": 56.78},
+            {"phase": "resourceLoadDelay", "duration": 0},
+            {"phase": "missing"},
+            {"phase": "invalid", "duration": float("nan")},
+        ]},
+        {"type": "node", "snippet": "<img modern>"},
+    ]}}
+    for name, audits, expected_lcp in (
+        ("modern", {"lcp-phases-insight": modern_lcp},
+         {"snippet": "<img modern>", "phases": {}, "observed_phases": {"timeToFirstByte": 12.3, "elementRenderDelay": 56.8, "resourceLoadDelay": 0}}),
+        ("legacy", {"largest-contentful-paint-element": legacy_lcp},
+         {"snippet": "<img legacy>", "phases": {"TTFB": 12.3}, "observed_phases": {}}),
+        ("both separated", {"lcp-phases-insight": modern_lcp, "largest-contentful-paint-element": legacy_lcp},
+         {"snippet": "<img legacy>", "phases": {"TTFB": 12.3}, "observed_phases": {"timeToFirstByte": 12.3, "elementRenderDelay": 56.8, "resourceLoadDelay": 0}}),
+        ("missing", {}, {"snippet": "", "phases": {}, "observed_phases": {}}),
+    ):
+        ok = lcp_element({"audits": audits}) == expected_lcp
+        failures += not ok
+        print(f"  LCP {name}: {'PASS' if ok else 'FAIL'}")
     synthetic = {
         "audits": {"network-requests": {"details": {"items": [
             {"resourceType": "Script", "transferSize": 120},
