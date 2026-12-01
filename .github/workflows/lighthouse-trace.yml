@@ -76,6 +76,7 @@ jobs:
         if: ${{ github.event.inputs.target == 'artifact' }}
         run: |
           set -euo pipefail
+          node --check scripts/serve_pages_artifact_h2.mjs
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
             -keyout "$RUNNER_TEMP/pages-local.key" \
             -out "$RUNNER_TEMP/pages-local.crt" \
@@ -138,6 +139,10 @@ jobs:
           fi
           urls="${INPUT_URLS:-$default_urls}"
           repeats="${INPUT_REPEATS:-5}"
+          chrome_flags="--headless=new --no-sandbox --disable-dev-shm-usage"
+          if [[ "$target" == "artifact" ]]; then
+            chrome_flags="$chrome_flags --ignore-certificate-errors"
+          fi
           index=0
           for url in $urls; do
             for repeat in $(seq 1 "$repeats"); do
@@ -150,7 +155,7 @@ jobs:
                 --output=json \
                 --output-path="/tmp/trace-$index/report.json" \
                 --quiet \
-                --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage --ignore-certificate-errors"
+                --chrome-flags="$chrome_flags"
               ls -la "/tmp/trace-$index"
               echo "::endgroup::"
             done
