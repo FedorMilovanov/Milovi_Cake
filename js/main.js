@@ -2869,10 +2869,23 @@ function openChatLightbox(idx) {
 // ══════════════════════════════════════════
 // REVIEWS MODAL
 // ══════════════════════════════════════════
+function ensureReviewsModal() {
+  const existing = document.getElementById('reviewsModal');
+  if (existing) return existing;
+  const template = document.getElementById('reviewsModalTemplate');
+  if (!template || !template.content || !template.parentNode) return null;
+  const fragment = template.content.cloneNode(true);
+  const modal = fragment.querySelector('#reviewsModal');
+  if (!modal) return null;
+  template.parentNode.insertBefore(fragment, template.nextSibling);
+  template.remove();
+  return modal;
+}
+
 function openReviewsModal(tab) {
   if (typeof window.closeMcSheet === 'function') window.closeMcSheet();
   closeCalcPanel();
-  const modal = document.getElementById('reviewsModal');
+  const modal = ensureReviewsModal();
   if (!modal) return;
   if (modal.classList.contains('open')) return;
   lockBody();

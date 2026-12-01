@@ -109,6 +109,7 @@ test.describe('protected homepage interactions', () => {
     const third = await activeIndex();
     expect(third).toBe(first);
 
+    await expect(page.locator('#reviewsModal')).toHaveCount(0);
     await page.locator('.map-badge-yandex').click();
     const modal = page.locator('#reviewsModal');
     await expect(modal).toHaveClass(/open/);
@@ -227,8 +228,16 @@ test.describe('premium baseline consolidation contracts', () => {
       for (const type of ['pointerdown', 'pointerup', 'click']) document.addEventListener(type, (event) => record('capture', event), true);
       document.addEventListener('click', (event) => record('bubble', event));
       document.addEventListener('DOMContentLoaded', () => {
-        const modal = document.getElementById('reviewsModal');
-        if (modal) new MutationObserver(() => events.push({ type: 'modal-class', value: modal.className })).observe(modal, { attributes: true, attributeFilter: ['class'] });
+        const observed = new WeakSet();
+        const attach = () => {
+          const modal = document.getElementById('reviewsModal');
+          if (!modal || observed.has(modal)) return;
+          observed.add(modal);
+          new MutationObserver(() => events.push({ type: 'modal-class', value: modal.className })).observe(modal, { attributes: true, attributeFilter: ['class'] });
+        };
+        const observer = new MutationObserver(attach);
+        observer.observe(document.body, { childList: true, subtree: true });
+        attach();
       });
     });
     for (const route of ['/', '/prigorody/pushkin/']) {
@@ -291,10 +300,14 @@ test.describe('premium baseline consolidation contracts', () => {
 
   test('review and calculator controls keep explicit accessible names', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#reviewsModal')).toHaveCount(0);
+    await page.locator('.map-badge-yandex').click({ delay: 100 });
+    await expect(page.locator('#reviewsModal')).toHaveClass(/open/);
 
     await expect(page.locator('#tabYandex')).toHaveAttribute('aria-label', 'Отзывы на Яндекс Картах');
     await expect(page.locator('#tabGoogle')).toHaveAttribute('aria-label', 'Отзывы на Google Картах');
     await expect(page.locator('#calcWeight')).toHaveAttribute('aria-label', 'Вес торта в килограммах');
+    await page.locator('.reviews-modal-close').click();
   });
 
   test('back-to-top keeps script-owned smooth scrolling and footer collision state', async ({ page }) => {

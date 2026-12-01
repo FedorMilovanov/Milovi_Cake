@@ -1161,8 +1161,10 @@ with R.section("10. Forbidden Patterns"):
             )
 
     # Premium reviews carousel and modals.
-    for needle in ("id=\"reviews\"", "id=\"stage\"", "id=\"track\"", "id=\"btnPrev\"", "id=\"btnNext\"", "id=\"reviewsModal\""):
+    for needle in ("id=\"reviews\"", "id=\"stage\"", "id=\"track\"", "id=\"btnPrev\"", "id=\"btnNext\"", "id=\"reviewsModalTemplate\"", "id=\"reviewsModal\""):
         require_contains("index.html", needle)
+    require_contains("prigorody/_template.html", "id=\"reviewsModalTemplate\"", "lazy reviews modal template")
+    require_contains("js/main.js", "function ensureReviewsModal", "lazy reviews modal initializer")
     for needle in ("function openReviewsModal", "window.openReviewsModal = openReviewsModal", "reviewsGoTo = goTo", "function startTypewriter"):
         require_contains("js/main.js", needle)
 
