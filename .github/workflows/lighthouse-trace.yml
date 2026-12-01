@@ -1,14 +1,14 @@
 name: Lighthouse trace
 
-# Снимает трассу Chrome на раннере и раскладывает разрыв «последний байт →
-# первый кадр». LHR на этот вопрос не отвечает: в нём только итоговые метрики.
+# Снимает Chrome trace и LHR на раннере; сохраняет сырые данные для повторного анализа.
+# Диагностические режимы throttling/blocklist не меняют production и не ослабляют CI gates.
 #
 # Зачем на раннере, а не локально: разрыв воспроизводится ТОЛЬКО на нём.
 # Локально окно занимает ~41 мс и целиком объясняется работой потока
 # (см. docs/TBT_VERDICT_2026-10-28.md §29.7), на раннере — 867 мс.
 #
-# Сама трасса (5 МБ на прогон) остаётся в артефакте Actions и в репозиторий
-# не попадает; в ветку коммитится только разбор.
+# Сырые trace/devtoolslog, LHR и разбор загружаются в ограниченный Actions artifact.
+# Только компактный JSON-разбор может коммититься в arena/** ветку; raw trace — никогда.
 
 on:
   workflow_dispatch:
@@ -19,6 +19,21 @@ on:
       repeats:
         description: 'Сколько раз повторить каждый URL (по умолчанию 5)'
         required: false
+      blocked_patterns:
+        description: 'Диагностический blocklist URL-паттернов через ; (пусто = без блокировки)'
+        required: false
+      throttling_method:
+        description: 'simulate = CI Lantern gate; devtools = observed CPU/network throttling'
+        required: false
+        type: choice
+        options: [simulate, devtools]
+        default: simulate
+      target:
+        description: 'production = live URL; artifact = build and test this checkout'
+        required: false
+        type: choice
+        options: [production, artifact]
+        default: production
   push:
     branches: ['arena/**']
     paths:
@@ -37,6 +52,9 @@ jobs:
   trace:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    env:
+      AUDIT_SHA: ${{ github.sha }}
+      RELEASE_SHA: ${{ github.sha }}
     steps:
       - name: Checkout branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -46,15 +64,94 @@ jobs:
         with:
           node-version: '22.23.1'
 
-      - name: Build Lighthouse CLI config from CI config
-        # Один источник истины: настройки берутся из .github/lighthouse-config.json,
-        # чтобы трасса снималась в тех же условиях, что и обычный аудит.
+      - name: Install build dependencies for artifact target
+        if: ${{ github.event.inputs.target == 'artifact' }}
+        run: npm ci
+
+      - name: Build and verify this checkout as a Pages artifact
+        if: ${{ github.event.inputs.target == 'artifact' }}
+        run: |
+          set -euo pipefail
+          npm run build:pages
+          npm run audit:pages
+
+      - name: Serve the local Pages artifact over HTTPS/HTTP2
+        if: ${{ github.event.inputs.target == 'artifact' }}
+        run: |
+          set -euo pipefail
+          node --check scripts/serve_pages_artifact_h2.mjs
+          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
+            -keyout "$RUNNER_TEMP/pages-local.key" \
+            -out "$RUNNER_TEMP/pages-local.crt" \
+            -subj "/CN=localhost" \
+            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
+          node scripts/serve_pages_artifact_h2.mjs --port 4300 --root _site \
+            --cert "$RUNNER_TEMP/pages-local.crt" \
+            --key "$RUNNER_TEMP/pages-local.key" > "$RUNNER_TEMP/pages-h2.log" 2>&1 &
+          echo $! > /tmp/artifact-server.pid
+          for _ in $(seq 1 30); do
+            if curl -fsS --http2 --cacert "$RUNNER_TEMP/pages-local.crt" \
+                https://127.0.0.1:4300/release.json >/dev/null 2>&1; then
+              echo "Pages artifact server ready"
+              break
+            fi
+            sleep 1
+          done
+          curl -fsS --http2 --cacert "$RUNNER_TEMP/pages-local.crt" \
+            https://127.0.0.1:4300/release.json
+
+      - name: Verify exact Pages artifact, gzip and negotiated HTTP/2
+        if: ${{ github.event.inputs.target == 'artifact' }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
-          import json
+          import gzip, json, os, subprocess
+          from pathlib import Path
+          cert = str(Path(os.environ['RUNNER_TEMP']) / 'pages-local.crt')
+          url = 'https://127.0.0.1:4300/'
+          headers = Path(os.environ['RUNNER_TEMP']) / 'pages-response-headers.txt'
+          encoded = subprocess.check_output([
+              'curl', '--fail', '--silent', '--show-error', '--http2',
+              '--cacert', cert, '-H', 'Accept-Encoding: gzip',
+              '-D', str(headers), url], timeout=20)
+          if b'content-encoding: gzip' not in headers.read_bytes().lower():
+              raise SystemExit('Pages artifact HTML lacks gzip transfer')
+          body = gzip.decompress(encoded)
+          if body != Path('_site/index.html').read_bytes():
+              raise SystemExit('served HTML differs from exact _site/index.html')
+          proto = subprocess.check_output([
+              'curl', '--fail', '--silent', '--show-error', '--http2',
+              '--cacert', cert, '-o', '/dev/null', '-w', '%{http_version}', url],
+              timeout=20).decode()
+          if proto != '2':
+              raise SystemExit('Pages fixture did not negotiate HTTP/2: ' + proto)
+          release = json.loads(subprocess.check_output([
+              'curl', '--fail', '--silent', '--show-error', '--http2',
+              '--cacert', cert, url + 'release.json'], timeout=20))
+          if release.get('sha') != os.environ['AUDIT_SHA']:
+              raise SystemExit('served release witness differs from exact workflow SHA')
+          print(f"ok: exact SHA, gzip, HTTP/2, {len(body)} bytes HTML")
+          PY
+
+      - name: Build Lighthouse CLI config from CI config
+        # Один источник истины для viewport/network/CPU; method выбирается явно.
+        env:
+          INPUT_THROTTLING_METHOD: ${{ github.event.inputs.throttling_method }}
+          INPUT_BLOCKED_PATTERNS: ${{ github.event.inputs.blocked_patterns }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os
           source = json.load(open('.github/lighthouse-config.json'))
-          settings = source['ci']['collect']['settings']
+          settings = dict(source['ci']['collect']['settings'])
+          method = os.environ.get('INPUT_THROTTLING_METHOD') or 'simulate'
+          if method not in ('simulate', 'devtools'):
+              raise SystemExit('throttling_method must be simulate or devtools')
+          settings['throttlingMethod'] = method
+          raw_patterns = os.environ.get('INPUT_BLOCKED_PATTERNS') or ''
+          patterns = [p.strip() for p in raw_patterns.split(';') if p.strip()]
+          if patterns:
+              settings['blockedUrlPatterns'] = patterns
           json.dump({'extends': 'lighthouse:default', 'settings': settings},
                     open('/tmp/lh-cli.json', 'w'), indent=1)
           print('settings:', json.dumps(settings, ensure_ascii=False))
@@ -64,12 +161,24 @@ jobs:
         env:
           INPUT_URLS: ${{ github.event.inputs.urls }}
           INPUT_REPEATS: ${{ github.event.inputs.repeats }}
+          INPUT_THROTTLING_METHOD: ${{ github.event.inputs.throttling_method }}
+          INPUT_TARGET: ${{ github.event.inputs.target }}
         run: |
           set -euo pipefail
           # По умолчанию одна страница и несколько повторов: вопрос не «сколько
           # на разных страницах», а «насколько устойчиво число на одной».
-          urls="${INPUT_URLS:-https://milovicake.ru/}"
+          target="${INPUT_TARGET:-production}"
+          if [[ "$target" == "artifact" ]]; then
+            default_urls="https://127.0.0.1:4300/ https://127.0.0.1:4300/meringue-roll/"
+          else
+            default_urls="https://milovicake.ru/ https://milovicake.ru/meringue-roll/"
+          fi
+          urls="${INPUT_URLS:-$default_urls}"
           repeats="${INPUT_REPEATS:-5}"
+          chrome_flags="--headless=new --no-sandbox --disable-dev-shm-usage"
+          if [[ "$target" == "artifact" ]]; then
+            chrome_flags="$chrome_flags --ignore-certificate-errors"
+          fi
           index=0
           for url in $urls; do
             for repeat in $(seq 1 "$repeats"); do
@@ -82,7 +191,7 @@ jobs:
                 --output=json \
                 --output-path="/tmp/trace-$index/report.json" \
                 --quiet \
-                --chrome-flags="--headless=new --no-sandbox --disable-dev-shm-usage"
+                --chrome-flags="$chrome_flags"
               ls -la "/tmp/trace-$index"
               echo "::endgroup::"
             done
@@ -132,11 +241,29 @@ jobs:
               )
           PY
 
+      - name: Upload raw Lighthouse traces and analysis
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: lighthouse-traces-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/trace-*/
+            /tmp/analysis/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Stop local artifact server
+        if: always() && github.event.inputs.target == 'artifact'
+        run: |
+          if [ -f /tmp/artifact-server.pid ]; then
+            kill "$(cat /tmp/artifact-server.pid)" 2>/dev/null || true
+          fi
+
       - name: Commit analysis to branch
         run: |
           set -euo pipefail
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            echo "на main не коммитим — это инструмент расследования"
+          if [[ "${GITHUB_REF_NAME}" != arena/* ]]; then
+            echo "вне arena/** не коммитим разбор — workflow используется как read-only диагностика"
             exit 0
           fi
           git config user.name 'arena-agent'
