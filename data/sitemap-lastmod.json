@@ -2,8 +2,8 @@
   "schema_version": 1,
   "pages": {
     "/": {
-      "hash": "8305d0d245e4a25bd163b60793df367adcde4387771c3b2866ef39f2ed92c949",
-      "date": "2026-11-28"
+      "hash": "7437261b6bd58c0b5d4468562bbf0676dd1f428d24f246e33c596d7b90724ec9",
+      "date": "2026-12-02"
     },
     "/zakazat-tort-spb/": {
       "hash": "c78ff5edfdbf4cdd3507f20ce75707208eb1d4c23e835e8d2294296fc443785b",
@@ -22,60 +22,60 @@
       "date": "2026-11-28"
     },
     "/prigorody/vsevolozhsk/": {
-      "hash": "cf3c14912de77aea6c5d571ed2f0c589ce121aed47f5153fe84fa3e90b5bf543",
-      "date": "2026-11-28"
+      "hash": "e3cca62210bb9725455744214e3117c637688890683151886bc691dcc60e2621",
+      "date": "2026-12-02"
     },
     "/prigorody/murino/": {
-      "hash": "f366b1254407a8f20a039053fd14709618cca5f9a9b6247e2f8a1f8cf27f0fc1",
-      "date": "2026-11-28"
+      "hash": "02df734f51137b3c25c8d0cc878ca18ce5c625474a693ea28c523317af55cfba",
+      "date": "2026-12-02"
     },
     "/prigorody/kudrovo/": {
-      "hash": "aca90de891cd498ca5447d8c3aecb8fa2318abb19d2ebda985923cfdc6e91248",
-      "date": "2026-11-28"
+      "hash": "c3553d1db634288aabf8bb6e67dd5b6e5b2fb692094badcaa7b80072ee75260e",
+      "date": "2026-12-02"
     },
     "/prigorody/gatchina/": {
-      "hash": "3fc6c09cd367a675eb07372966ffb7b6ca3f3351543210203f74f9e28d794039",
-      "date": "2026-11-28"
+      "hash": "39a3ba6dad71182800f35121b7927c2aedf58bf6f23fb89d2b9cf95131394821",
+      "date": "2026-12-02"
     },
     "/prigorody/pushkin/": {
-      "hash": "7afd85307e5226a8915713c0f48d16f0951c5403d3d771d578815c8ac9e2602e",
-      "date": "2026-11-28"
+      "hash": "e3673f7bf84a728cbc444938885492ab5fdad7e86af0b2b93fffd8df81983c15",
+      "date": "2026-12-02"
     },
     "/prigorody/peterhof/": {
-      "hash": "5e6d49071fc22948bbddf28c49d2515ed2164be17bd09f79007e5282f2eca0f4",
-      "date": "2026-11-28"
+      "hash": "13f7a6c24f7e48d87eab8034352e418b9ddd3b47e3891100a45c4a77e5a7dff6",
+      "date": "2026-12-02"
     },
     "/prigorody/kolpino/": {
-      "hash": "e88aa660bd78b2a79687225fb2e99f714fec0ad8d63953859b83eb75416ce235",
-      "date": "2026-11-28"
+      "hash": "6ad462c4c0c159ef3496d67d986959d9b65adf70818f570f0b24be7843b8b9fb",
+      "date": "2026-12-02"
     },
     "/prigorody/kronshtadt/": {
-      "hash": "f25c5075bfbb1c374d40883f1fe212ecfbbd6388775a52563919a38881f0eb88",
-      "date": "2026-11-28"
+      "hash": "70e6a17f8764cc7fdec9b21b1843d2d0ce27f9decf93e9857dd5a53b9ab4751f",
+      "date": "2026-12-02"
     },
     "/prigorody/lomonosov/": {
-      "hash": "41322b9a77b2815a9fe154251c1aefb47d706da87d6ed0ccddca475fae84a089",
-      "date": "2026-11-28"
+      "hash": "5454be5bbb22983c305f0c457a52c1bd1e569f6e716feaf74c559ba1c253c9f9",
+      "date": "2026-12-02"
     },
     "/prigorody/pavlovsk/": {
-      "hash": "170faf95c80cc34d00d7fdc4cf407cb1bec2fa75a77dcd0461ed85346afadd82",
-      "date": "2026-11-28"
+      "hash": "05615972485cb0c2860243447b8ff5dce4eb3552fe79aba6561b54ec2b296ece",
+      "date": "2026-12-02"
     },
     "/prigorody/sestroretsk/": {
-      "hash": "50cb889d92df7be5f977aa8bdd513e88a6280190b4f15e5395320f5a2705a8c9",
-      "date": "2026-11-28"
+      "hash": "199f0fd27a1621236891fcb255a77d008b7e91e1861487dfa3c939b17ecd2fe1",
+      "date": "2026-12-02"
     },
     "/prigorody/shushary/": {
-      "hash": "4dd22f6ce9e2de6180e3b8ef11d4d49cdd1a1857dd70cc6678cf5c66c188db85",
-      "date": "2026-11-28"
+      "hash": "5b4cbb572c92594f4c7626175f40dd69fd882dfcd3167c0c2e07b874e317752c",
+      "date": "2026-12-02"
     },
     "/prigorody/tosno/": {
-      "hash": "1e9ff4f8630debd19cf6a86173d356ac4f8d12be37f8900c0ef8c501c5011fb2",
-      "date": "2026-11-28"
+      "hash": "f429667097755f07a3c203e7bf0fb21db7a140d7fb2ee7d97d755d5aec8b2d06",
+      "date": "2026-12-02"
     },
     "/prigorody/krasnoe-selo/": {
-      "hash": "87716826d0c7b897b48ccebee48a10c7b1c4d3f3096c6dbe2eb104c2a9fb6b31",
-      "date": "2026-11-28"
+      "hash": "6be7792586f6a24611b3c614d451e0086d4b2718d8808e2c10041cd8730f343c",
+      "date": "2026-12-02"
     },
     "/certificates/": {
       "hash": "f5bb680b92a02c56d9b53b145bfedfd73fdc93c9d7754b1853a201161dd57de1",

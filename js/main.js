@@ -2879,6 +2879,7 @@ function ensureReviewsModal() {
   if (!modal) return null;
   template.parentNode.insertBefore(fragment, template.nextSibling);
   template.remove();
+  bindReviewsModalTouch(modal);
   return modal;
 }
 
@@ -2926,7 +2927,24 @@ function switchReviewsTab(tab) {
   (isYandex ? yList : gList).scrollTop = 0;
 }
 
-(function() { let _sy = 0; const rm = document.querySelector('.reviews-modal'); if (!rm) return; rm.addEventListener('touchstart', e => { _sy = e.touches[0].clientY; }, { passive: true }); rm.addEventListener('touchend', e => { if (e.changedTouches[0].clientY - _sy > 90) closeReviewsModal(); }, { passive: true }); })();
+function bindReviewsModalTouch(modal) {
+  const panel = modal && modal.querySelector('.reviews-modal');
+  if (!panel) return;
+  let startY = null;
+  panel.addEventListener('touchstart', (e) => {
+    startY = e.touches && e.touches.length === 1 ? e.touches[0].clientY : null;
+  }, { passive: true });
+  panel.addEventListener('touchend', (e) => {
+    if (startY === null || !e.changedTouches || !e.changedTouches.length) {
+      startY = null;
+      return;
+    }
+    const deltaY = e.changedTouches[0].clientY - startY;
+    startY = null;
+    if (deltaY > 90) closeReviewsModal();
+  }, { passive: true });
+  panel.addEventListener('touchcancel', () => { startY = null; }, { passive: true });
+}
 
 // ═══════════════════════════════════════════════════════════════════
 // NEW REVIEWS SECTION — Floating thumbs + typewriter + dissolve

@@ -302,6 +302,29 @@ test.describe('premium baseline consolidation contracts', () => {
     await expect(page.locator('#reviewsModal')).not.toHaveClass(/open/);
   });
 
+  test('lazy reviews modal preserves downward touch-to-close behavior', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 700 });
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('#reviewsModal')).toHaveCount(0);
+    await page.locator('.map-badge-yandex').click({ delay: 100 });
+    const modal = page.locator('#reviewsModal');
+    await expect(modal).toHaveClass(/open/);
+    const panel = page.locator('#reviewsModal .reviews-modal');
+    const touch = async (type, property, clientY) => panel.evaluate((element, payload) => {
+      const event = new Event(payload.type, { bubbles: true, cancelable: true });
+      Object.defineProperty(event, payload.property, { value: [{ clientY: payload.clientY }] });
+      element.dispatchEvent(event);
+    }, { type, property, clientY });
+
+    await touch('touchstart', 'touches', 240);
+    await touch('touchend', 'changedTouches', 120);
+    await expect(modal).toHaveClass(/open/);
+
+    await touch('touchstart', 'touches', 120);
+    await touch('touchend', 'changedTouches', 230);
+    await expect(modal).not.toHaveClass(/open/);
+  });
+
   test('review and calculator controls keep explicit accessible names', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#reviewsModal')).toHaveCount(0);

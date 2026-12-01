@@ -1165,6 +1165,7 @@ with R.section("10. Forbidden Patterns"):
         require_contains("index.html", needle)
     require_contains("prigorody/_template.html", "id=\"reviewsModalTemplate\"", "lazy reviews modal template")
     require_contains("js/main.js", "function ensureReviewsModal", "lazy reviews modal initializer")
+    require_contains("js/main.js", "function bindReviewsModalTouch", "lazy reviews modal touch binding")
     for needle in ("function openReviewsModal", "window.openReviewsModal = openReviewsModal", "reviewsGoTo = goTo", "function startTypewriter"):
         require_contains("js/main.js", needle)
 
