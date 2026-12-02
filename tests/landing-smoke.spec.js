@@ -1464,12 +1464,22 @@ test.describe('SEO infrastructure', () => {
         }));
     }, xml);
     expect(entries.length).toBeGreaterThanOrEqual(pages.length);
+    // Sitemap lastmod is a calendar date generated in the site's Moscow timezone.
+    // Comparing its UTC-midnight instant to Date.now() falsely rejects today's
+    // site date during the final three UTC hours of the previous day.
+    const siteDateParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Moscow',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const siteToday = `${siteDateParts.find((part) => part.type === 'year').value}-${siteDateParts.find((part) => part.type === 'month').value}-${siteDateParts.find((part) => part.type === 'day').value}`;
     for (const { loc, lastmod } of entries) {
-      expect(lastmod, `${loc} must have a lastmod`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(lastmod, `${loc} must have a lastmod`).toMatch(/^\\d{4}-\\d{2}-\\d{2}$/);
       const timestamp = Date.parse(`${lastmod}T00:00:00Z`);
       expect(Number.isNaN(timestamp), `${loc} has an invalid date`).toBe(false);
       expect(new Date(timestamp).toISOString().slice(0, 10), `${loc} has a non-calendar date`).toBe(lastmod);
-      expect(timestamp, `${loc} has a future date`).toBeLessThanOrEqual(Date.now());
+      expect(lastmod, `${loc} has a future site-calendar date`).toBeLessThanOrEqual(siteToday);
     }
   });
 
