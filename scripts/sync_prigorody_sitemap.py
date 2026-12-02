@@ -6,8 +6,13 @@ from __future__ import annotations
 import argparse
 import csv
 import re
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
+
+if __package__:
+    from .sync_sitemap_lastmod import site_today
+else:
+    from sync_sitemap_lastmod import site_today
 
 ROOT = Path(__file__).resolve().parents[1]
 CSV_PATH = ROOT / "prigorody" / "_cities.csv"
@@ -22,14 +27,14 @@ def load_rows() -> list[dict[str, str]]:
         raise SystemExit("No suburb rows found")
     return rows
 
-def validate_lastmod(slug: str, value: str) -> str:
+def validate_lastmod(slug: str, value: str, *, now: datetime | None = None) -> str:
     if not DATE_RE.fullmatch(value):
         raise SystemExit(f"{slug}: invalid lastmod {value!r}")
     try:
         parsed = date.fromisoformat(value)
     except ValueError as exc:
         raise SystemExit(f"{slug}: invalid lastmod {value!r}") from exc
-    if parsed > date.today():
+    if parsed > date.fromisoformat(site_today(now)):
         raise SystemExit(f"{slug}: lastmod {value} is in the future")
     return value
 
