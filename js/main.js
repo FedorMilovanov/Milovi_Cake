@@ -2091,6 +2091,8 @@ if (backToTopEl && !backToTopEl.querySelector('.btt-ring')) {
   _bttFill.style.strokeDashoffset = '100';
 }
 let _scrollTicking = false;
+// Geometry-only notifications need no frame when the last synchronized position is zero.
+let _scrollAtTop = false;
 // [r31] Один rAF-конвейер без пересчёта layout: высоту документа кэшируем
 // и обновляем только при реальном изменении размера (RO ниже), а dashoffset
 // пишем лишь когда значение изменилось — иначе каждый кадр инвалидировал стиль.
@@ -2186,6 +2188,7 @@ function _syncScrollUi() {
      иначе каждая запись инвалидирует layout и следующий замер тянет за собой
      синхронную пересборку. */
   const y = Math.max(0, window.scrollY);
+  _scrollAtTop = y === 0;
   if (backToTopEl) backToTopEl.classList.toggle('visible', y > 600);
   _syncBttAvoidance();
   // At the top the progress is zero regardless of document height. Keep
@@ -2211,9 +2214,11 @@ function _syncScrollTotal() {
 
 /* Invalidate geometry, then synchronize in one frame. A restored nonzero
    position measures its new height in that frame without manual scrolling. */
-function _syncScrollState(refreshTotal) {
+function _syncScrollState(refreshTotal, geometryOnly = false) {
   if (refreshTotal) { _scrollTotalDirty = true; _bttRowsInvalidate(); }
-  if (_scrollTicking) return;
+  // At zero scroll, progress and visibility cannot change with document height.
+  // Real scroll, resize and lifecycle events still synchronize position.
+  if (_scrollTicking || (geometryOnly && _scrollAtTop)) return;
   _scrollTicking = true;
   requestAnimationFrame(() => { _syncScrollUi(); _scrollTicking = false; });
 }
@@ -2233,7 +2238,7 @@ window.addEventListener('orientationchange', function () { setTimeout(function (
 window.addEventListener('load', function () { _syncScrollState(true); });
 window.addEventListener('pageshow', function () { _syncScrollState(true); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) _syncScrollState(true); });
-if (typeof ResizeObserver === 'function') { try { new ResizeObserver(function () { _syncScrollState(true); }).observe(document.documentElement); } catch (err) {} }
+if (typeof ResizeObserver === 'function') { try { new ResizeObserver(function () { _syncScrollState(true, true); }).observe(document.documentElement); } catch (err) {} }
 _syncScrollState(true);
 
 // ── TOAST ──

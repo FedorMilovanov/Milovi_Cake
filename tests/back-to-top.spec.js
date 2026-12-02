@@ -202,6 +202,71 @@ test('scroll progress avoids document-height reads at the top and refreshes on d
   expect(await page.evaluate(() => window.__scrollTotalReads)).toBeGreaterThan(0);
 });
 
+test('scroll progress skips geometry-only frames at the top without losing restored progress', async ({ page }) => {
+  await openHome(page, 390, 780);
+  await page.waitForLoadState('load');
+  await jumpTo(page, 0);
+  await settleLayout(page);
+
+  const observed = await page.evaluate(async () => {
+    let owner = window;
+    let native;
+    while (owner && !(native = Object.getOwnPropertyDescriptor(owner, 'scrollY'))) {
+      owner = Object.getPrototypeOf(owner);
+    }
+    if (!native?.get) throw new Error('Missing native scrollY getter');
+    window.__scrollPositionReads = 0;
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get() {
+        if (new Error().stack?.includes('_syncScrollUi')) window.__scrollPositionReads++;
+        return native.get.call(window);
+      },
+    });
+    let initialHeight;
+    let deliveries = 0;
+    await new Promise(resolve => {
+      const observer = new ResizeObserver(entries => {
+        deliveries++;
+        const height = entries[0].contentRect.height;
+        if (initialHeight === undefined) {
+          initialHeight = height;
+          window.__scrollPositionReads = 0;
+          const spacer = document.createElement('div');
+          spacer.setAttribute('aria-hidden', 'true');
+          spacer.style.cssText = 'height:1800px;overflow-anchor:none';
+          document.body.append(spacer);
+        } else if (height >= initialHeight + 1700) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(document.documentElement);
+    });
+    return deliveries;
+  });
+  expect(observed).toBeGreaterThanOrEqual(2);
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => ({
+    y: window.scrollY,
+    reads: window.__scrollPositionReads,
+    width: document.getElementById('scroll-progress').style.width,
+    visible: document.getElementById('backToTop').classList.contains('visible'),
+  }))).toEqual({ y: 0, reads: 0, width: '0%', visible: false });
+
+  await jumpTo(page, 1800);
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => {
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const percent = window.scrollY / total * 100;
+    return Math.max(
+      Math.abs(parseFloat(document.getElementById('scroll-progress').style.width) - percent),
+      Math.abs(Number(document.querySelector('.btt-ring-fill').style.strokeDashoffset) - (100 - percent))
+    );
+  })).toBeLessThan(0.6);
+  expect(await page.evaluate(() => window.__scrollPositionReads)).toBeGreaterThan(0);
+});
+
 test('back-to-top ring has a single smoothing source (no CSS catch-up)', async ({ page }) => {
   await openHome(page, 390, 780);
   await jumpTo(page, 1800);
