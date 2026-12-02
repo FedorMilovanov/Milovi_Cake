@@ -2481,6 +2481,8 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
     window.addEventListener('scroll', syncProgress, { passive: true });
     window.addEventListener('resize', syncProgress, { passive: true });
     syncProgress();
+    // Recalculate when content changes document height without a scroll/resize event.
+    if ('ResizeObserver' in window) new ResizeObserver(syncProgress).observe(document.body);
   })();
 
   // Header scroll
