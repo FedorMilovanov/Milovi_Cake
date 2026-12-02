@@ -1,5 +1,6 @@
 """CLI regression for same-day content changes, isolated from the real sitemap."""
 import json
+from datetime import datetime, timezone
 from pathlib import Path
 import shutil
 import subprocess
@@ -100,6 +101,24 @@ class SitemapLastmodContract(unittest.TestCase):
         self.assertEqual(after["/"]["date"], NEXT)
         self.assertEqual(after["/gallery/"], before["/gallery/"])
         self.cli(day=NEXT)
+
+
+class SitemapCalendarContract(unittest.TestCase):
+    def test_both_scripts_share_moscow_midnight(self):
+        from scripts.sync_sitemap_lastmod import site_today
+        from scripts.sync_prigorody_sitemap import validate_lastmod
+
+        before = datetime(2026, 12, 1, 20, 59, tzinfo=timezone.utc)
+        after = datetime(2026, 12, 1, 21, 0, tzinfo=timezone.utc)
+        self.assertEqual(site_today(before), "2026-12-01")
+        self.assertEqual(site_today(after), "2026-12-02")
+        with self.assertRaisesRegex(SystemExit, "in the future"):
+            validate_lastmod("gatchina", "2026-12-02", now=before)
+        self.assertEqual(validate_lastmod("gatchina", "2026-12-02", now=after), "2026-12-02")
+        with self.assertRaisesRegex(SystemExit, "in the future"):
+            validate_lastmod("gatchina", "2026-12-03", now=after)
+        with self.assertRaisesRegex(SystemExit, "invalid lastmod"):
+            validate_lastmod("gatchina", "2026-02-30", now=after)
 
 
 if __name__ == "__main__":
