@@ -407,27 +407,29 @@ test('a tap on the video strip under the hidden back-to-top opens the video', as
 
     const point = await page.evaluate(() => {
       const btt = document.getElementById('backToTop').getBoundingClientRect();
-      // The BTT's center may fall in a 10px GAP between two video tiles.
-      // Test a real tile pixel inside the hidden BTT bounds, not an arbitrary gap.
+      let best = null;
+      // Pick the deepest point in the overlap, not the first edge pixel:
+      // the marquee keeps moving between hit-testing and a trusted touch.
       for (const tile of document.querySelectorAll('#mcVideoStrip .vtile')) {
         const rect = tile.getBoundingClientRect();
         const left = Math.max(0, btt.left, rect.left);
         const right = Math.min(innerWidth, btt.right, rect.right);
         const top = Math.max(0, btt.top, rect.top);
         const bottom = Math.min(innerHeight, btt.bottom, rect.bottom);
-        if (right - left < 3 || bottom - top < 3) continue;
-        for (let y = Math.ceil(top + 1); y < bottom - 1; y += 4) {
-          for (let x = Math.ceil(left + 1); x < right - 1; x += 4) {
-            const hit = document.elementFromPoint(x, y);
-            if (hit && hit.closest('.vtile') === tile) {
-              return { found: true, x, y, hitIsBtt: !!hit.closest('#backToTop') };
-            }
-          }
+        if (right - left < 12 || bottom - top < 12) continue;
+        const x = Math.round((left + right) / 2);
+        const y = Math.round((top + bottom) / 2);
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || hit.closest('.vtile') !== tile) continue;
+        const margin = Math.min(x - left, right - x, y - top, bottom - y);
+        if (!best || margin > best.margin) {
+          best = { found: true, x, y, margin, hitIsBtt: !!hit.closest('#backToTop') };
         }
       }
-      return { found: false };
+      return best || { found: false };
     });
-    expect(point.found, `на ${width}px не найдено пересечение скрытой кнопки и живой плитки`).toBe(true);
+    expect(point.found, 'no stable overlap between hidden back-to-top and video tile at ' + width + 'px').toBe(true);
+    expect(point.margin).toBeGreaterThanOrEqual(6);
     expect(point.hitIsBtt).toBe(false);
 
     // Trusted tap on a real video-tile pixel within the hidden BTT's bounds:
