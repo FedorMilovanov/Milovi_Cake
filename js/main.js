@@ -3401,8 +3401,11 @@ if (typeof updateCalcCartBadge === 'function') {
   var mq = window.matchMedia ? window.matchMedia('(max-width: 560px)') : null;
   // [r27] Высота дока меняется от контента и ширины экрана. Пишем её в
   // --mc-dock-h, чтобы кнопка «наверх» вставала ровно над панелью.
-  function syncDockHeight() {
-    var h = Math.round(col.getBoundingClientRect().height);
+  function syncDockHeight(measuredHeight) {
+    var rawHeight = Number.isFinite(measuredHeight)
+      ? measuredHeight
+      : col.getBoundingClientRect().height;
+    var h = Math.round(rawHeight);
     if (h > 0 && String(h) !== col._mcDockH) {
       col._mcDockH = String(h);
       document.body.style.setProperty('--mc-dock-h', h + 'px');
@@ -3430,15 +3433,26 @@ if (typeof updateCalcCartBadge === 'function') {
   // подгрузка шрифта и смена текста цены тоже её двигают. Слушаем сам элемент
   // (один наблюдатель, без scroll-обработчиков и замеров на каждом кадре).
   if (typeof ResizeObserver === 'function') {
-    // Defer the style write outside the observer delivery cycle. On WebKit,
-    // a body custom-property update during delivery can trigger another layout.
+    // Read the border box while ResizeObserver's layout is already clean.
+    // Defer only the CSS write: measuring again inside rAF can force a full
+    // document layout on long suburb pages.
     var dockResizeFrame = null;
+    var dockResizeHeight = null;
     try {
-      new ResizeObserver(function () {
+      new ResizeObserver(function (entries) {
+        var entry = entries && entries.find(function (item) { return item.target === col; });
+        if (!entry) return;
+        var borderBox = entry.borderBoxSize;
+        var firstBox = borderBox && (borderBox[0] || borderBox);
+        dockResizeHeight = firstBox && Number.isFinite(firstBox.blockSize)
+          ? firstBox.blockSize
+          : entry.target.getBoundingClientRect().height;
         if (dockResizeFrame !== null) return;
         dockResizeFrame = requestAnimationFrame(function () {
+          var height = dockResizeHeight;
+          dockResizeHeight = null;
           dockResizeFrame = null;
-          syncDockHeight();
+          if (height !== null) syncDockHeight(height);
         });
       }).observe(col);
     } catch (err) {}

@@ -964,7 +964,27 @@ test('mobile calculator resize clears observer delivery before updating dock hei
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     const NativeResizeObserver = window.ResizeObserver;
-    window.__dockResizeProbe = { deliveries: 0, synchronousWrites: [] };
+    window.__dockResizeProbe = {
+      deliveries: 0,
+      synchronousWrites: [],
+      deferredRectReads: 0,
+      trackDeferredRectReads: false,
+      frameDepth: 0,
+    };
+    const nativeRequestAnimationFrame = window.requestAnimationFrame.bind(window);
+    window.requestAnimationFrame = callback => nativeRequestAnimationFrame(timestamp => {
+      const probe = window.__dockResizeProbe;
+      if (probe) probe.frameDepth++;
+      try { callback.call(window, timestamp); } finally { if (probe) probe.frameDepth--; }
+    });
+    const nativeGetBoundingClientRect = Element.prototype.getBoundingClientRect;
+    Element.prototype.getBoundingClientRect = function () {
+      const probe = window.__dockResizeProbe;
+      if (probe && probe.trackDeferredRectReads && probe.frameDepth > 0 && this.id === 'calcRightCol') {
+        probe.deferredRectReads++;
+      }
+      return nativeGetBoundingClientRect.call(this);
+    };
     window.ResizeObserver = class extends NativeResizeObserver {
       constructor(callback) {
         super((entries, observer) => {
@@ -998,6 +1018,8 @@ test('mobile calculator resize clears observer delivery before updating dock hei
       const probe = window.__dockResizeProbe;
       const height = Math.round(el.getBoundingClientRect().height);
       probe.synchronousWrites.length = 0;
+      probe.deferredRectReads = 0;
+      probe.trackDeferredRectReads = true;
       const deliveries = probe.deliveries;
       el.style.minHeight = (height + 40) + 'px';
       return { deliveries, height };
@@ -1007,6 +1029,12 @@ test('mobile calculator resize clears observer delivery before updating dock hei
     await expect.poll(() => dock.evaluate(el =>
       document.body.style.getPropertyValue('--mc-dock-h') === Math.round(el.getBoundingClientRect().height) + 'px'
     )).toBe(true);
+    const deferredRectReads = await page.evaluate(() => {
+      const probe = window.__dockResizeProbe;
+      probe.trackDeferredRectReads = false;
+      return probe.deferredRectReads;
+    });
+    expect(deferredRectReads, route).toBe(0);
     expect(await page.evaluate(() => window.__dockResizeProbe.synchronousWrites), route).toEqual([]);
   }
   expect(errors).toEqual([]);
