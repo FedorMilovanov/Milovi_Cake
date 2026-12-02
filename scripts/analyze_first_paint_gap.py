@@ -265,10 +265,12 @@ def group(name: str) -> str:
 
 def resource_timeline(events: list[dict], nav_us: float,
                       fcp_us: float) -> dict:
-    """Что происходило с сетью в окне и что ещё не доехало к кадру.
+    """Count unique request IDs, not finish events or redirect hops.
 
-    Если главный поток простаивает, а кадр не наступает, ответ почти всегда
-    здесь: браузер ждёт ресурс, который запрошен до кадра, а закончился после.
+    Match starts and finishes within the current navigation. A response
+    header event is not a completed transfer; data/blob URLs are not HTTP.
+    The last HTTP completion is a browser trace witness, not causal proof
+    that the paint was waiting for this resource.
     """
     sends: dict[str, tuple[float, str]] = {}
     finishes: dict[str, float] = {}
@@ -279,29 +281,45 @@ def resource_timeline(events: list[dict], nav_us: float,
         if not isinstance(request_id, str) or not isinstance(timestamp, (int, float)):
             continue
         if event.get('name') == 'ResourceSendRequest':
-            sends[request_id] = (float(timestamp), str(data.get('url') or '')[:110])
+            sends[request_id] = (float(timestamp), str(data.get('url') or ''))
         elif event.get('name') == 'ResourceFinish':
             finishes[request_id] = float(timestamp)
 
+    started = {request_id: (start, url)
+               for request_id, (start, url) in sends.items()
+               if nav_us <= start < fcp_us}
+    completed = []
     in_flight = []
-    for request_id, (start, url) in sends.items():
+    for request_id, (start, url) in started.items():
         end = finishes.get(request_id)
-        if start >= fcp_us:
-            continue
+        if end is not None and end < start:
+            end = None
         if end is not None and end <= fcp_us:
+            completed.append((end, url))
             continue
         in_flight.append({
-            'url': url,
+            'url': url[:110],
             'start_ms': round((start - nav_us) / 1000.0, 1),
-            'end_ms': round((end - nav_us) / 1000.0, 1) if end else None,
+            'end_ms': round((end - nav_us) / 1000.0, 1) if end is not None else None,
             'still_pending': end is None,
         })
     in_flight.sort(key=lambda row: row['start_ms'])
 
+    http_completions = [(end, url) for end, url in completed
+                        if url.startswith(('http://', 'https://'))]
+    last_http = max(http_completions, default=None)
     return {
         'in_flight_at_paint': in_flight,
         'requests_total': len(sends),
-        'finished_before_paint': len(finishes),
+        'requests_started_before_paint': len(started),
+        'finished_before_paint': len(completed),
+        'orphan_finish_ids': len(finishes.keys() - sends.keys()),
+        'http_finished_before_paint': len(http_completions),
+        'http_last_finish_before_paint': ({
+            'url': last_http[1],
+            'end_ms': round((last_http[0] - nav_us) / 1000.0, 1),
+            'gap_to_paint_ms': round((fcp_us - last_http[0]) / 1000.0, 1),
+        } if last_http is not None else None),
     }
 
 
@@ -479,6 +497,11 @@ def analyze(trace_events: list[dict], fcp_ms: float | None = None,
             'gap_ms': round((window[1] - window[0]) / 1000.0, 1),
             'first_paint_ms': round((fcp_us - nav_us) / 1000.0, 1),
             'last_resource': finish_url,
+            # Keep the historical event-based window comparable with old
+            # artifacts. It may start at a response header or a data URL,
+            # not at the last HTTP transfer completion (see network below).
+            'basis': ('explicit_override' if expected_last_ms is not None else
+                      'legacy_resource_event' if finish_us else 'navigation_start'),
         },
         'main_thread_work_ms': round(sum(value for _, value in per_event) / 1000.0, 1),
         'by_group_ms': {key: round(value / 1000.0, 1)
@@ -519,6 +542,39 @@ def self_test() -> int:
         ('обёртка не съела время', result['by_group_ms'].get('служебное', 0) <= 250.0),
         ('есть длинная задача', len(result['long_tasks']) == 1),
     ]
+    # Network regression: matched completion, late completion, unknown
+    # ID, data URL, header-only response and a request from a prior navigation.
+    def resource(name, ts, rid, url=''):
+        return {'name': name, 'ts': ts,
+                'args': {'data': {'requestId': rid, 'url': url}}}
+
+    network = resource_timeline([
+        resource('ResourceSendRequest', 1100, 'http', 'https://example.test/a'),
+        resource('ResourceFinish', 1500, 'http'),
+        resource('ResourceSendRequest', 1200, 'data', 'data:image/svg+xml,x'),
+        resource('ResourceFinish', 1800, 'data'),
+        resource('ResourceSendRequest', 1300, 'late', 'https://example.test/b'),
+        resource('ResourceFinish', 2500, 'late'),
+        resource('ResourceSendRequest', 1400, 'headers', 'https://example.test/c'),
+        resource('ResourceReceiveResponse', 1900, 'headers'),
+        resource('ResourceFinish', 1700, 'orphan'),
+        resource('ResourceSendRequest', 900, 'prior', 'https://example.test/old'),
+        resource('ResourceFinish', 1600, 'prior'),
+        resource('ResourceSendRequest', 2100, 'after', 'https://example.test/d'),
+        resource('ResourceFinish', 2200, 'after'),
+    ], 1000, 2000)
+    checks.extend([
+        ('unique requests total', network['requests_total'] == 6),
+        ('starts in current navigation before paint', network['requests_started_before_paint'] == 4),
+        ('only matched completions before paint', network['finished_before_paint'] == 2),
+        ('orphan finish separate', network['orphan_finish_ids'] == 1),
+        ('in-flight partition', len(network['in_flight_at_paint']) == 2),
+        ('HTTP completion excludes data and headers', network['http_finished_before_paint'] == 1),
+        ('last HTTP witness', network['http_last_finish_before_paint'] ==
+         {'url': 'https://example.test/a', 'end_ms': 0.5, 'gap_to_paint_ms': 0.5}),
+        ('missing HTTP witness is null', resource_timeline([], 1000, 2000)
+         ['http_last_finish_before_paint'] is None),
+    ])
     failed = 0
     for label, ok in checks:
         print(f"  {'ok  ' if ok else 'FAIL'} {label}")
