@@ -16,7 +16,9 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BIN = ROOT / "node_modules" / ".bin" / "html-validate"
+# Run the pinned package's CLI with Node, rather than npm's platform-specific
+# shell shim (.bin/html-validate is not an executable on Windows).
+BIN = ROOT / "node_modules" / "html-validate" / "bin" / "html-validate.mjs"
 
 
 def main() -> int:
@@ -31,7 +33,7 @@ def main() -> int:
     if not files:
         print("HTML-файлы не найдены", file=sys.stderr)
         return 1
-    result = subprocess.run([str(BIN), "--config", ".htmlvalidate.json", *files], cwd=ROOT)
+    result = subprocess.run(["node", str(BIN), "--config", ".htmlvalidate.json", *files], cwd=ROOT)
     if result.returncode == 0:
         print(f"html-validate OK: {len(files)} документов без нарушений")
     return result.returncode
