@@ -3415,7 +3415,18 @@ if (typeof updateCalcCartBadge === 'function') {
   // подгрузка шрифта и смена текста цены тоже её двигают. Слушаем сам элемент
   // (один наблюдатель, без scroll-обработчиков и замеров на каждом кадре).
   if (typeof ResizeObserver === 'function') {
-    try { new ResizeObserver(syncDockHeight).observe(col); } catch (err) {}
+    // Defer the style write outside the observer delivery cycle. On WebKit,
+    // a body custom-property update during delivery can trigger another layout.
+    var dockResizeFrame = null;
+    try {
+      new ResizeObserver(function () {
+        if (dockResizeFrame !== null) return;
+        dockResizeFrame = requestAnimationFrame(function () {
+          dockResizeFrame = null;
+          syncDockHeight();
+        });
+      }).observe(col);
+    } catch (err) {}
   }
   // Возврат из bfcache: классы и высота могли устареть.
   window.addEventListener('pageshow', function (e) {

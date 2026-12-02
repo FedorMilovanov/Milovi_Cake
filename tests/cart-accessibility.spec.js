@@ -959,6 +959,59 @@ test('mobile calculator panel stays reachable and restores keyboard focus', asyn
   expect(errors).toEqual([]);
 });
 
+test('mobile calculator resize clears observer delivery before updating dock height', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    const NativeResizeObserver = window.ResizeObserver;
+    window.__dockResizeProbe = { deliveries: 0, synchronousWrites: [] };
+    window.ResizeObserver = class extends NativeResizeObserver {
+      constructor(callback) {
+        super((entries, observer) => {
+          const isDock = entries.some(entry => entry.target.id === 'calcRightCol');
+          if (!isDock) return callback(entries, observer);
+          const before = document.body.style.getPropertyValue('--mc-dock-h');
+          callback(entries, observer);
+          const after = document.body.style.getPropertyValue('--mc-dock-h');
+          window.__dockResizeProbe.deliveries++;
+          if (before !== after) window.__dockResizeProbe.synchronousWrites.push({ before, after });
+        });
+      }
+    };
+  });
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  for (const route of ['/', '/prigorody/pushkin/']) {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    await revealMobileAppBar(page);
+    await page.locator('#mcNav [data-section="catalog"]').click();
+    await page.locator('#fillings').scrollIntoViewIfNeeded();
+    await page.locator('#calcType .calc-type-card.selected').click();
+    await expect(page.locator('body')).toHaveClass(/mc-dock-shown/);
+    const dock = page.locator('#calcRightCol');
+    await expect.poll(() => dock.evaluate(el => {
+      const expected = Math.round(el.getBoundingClientRect().height);
+      return expected > 0 && document.body.style.getPropertyValue('--mc-dock-h') === expected + 'px';
+    })).toBe(true);
+    // Force a real size change without dispatching a window resize or a click.
+    const before = await dock.evaluate(el => {
+      const probe = window.__dockResizeProbe;
+      const height = Math.round(el.getBoundingClientRect().height);
+      probe.synchronousWrites.length = 0;
+      const deliveries = probe.deliveries;
+      el.style.minHeight = (height + 40) + 'px';
+      return { deliveries, height };
+    });
+    await expect.poll(() => page.evaluate(() => window.__dockResizeProbe.deliveries)).toBeGreaterThan(before.deliveries);
+    await expect.poll(() => dock.evaluate(el => Math.round(el.getBoundingClientRect().height))).toBeGreaterThan(before.height);
+    await expect.poll(() => dock.evaluate(el =>
+      document.body.style.getPropertyValue('--mc-dock-h') === Math.round(el.getBoundingClientRect().height) + 'px'
+    )).toBe(true);
+    expect(await page.evaluate(() => window.__dockResizeProbe.synchronousWrites), route).toEqual([]);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('mobile calculator fast Tab keeps actions available with reduced motion', async ({ page }) => {
   test.setTimeout(90_000);
   await page.setViewportSize({ width: 390, height: 844 });
