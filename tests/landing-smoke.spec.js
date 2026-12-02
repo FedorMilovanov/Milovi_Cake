@@ -2585,34 +2585,48 @@ test('meringue scroll progress skips document height at zero and tracks actual s
   const progress = page.locator('#mrScrollProgress');
   await expect.poll(() => progress.evaluate(el => parseFloat(el.style.width))).toBe(0);
   expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
-  const assertProgress = async () => {
+  const assertProgress = async (stage) => {
     await expect.poll(() => progress.evaluate(el => {
       const total = document.body.scrollHeight - window.innerHeight;
       const expected = total > 0 ? window.scrollY / total * 100 : 0;
       return Math.abs(parseFloat(el.style.width) - expected);
-    })).toBeLessThan(0.2);
+    }), {message: `progress after ${stage}`}).toBeLessThan(0.2);
   };
   await page.evaluate(() => window.scrollTo({top:500,behavior:'instant'}));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
-  await assertProgress();
+  await assertProgress('manual scroll');
   expect(await page.evaluate(() => window.__mrProgressReads.some(y => y > 0))).toBe(true);
   // Reload restoration belongs to the browser: headless WebKit may restore
   // zero. The indicator must match the actual position, whichever it is.
   await page.reload({waitUntil:'load'});
-  await assertProgress();
+  await assertProgress('native reload position');
   expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
   await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  await assertProgress();
+  await assertProgress('same-document FAQ fragment');
   // Exercise a fresh document at a nonzero fragment as well as a same-page
   // hash change; do not rely on the engine's optional reload restoration.
   await page.goto('/privacy/', {waitUntil:'load'});
   await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
-  await assertProgress();
+  await assertProgress('fresh-document FAQ fragment');
+  // Document geometry can change after scroll restoration without scroll/resize.
+  const before = await page.evaluate(() => ({y:window.scrollY, height:document.body.scrollHeight}));
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.id = 'mrProgressTestSpacer';
+    spacer.style.cssText = 'height:1200px;display:block;overflow-anchor:none';
+    document.body.appendChild(spacer);
+  });
+  await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeGreaterThan(before.height + 1000);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before.y);
+  await assertProgress('document height increases without scrolling');
+  await page.evaluate(() => document.getElementById('mrProgressTestSpacer').remove());
+  await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeLessThan(before.height + 1000);
+  await assertProgress('document height returns');
   await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
-  await assertProgress();
+  await assertProgress('return to top');
   expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
 });
 
