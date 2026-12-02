@@ -2596,15 +2596,24 @@ test('meringue scroll progress skips document height at zero and tracks actual s
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await assertProgress();
   expect(await page.evaluate(() => window.__mrProgressReads.some(y => y > 0))).toBe(true);
+  // Reload restoration belongs to the browser: headless WebKit may restore
+  // zero. The indicator must match the actual position, whichever it is.
   await page.reload({waitUntil:'load'});
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
   await assertProgress();
+  expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
+  await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await assertProgress();
+  // Exercise a fresh document at a nonzero fragment as well as a same-page
+  // hash change; do not rely on the engine's optional reload restoration.
+  await page.goto('/privacy/', {waitUntil:'load'});
   await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
   await assertProgress();
   await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   await assertProgress();
+  expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
 });
 
 
