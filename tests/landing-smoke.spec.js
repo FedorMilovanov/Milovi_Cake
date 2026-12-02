@@ -2324,6 +2324,10 @@ for (const availability of ['available', 'denied']) {
 
 test('wedding WebKit decodes real moving frames from MP4-first sources', async ({page,browserName}) => {
   test.skip(browserName !== 'webkit', 'Safari-specific real-decoding contract');
+  // The autoplay contract is covered independently. For real decoding,
+  // use a deterministic manual gesture: autoplay can start while Playwright
+  // is resolving the toggle, turning an intended play click into pause.
+  await page.emulateMedia({reducedMotion:'reduce'});
   await page.goto('/svadebnye-torty/', {waitUntil:'domcontentloaded'});
   const video=page.locator('.wed-proof-video-frame video');
   const sources=video.locator('source');
@@ -2349,8 +2353,11 @@ test('wedding WebKit decodes real moving frames from MP4-first sources', async (
   }));
   test.skip(capability.h264==='', `этот WebKit собран без H.264-декодера (canPlayType="", webm="${capability.webm}"): проверена только разметка MP4-first`);
 
-  // Explicit play remains available when autoplay is disallowed by the host.
-  if (await video.evaluate(v=>v.paused)) await frame.locator('.wed-clip-toggle').click();
+  // Reduced motion prevents autoplay before the explicit user gesture.
+  await expect(video).toHaveJSProperty('paused',true);
+  const play=frame.getByRole('button',{name:'Воспроизвести',exact:true});
+  await expect(play).toHaveAttribute('aria-pressed','false');
+  await play.click();
   await expect.poll(()=>video.evaluate(v=>v.readyState),{timeout:16000,intervals:[250,500,1000]}).toBeGreaterThanOrEqual(2);
   await expect.poll(()=>video.evaluate(v=>v.currentSrc),{timeout:10000}).toContain('video-12-wedding-heart.mp4');
   const advanced=await expect.poll(()=>video.evaluate(v=>v.currentTime),{timeout:12000})
