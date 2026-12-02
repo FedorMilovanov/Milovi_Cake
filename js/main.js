@@ -2091,10 +2091,14 @@ if (backToTopEl && !backToTopEl.querySelector('.btt-ring')) {
   _bttFill.style.strokeDashoffset = '100';
 }
 let _scrollTicking = false;
+// Geometry-only notifications need no frame when the last synchronized position is zero.
+let _scrollAtTop = false;
 // [r31] Один rAF-конвейер без пересчёта layout: высоту документа кэшируем
 // и обновляем только при реальном изменении размера (RO ниже), а dashoffset
 // пишем лишь когда значение изменилось — иначе каждый кадр инвалидировал стиль.
 let _scrollTotalCache = 0;
+let _scrollTotalDirty = true;
+let _scrollLastProgress = null;
 let _bttLastOffset = null;
 
 /* [r32] «Наверх» уступает интерактиву страницы.
@@ -2183,27 +2187,38 @@ function _syncScrollUi() {
   /* Порядок важен: сначала все замеры (рамка кнопки), потом записи стилей —
      иначе каждая запись инвалидирует layout и следующий замер тянет за собой
      синхронную пересборку. */
-  if (backToTopEl) backToTopEl.classList.toggle('visible', window.scrollY > 600);
+  const y = Math.max(0, window.scrollY);
+  _scrollAtTop = y === 0;
+  if (backToTopEl) backToTopEl.classList.toggle('visible', y > 600);
   _syncBttAvoidance();
-  const y = window.scrollY;
+  // At the top the progress is zero regardless of document height. Keep
+  // invalidations pending until the next nonzero scroll/restored position.
+  // Never force scrollHeight in a ResizeObserver/lifecycle callback.
+  if (y > 0 && _scrollTotalDirty) _syncScrollTotal();
   const total = _scrollTotalCache;
-  const p = total > 0 ? Math.min(1, Math.max(0, y / total)) : 0;
-  if (_scrollEl) _scrollEl.style.width = (p * 100) + '%';
+  const p = total > 0 ? Math.min(1, y / total) : 0;
+  if (_scrollEl && p !== _scrollLastProgress) {
+    _scrollEl.style.width = (p * 100) + '%';
+    _scrollLastProgress = p;
+  }
   if (_bttFill) {
     const off = ((1 - p) * 100).toFixed(2);
     if (off !== _bttLastOffset) { _bttFill.style.strokeDashoffset = off; _bttLastOffset = off; }
   }
 }
 
-function _syncScrollTotal() { _scrollTotalCache = Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+function _syncScrollTotal() {
+  _scrollTotalCache = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  _scrollTotalDirty = false;
+}
 
-/* Единственный вход: либо пересчитать высоту документа, либо нет.
-   Первая загрузка, pageshow/bfcache, поворот экрана и смена высоты документа
-   прогоняют полную синхронизацию (позиция, видимость, прогресс, уход от FAQ)
-   сразу — раньше до первого ручного скролла кольцо показывало старое значение. */
-function _syncScrollState(refreshTotal) {
-  if (refreshTotal) { _syncScrollTotal(); _bttRowsInvalidate(); }
-  if (_scrollTicking) return;
+/* Invalidate geometry, then synchronize in one frame. A restored nonzero
+   position measures its new height in that frame without manual scrolling. */
+function _syncScrollState(refreshTotal, geometryOnly = false) {
+  if (refreshTotal) { _scrollTotalDirty = true; _bttRowsInvalidate(); }
+  // At zero scroll, progress and visibility cannot change with document height.
+  // Real scroll, resize and lifecycle events still synchronize position.
+  if (_scrollTicking || (geometryOnly && _scrollAtTop)) return;
   _scrollTicking = true;
   requestAnimationFrame(() => { _syncScrollUi(); _scrollTicking = false; });
 }
@@ -2223,7 +2238,7 @@ window.addEventListener('orientationchange', function () { setTimeout(function (
 window.addEventListener('load', function () { _syncScrollState(true); });
 window.addEventListener('pageshow', function () { _syncScrollState(true); });
 document.addEventListener('visibilitychange', function () { if (!document.hidden) _syncScrollState(true); });
-if (typeof ResizeObserver === 'function') { try { new ResizeObserver(function () { _syncScrollState(true); }).observe(document.documentElement); } catch (err) {} }
+if (typeof ResizeObserver === 'function') { try { new ResizeObserver(function () { _syncScrollState(true, true); }).observe(document.documentElement); } catch (err) {} }
 _syncScrollState(true);
 
 // ── TOAST ──
@@ -3386,8 +3401,11 @@ if (typeof updateCalcCartBadge === 'function') {
   var mq = window.matchMedia ? window.matchMedia('(max-width: 560px)') : null;
   // [r27] Высота дока меняется от контента и ширины экрана. Пишем её в
   // --mc-dock-h, чтобы кнопка «наверх» вставала ровно над панелью.
-  function syncDockHeight() {
-    var h = Math.round(col.getBoundingClientRect().height);
+  function syncDockHeight(measuredHeight) {
+    var rawHeight = Number.isFinite(measuredHeight)
+      ? measuredHeight
+      : col.getBoundingClientRect().height;
+    var h = Math.round(rawHeight);
     if (h > 0 && String(h) !== col._mcDockH) {
       col._mcDockH = String(h);
       document.body.style.setProperty('--mc-dock-h', h + 'px');
@@ -3415,7 +3433,29 @@ if (typeof updateCalcCartBadge === 'function') {
   // подгрузка шрифта и смена текста цены тоже её двигают. Слушаем сам элемент
   // (один наблюдатель, без scroll-обработчиков и замеров на каждом кадре).
   if (typeof ResizeObserver === 'function') {
-    try { new ResizeObserver(syncDockHeight).observe(col); } catch (err) {}
+    // Read the border box while ResizeObserver's layout is already clean.
+    // Defer only the CSS write: measuring again inside rAF can force a full
+    // document layout on long suburb pages.
+    var dockResizeFrame = null;
+    var dockResizeHeight = null;
+    try {
+      new ResizeObserver(function (entries) {
+        var entry = entries && entries.find(function (item) { return item.target === col; });
+        if (!entry) return;
+        var borderBox = entry.borderBoxSize;
+        var firstBox = borderBox && (borderBox[0] || borderBox);
+        dockResizeHeight = firstBox && Number.isFinite(firstBox.blockSize)
+          ? firstBox.blockSize
+          : entry.target.getBoundingClientRect().height;
+        if (dockResizeFrame !== null) return;
+        dockResizeFrame = requestAnimationFrame(function () {
+          var height = dockResizeHeight;
+          dockResizeHeight = null;
+          dockResizeFrame = null;
+          if (height !== null) syncDockHeight(height);
+        });
+      }).observe(col);
+    } catch (err) {}
   }
   // Возврат из bfcache: классы и высота могли устареть.
   window.addEventListener('pageshow', function (e) {

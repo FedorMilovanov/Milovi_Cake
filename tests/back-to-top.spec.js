@@ -157,6 +157,116 @@ test('back-to-top restores progress and visibility without any scroll', async ({
   expect(Math.abs(parseFloat(resumed.bar) - (100 - resumed.expected))).toBeLessThan(0.6);
 });
 
+test('scroll progress avoids document-height reads at the top and refreshes on demand', async ({ page }) => {
+  await openHome(page, 390, 780);
+  await jumpTo(page, 0);
+  await settleLayout(page);
+
+  await page.evaluate(() => {
+    const native = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
+    if (!native?.get) throw new Error('Missing native scrollHeight getter');
+    window.__scrollTotalReads = 0;
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      get() {
+        if (new Error().stack?.includes('_syncScrollTotal')) window.__scrollTotalReads++;
+        return native.get.call(this);
+      },
+    });
+    const spacer = document.createElement('div');
+    spacer.setAttribute('aria-hidden', 'true');
+    spacer.style.cssText = 'height:1800px;overflow-anchor:none';
+    document.body.append(spacer);
+    window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await settleLayout(page);
+  const top = await page.evaluate(() => ({
+    y: window.scrollY,
+    reads: window.__scrollTotalReads,
+    width: document.getElementById('scroll-progress').style.width,
+    offset: Number(document.querySelector('.btt-ring-fill').style.strokeDashoffset),
+  }));
+  expect(top).toEqual({ y: 0, reads: 0, width: '0%', offset: 100 });
+
+  await jumpTo(page, 1800);
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => {
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const percent = window.scrollY / total * 100;
+    return Math.max(
+      Math.abs(parseFloat(document.getElementById('scroll-progress').style.width) - percent),
+      Math.abs(Number(document.querySelector('.btt-ring-fill').style.strokeDashoffset) - (100 - percent))
+    );
+  })).toBeLessThan(0.6);
+  expect(await page.evaluate(() => window.__scrollTotalReads)).toBeGreaterThan(0);
+});
+
+test('scroll progress skips geometry-only frames at the top without losing restored progress', async ({ page }) => {
+  await openHome(page, 390, 780);
+  await page.waitForLoadState('load');
+  await jumpTo(page, 0);
+  await settleLayout(page);
+
+  const observed = await page.evaluate(async () => {
+    let owner = window;
+    let native;
+    while (owner && !(native = Object.getOwnPropertyDescriptor(owner, 'scrollY'))) {
+      owner = Object.getPrototypeOf(owner);
+    }
+    if (!native?.get) throw new Error('Missing native scrollY getter');
+    window.__scrollPositionReads = 0;
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get() {
+        if (new Error().stack?.includes('_syncScrollUi')) window.__scrollPositionReads++;
+        return native.get.call(window);
+      },
+    });
+    let initialHeight;
+    let deliveries = 0;
+    await new Promise(resolve => {
+      const observer = new ResizeObserver(entries => {
+        deliveries++;
+        const height = entries[0].contentRect.height;
+        if (initialHeight === undefined) {
+          initialHeight = height;
+          window.__scrollPositionReads = 0;
+          const spacer = document.createElement('div');
+          spacer.setAttribute('aria-hidden', 'true');
+          spacer.style.cssText = 'height:1800px;overflow-anchor:none';
+          document.body.append(spacer);
+        } else if (height >= initialHeight + 1700) {
+          observer.disconnect();
+          resolve();
+        }
+      });
+      observer.observe(document.documentElement);
+    });
+    return deliveries;
+  });
+  expect(observed).toBeGreaterThanOrEqual(2);
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => ({
+    y: window.scrollY,
+    reads: window.__scrollPositionReads,
+    width: document.getElementById('scroll-progress').style.width,
+    visible: document.getElementById('backToTop').classList.contains('visible'),
+  }))).toEqual({ y: 0, reads: 0, width: '0%', visible: false });
+
+  await jumpTo(page, 1800);
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => {
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const percent = window.scrollY / total * 100;
+    return Math.max(
+      Math.abs(parseFloat(document.getElementById('scroll-progress').style.width) - percent),
+      Math.abs(Number(document.querySelector('.btt-ring-fill').style.strokeDashoffset) - (100 - percent))
+    );
+  })).toBeLessThan(0.6);
+  expect(await page.evaluate(() => window.__scrollPositionReads)).toBeGreaterThan(0);
+});
+
 test('back-to-top ring has a single smoothing source (no CSS catch-up)', async ({ page }) => {
   await openHome(page, 390, 780);
   await jumpTo(page, 1800);
@@ -297,27 +407,29 @@ test('a tap on the video strip under the hidden back-to-top opens the video', as
 
     const point = await page.evaluate(() => {
       const btt = document.getElementById('backToTop').getBoundingClientRect();
-      // The BTT's center may fall in a 10px GAP between two video tiles.
-      // Test a real tile pixel inside the hidden BTT bounds, not an arbitrary gap.
+      let best = null;
+      // Pick the deepest point in the overlap, not the first edge pixel:
+      // the marquee keeps moving between hit-testing and a trusted touch.
       for (const tile of document.querySelectorAll('#mcVideoStrip .vtile')) {
         const rect = tile.getBoundingClientRect();
         const left = Math.max(0, btt.left, rect.left);
         const right = Math.min(innerWidth, btt.right, rect.right);
         const top = Math.max(0, btt.top, rect.top);
         const bottom = Math.min(innerHeight, btt.bottom, rect.bottom);
-        if (right - left < 3 || bottom - top < 3) continue;
-        for (let y = Math.ceil(top + 1); y < bottom - 1; y += 4) {
-          for (let x = Math.ceil(left + 1); x < right - 1; x += 4) {
-            const hit = document.elementFromPoint(x, y);
-            if (hit && hit.closest('.vtile') === tile) {
-              return { found: true, x, y, hitIsBtt: !!hit.closest('#backToTop') };
-            }
-          }
+        if (right - left < 12 || bottom - top < 12) continue;
+        const x = Math.round((left + right) / 2);
+        const y = Math.round((top + bottom) / 2);
+        const hit = document.elementFromPoint(x, y);
+        if (!hit || hit.closest('.vtile') !== tile) continue;
+        const margin = Math.min(x - left, right - x, y - top, bottom - y);
+        if (!best || margin > best.margin) {
+          best = { found: true, x, y, margin, hitIsBtt: !!hit.closest('#backToTop') };
         }
       }
-      return { found: false };
+      return best || { found: false };
     });
-    expect(point.found, `на ${width}px не найдено пересечение скрытой кнопки и живой плитки`).toBe(true);
+    expect(point.found, 'no stable overlap between hidden back-to-top and video tile at ' + width + 'px').toBe(true);
+    expect(point.margin).toBeGreaterThanOrEqual(6);
     expect(point.hitIsBtt).toBe(false);
 
     // Trusted tap on a real video-tile pixel within the hidden BTT's bounds:
