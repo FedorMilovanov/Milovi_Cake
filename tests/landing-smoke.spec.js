@@ -2565,6 +2565,49 @@ test('meringue first paint is not gated by deferred navigation or a loading scre
   await expect(page.locator('#faq')).toBeAttached();
 });
 
+test('meringue scroll progress skips document height at zero and tracks actual scroll', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(() => {
+    localStorage.setItem('milovi_analytics_consent_v1', 'denied');
+    window.__mrProgressReads = [];
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
+    Object.defineProperty(Element.prototype, 'scrollHeight', {
+      ...descriptor,
+      get() {
+        if (this === document.body && (new Error().stack || '').includes('syncProgress')) {
+          window.__mrProgressReads.push(window.scrollY);
+        }
+        return descriptor.get.call(this);
+      }
+    });
+  });
+  await page.goto('/meringue-roll/', {waitUntil:'load'});
+  const progress = page.locator('#mrScrollProgress');
+  await expect.poll(() => progress.evaluate(el => parseFloat(el.style.width))).toBe(0);
+  expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
+  const assertProgress = async () => {
+    await expect.poll(() => progress.evaluate(el => {
+      const total = document.body.scrollHeight - window.innerHeight;
+      const expected = total > 0 ? window.scrollY / total * 100 : 0;
+      return Math.abs(parseFloat(el.style.width) - expected);
+    })).toBeLessThan(0.2);
+  };
+  await page.evaluate(() => window.scrollTo({top:500,behavior:'instant'}));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await assertProgress();
+  expect(await page.evaluate(() => window.__mrProgressReads.some(y => y > 0))).toBe(true);
+  await page.reload({waitUntil:'load'});
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await assertProgress();
+  await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await assertProgress();
+  await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await assertProgress();
+});
+
+
 test('meringue decorative backgrounds remain lazy and fill their sections', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));

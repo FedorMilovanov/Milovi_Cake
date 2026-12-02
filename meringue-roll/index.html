@@ -2471,6 +2471,10 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
        позиции и при переходе по якорю (#faq, #order) scroll-событие не приходит —
        полоса стояла на нуле, пока страницу не тронут. */
     function syncProgress() {
+      if (window.scrollY === 0) {
+        mrProg.style.width = '0%';
+        return;
+      }
       var total = document.body.scrollHeight - window.innerHeight;
       mrProg.style.width = (total > 0 ? (window.scrollY / total * 100) : 0) + '%';
     }
