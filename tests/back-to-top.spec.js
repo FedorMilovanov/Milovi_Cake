@@ -157,6 +157,51 @@ test('back-to-top restores progress and visibility without any scroll', async ({
   expect(Math.abs(parseFloat(resumed.bar) - (100 - resumed.expected))).toBeLessThan(0.6);
 });
 
+test('scroll progress avoids document-height reads at the top and refreshes on demand', async ({ page }) => {
+  await openHome(page, 390, 780);
+  await jumpTo(page, 0);
+  await settleLayout(page);
+
+  await page.evaluate(() => {
+    const native = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
+    if (!native?.get) throw new Error('Missing native scrollHeight getter');
+    window.__scrollTotalReads = 0;
+    Object.defineProperty(document.documentElement, 'scrollHeight', {
+      configurable: true,
+      get() {
+        if (new Error().stack?.includes('_syncScrollTotal')) window.__scrollTotalReads++;
+        return native.get.call(this);
+      },
+    });
+    const spacer = document.createElement('div');
+    spacer.setAttribute('aria-hidden', 'true');
+    spacer.style.cssText = 'height:1800px;overflow-anchor:none';
+    document.body.append(spacer);
+    window.dispatchEvent(new Event('resize'));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  await settleLayout(page);
+  const top = await page.evaluate(() => ({
+    y: window.scrollY,
+    reads: window.__scrollTotalReads,
+    width: document.getElementById('scroll-progress').style.width,
+    offset: Number(document.querySelector('.btt-ring-fill').style.strokeDashoffset),
+  }));
+  expect(top).toEqual({ y: 0, reads: 0, width: '0%', offset: 100 });
+
+  await jumpTo(page, 1800);
+  await settleLayout(page);
+  await expect.poll(() => page.evaluate(() => {
+    const total = document.documentElement.scrollHeight - window.innerHeight;
+    const percent = window.scrollY / total * 100;
+    return Math.max(
+      Math.abs(parseFloat(document.getElementById('scroll-progress').style.width) - percent),
+      Math.abs(Number(document.querySelector('.btt-ring-fill').style.strokeDashoffset) - (100 - percent))
+    );
+  })).toBeLessThan(0.6);
+  expect(await page.evaluate(() => window.__scrollTotalReads)).toBeGreaterThan(0);
+});
+
 test('back-to-top ring has a single smoothing source (no CSS catch-up)', async ({ page }) => {
   await openHome(page, 390, 780);
   await jumpTo(page, 1800);

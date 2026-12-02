@@ -2095,6 +2095,8 @@ let _scrollTicking = false;
 // и обновляем только при реальном изменении размера (RO ниже), а dashoffset
 // пишем лишь когда значение изменилось — иначе каждый кадр инвалидировал стиль.
 let _scrollTotalCache = 0;
+let _scrollTotalDirty = true;
+let _scrollLastProgress = null;
 let _bttLastOffset = null;
 
 /* [r32] «Наверх» уступает интерактиву страницы.
@@ -2183,26 +2185,34 @@ function _syncScrollUi() {
   /* Порядок важен: сначала все замеры (рамка кнопки), потом записи стилей —
      иначе каждая запись инвалидирует layout и следующий замер тянет за собой
      синхронную пересборку. */
-  if (backToTopEl) backToTopEl.classList.toggle('visible', window.scrollY > 600);
+  const y = Math.max(0, window.scrollY);
+  if (backToTopEl) backToTopEl.classList.toggle('visible', y > 600);
   _syncBttAvoidance();
-  const y = window.scrollY;
+  // At the top the progress is zero regardless of document height. Keep
+  // invalidations pending until the next nonzero scroll/restored position.
+  // Never force scrollHeight in a ResizeObserver/lifecycle callback.
+  if (y > 0 && _scrollTotalDirty) _syncScrollTotal();
   const total = _scrollTotalCache;
-  const p = total > 0 ? Math.min(1, Math.max(0, y / total)) : 0;
-  if (_scrollEl) _scrollEl.style.width = (p * 100) + '%';
+  const p = total > 0 ? Math.min(1, y / total) : 0;
+  if (_scrollEl && p !== _scrollLastProgress) {
+    _scrollEl.style.width = (p * 100) + '%';
+    _scrollLastProgress = p;
+  }
   if (_bttFill) {
     const off = ((1 - p) * 100).toFixed(2);
     if (off !== _bttLastOffset) { _bttFill.style.strokeDashoffset = off; _bttLastOffset = off; }
   }
 }
 
-function _syncScrollTotal() { _scrollTotalCache = Math.max(0, document.documentElement.scrollHeight - window.innerHeight); }
+function _syncScrollTotal() {
+  _scrollTotalCache = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+  _scrollTotalDirty = false;
+}
 
-/* Единственный вход: либо пересчитать высоту документа, либо нет.
-   Первая загрузка, pageshow/bfcache, поворот экрана и смена высоты документа
-   прогоняют полную синхронизацию (позиция, видимость, прогресс, уход от FAQ)
-   сразу — раньше до первого ручного скролла кольцо показывало старое значение. */
+/* Invalidate geometry, then synchronize in one frame. A restored nonzero
+   position measures its new height in that frame without manual scrolling. */
 function _syncScrollState(refreshTotal) {
-  if (refreshTotal) { _syncScrollTotal(); _bttRowsInvalidate(); }
+  if (refreshTotal) { _scrollTotalDirty = true; _bttRowsInvalidate(); }
   if (_scrollTicking) return;
   _scrollTicking = true;
   requestAnimationFrame(() => { _syncScrollUi(); _scrollTicking = false; });
