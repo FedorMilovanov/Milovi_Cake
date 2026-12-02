@@ -1031,6 +1031,9 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
   });
 
   test('late Swiper initializes at the current fallback slide even after close and reopen', async ({ page }) => {
+    // Isolate delayed Swiper loading from the gallery grid's independent autoplay.
+    // The active lightbox video is still loaded and exercised below.
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     // A same-origin server delays the real HTTP response without leaving a
     // Playwright route handler pending while the lightbox is exercised.
     const http = require('node:http');
