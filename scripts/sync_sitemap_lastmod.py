@@ -29,17 +29,25 @@ import csv
 import hashlib
 import json
 import re
-from datetime import date
+from datetime import datetime, timezone
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SITEMAP = ROOT / "sitemap.xml"
 STATE = ROOT / "data" / "sitemap-lastmod.json"
 CITIES = ROOT / "prigorody" / "_cities.csv"
 REVISION_SUFFIX = re.compile(r"\?v=[0-9A-Za-z.\-]+")
+SITE_TIMEZONE = ZoneInfo("Europe/Moscow")
 URL_RE = re.compile(r"<url>(.*?)</url>", re.S)
 LOC_RE = re.compile(r"<loc>https://milovicake\.ru([^<]*)</loc>")
 LASTMOD_RE = re.compile(r"<lastmod>\d{4}-\d{2}-\d{2}</lastmod>")
+
+
+def site_today(now: datetime | None = None) -> str:
+    """Return the site's calendar date, independent of the runner's local TZ."""
+    instant = now if now is not None else datetime.now(timezone.utc)
+    return instant.astimezone(SITE_TIMEZONE).date().isoformat()
 
 
 def page_path(url_path: str) -> Path:
@@ -80,6 +88,9 @@ def check_gallery_fingerprint_contract() -> None:
     # Even on the same day the stored dependency must match the new content.
     assert page_state(route, "html", old, "2026-01-01", "2026-01-01", "new") != old
     assert page_state(route, "html", {}, "2026-01-01", "2026-01-02", "data")["date"] == "2026-01-02"
+    # GitHub runners use UTC; the site calendar is Europe/Moscow (UTC+3).
+    utc_before_midnight = datetime(2026, 12, 1, 22, 30, tzinfo=timezone.utc)
+    assert site_today(utc_before_midnight) == "2026-12-02"
 
 
 def load_state() -> dict[str, dict[str, str]]:
@@ -129,7 +140,7 @@ def main() -> int:
     parser.add_argument("--check", action="store_true", help="только проверка, без записи")
     parser.add_argument("--today", help="дата для новых изменений (по умолчанию сегодня)")
     args = parser.parse_args()
-    today = args.today or date.today().isoformat()
+    today = args.today or site_today()
 
     state = load_state()
     rows = sitemap_rows()
