@@ -202,7 +202,7 @@ jobs:
         if: ${{ github.event_name == 'push' }}
         run: python3 -m pip install --quiet pillow pillow-avif-plugin scikit-image
 
-      - name: Run paired AVIF hero A/B on the exact Pages artifact
+      - name: Run paired AVIF hero A/B in simulated mobile mode
         if: ${{ github.event_name == 'push' }}
         run: python3 scripts/run_avif_ab.py
 
@@ -260,7 +260,7 @@ jobs:
           path: |
             /tmp/trace-*/
             /tmp/analysis/
-            /tmp/avif-ab/
+            /tmp/avif-sim-ab/
           if-no-files-found: warn
           retention-days: 14
 
