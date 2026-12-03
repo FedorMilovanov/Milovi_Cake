@@ -1464,12 +1464,23 @@ test.describe('SEO infrastructure', () => {
         }));
     }, xml);
     expect(entries.length).toBeGreaterThanOrEqual(pages.length);
+    // Sitemap lastmod is a calendar date generated in the site's Moscow timezone.
+    // Comparing its UTC-midnight instant to Date.now() falsely rejects today's
+    // site date during the final three UTC hours of the previous day.
+    const siteDateParts = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Europe/Moscow',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).formatToParts(new Date());
+    const siteToday = `${siteDateParts.find((part) => part.type === 'year').value}-${siteDateParts.find((part) => part.type === 'month').value}-${siteDateParts.find((part) => part.type === 'day').value}`;
     for (const { loc, lastmod } of entries) {
       expect(lastmod, `${loc} must have a lastmod`).toMatch(/^\d{4}-\d{2}-\d{2}$/);
       const timestamp = Date.parse(`${lastmod}T00:00:00Z`);
       expect(Number.isNaN(timestamp), `${loc} has an invalid date`).toBe(false);
       expect(new Date(timestamp).toISOString().slice(0, 10), `${loc} has a non-calendar date`).toBe(lastmod);
-      expect(timestamp, `${loc} has a future date`).toBeLessThanOrEqual(Date.now());
+      // Validated YYYY-MM-DD strings sort in calendar order.
+      expect(lastmod <= siteToday, `${loc} has a future site-calendar date`).toBe(true);
     }
   });
 
@@ -2564,6 +2575,72 @@ test('meringue first paint is not gated by deferred navigation or a loading scre
   await page.waitForLoadState('domcontentloaded');
   await expect(page.locator('#faq')).toBeAttached();
 });
+
+test('meringue scroll progress skips document height at zero and tracks actual scroll', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'reduce'});
+  await page.addInitScript(() => {
+    localStorage.setItem('milovi_analytics_consent_v1', 'denied');
+    window.__mrProgressReads = [];
+    const descriptor = Object.getOwnPropertyDescriptor(Element.prototype, 'scrollHeight');
+    Object.defineProperty(Element.prototype, 'scrollHeight', {
+      ...descriptor,
+      get() {
+        if (this === document.body && (new Error().stack || '').includes('syncProgress')) {
+          window.__mrProgressReads.push(window.scrollY);
+        }
+        return descriptor.get.call(this);
+      }
+    });
+  });
+  await page.goto('/meringue-roll/', {waitUntil:'load'});
+  const progress = page.locator('#mrScrollProgress');
+  await expect.poll(() => progress.evaluate(el => parseFloat(el.style.width))).toBe(0);
+  expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
+  const assertProgress = async (stage) => {
+    await expect.poll(() => progress.evaluate(el => {
+      const total = document.body.scrollHeight - window.innerHeight;
+      const expected = total > 0 ? window.scrollY / total * 100 : 0;
+      return Math.abs(parseFloat(el.style.width) - expected);
+    }), {message: `progress after ${stage}`}).toBeLessThan(0.2);
+  };
+  await page.evaluate(() => window.scrollTo({top:500,behavior:'instant'}));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(0);
+  await assertProgress('manual scroll');
+  expect(await page.evaluate(() => window.__mrProgressReads.some(y => y > 0))).toBe(true);
+  // Reload restoration belongs to the browser: headless WebKit may restore
+  // zero. The indicator must match the actual position, whichever it is.
+  await page.reload({waitUntil:'load'});
+  await assertProgress('native reload position');
+  expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
+  await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await assertProgress('same-document FAQ fragment');
+  // Exercise a fresh document at a nonzero fragment as well as a same-page
+  // hash change; do not rely on the engine's optional reload restoration.
+  await page.goto('/privacy/', {waitUntil:'load'});
+  await page.goto('/meringue-roll/#faq', {waitUntil:'load'});
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(500);
+  await assertProgress('fresh-document FAQ fragment');
+  // Document geometry can change after scroll restoration without scroll/resize.
+  const before = await page.evaluate(() => ({y:window.scrollY, height:document.body.scrollHeight}));
+  await page.evaluate(() => {
+    const spacer = document.createElement('div');
+    spacer.id = 'mrProgressTestSpacer';
+    spacer.style.cssText = 'height:1200px;display:block;overflow-anchor:none';
+    document.body.appendChild(spacer);
+  });
+  await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeGreaterThan(before.height + 1000);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before.y);
+  await assertProgress('document height increases without scrolling');
+  await page.evaluate(() => document.getElementById('mrProgressTestSpacer').remove());
+  await expect.poll(() => page.evaluate(() => document.body.scrollHeight)).toBeLessThan(before.height + 1000);
+  await assertProgress('document height returns');
+  await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await assertProgress('return to top');
+  expect(await page.evaluate(() => window.__mrProgressReads.filter(y => y === 0))).toEqual([]);
+});
+
 
 test('meringue decorative backgrounds remain lazy and fill their sections', async ({page}) => {
   await page.emulateMedia({reducedMotion:'reduce'});
