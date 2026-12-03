@@ -48,6 +48,64 @@ async function contrastOnBackground(locator, backgroundSelector, overlaySelector
   }, { background: backgroundSelector, overlay: overlaySelector });
 }
 
+test.describe('homepage mobile poster format selection', () => {
+  test.use({serviceWorkers:'block'});
+  test('homepage mobile LCP poster selects AVIF and preserves WebP and JPEG fallbacks', async ({page, request, browserName}) => {
+    const viewport = page.viewportSize();
+    test.skip(!viewport || viewport.width > 768, 'mobile-only hero poster contract');
+    const requested = [];
+    const responses = [];
+    const isPoster = url => /^\/img\/hero-poster-cake\.(?:avif|webp|jpg)$/.test(new URL(url).pathname);
+    page.on('request', req => {
+      if (isPoster(req.url())) requested.push(new URL(req.url()).pathname);
+    });
+    page.on('response', res => {
+      if (isPoster(res.url())) responses.push(res);
+    });
+    await page.goto('/', {waitUntil:'domcontentloaded'});
+    const picture = page.locator('.hero-art picture');
+    const sources = picture.locator('source');
+    await expect(sources).toHaveCount(2);
+    await expect(sources.nth(0)).toHaveAttribute('type', 'image/avif');
+    await expect(sources.nth(0)).toHaveAttribute('srcset', 'img/hero-poster-cake.avif');
+    await expect(sources.nth(1)).toHaveAttribute('type', 'image/webp');
+    await expect(sources.nth(1)).toHaveAttribute('srcset', 'img/hero-poster-cake.webp?v=20261116r22');
+    const image = picture.locator('img');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute('src', 'img/hero-poster-cake.jpg?v=20261116r22');
+    await expect(image).toHaveAttribute('width', '790');
+    await expect(image).toHaveAttribute('height', '1087');
+    await expect(image).toHaveAttribute('fetchpriority', 'high');
+    await expect(image).toHaveAttribute('decoding', 'async');
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBe(790);
+    await expect.poll(() => image.evaluate(img => img.naturalHeight)).toBe(1087);
+    await page.waitForLoadState('load');
+    const selected = await image.evaluate(img => new URL(img.currentSrc).pathname);
+    expect(selected).toMatch(/^\/img\/hero-poster-cake\.(?:avif|webp|jpg)$/);
+    if (browserName === 'chromium') expect(selected).toBe('/img/hero-poster-cake.avif');
+    expect(requested).toEqual([selected]);
+    expect(responses).toHaveLength(1);
+    expect(responses[0].status()).toBe(200);
+    const formats = [['avif','image/avif'], ['webp','image/webp'], ['jpg','image/jpeg']];
+    for (const [ext, mime] of formats) {
+      const response = await request.get('/img/hero-poster-cake.' + ext);
+      expect(response.ok(), ext + ' asset must remain available').toBe(true);
+      expect(response.headers()['content-type']).toContain(mime);
+      if (ext === 'avif' && selected !== '/img/hero-poster-cake.avif') {
+        // A fallback is valid only when this engine cannot decode the actual AVIF.
+        const data = 'data:image/avif;base64,' + (await response.body()).toString('base64');
+        const decodable = await page.evaluate(async src => {
+          const probe = new Image();
+          probe.src = src;
+          try { await probe.decode(); return probe.naturalWidth > 0; }
+          catch { return false; }
+        }, data);
+        expect(decodable, 'AVIF-capable engine must select the preferred source').toBe(false);
+      }
+    }
+  });
+});
+
 const pages = [
   { path: '/zakazat-tort-spb/', h1: /Заказать торт в СПб/i },
   { path: '/tort-s-dostavkoy/', h1: /Торт с доставкой/i },
