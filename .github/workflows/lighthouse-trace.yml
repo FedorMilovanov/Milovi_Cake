@@ -1,293 +1,59 @@
-name: Lighthouse trace
-
-# Снимает Chrome trace и LHR на раннере; сохраняет сырые данные для повторного анализа.
-# Диагностические режимы throttling/blocklist не меняют production и не ослабляют CI gates.
-#
-# Зачем на раннере, а не локально: разрыв воспроизводится ТОЛЬКО на нём.
-# Локально окно занимает ~41 мс и целиком объясняется работой потока
-# (см. docs/TBT_VERDICT_2026-10-28.md §29.7), на раннере — 867 мс.
-#
-# Сырые trace/devtoolslog, LHR и разбор загружаются в ограниченный Actions artifact.
-# Только компактный JSON-разбор может коммититься в arena/** ветку; raw trace — никогда.
-
+name: Roll font preload paired lab
 on:
-  workflow_dispatch:
-    inputs:
-      urls:
-        description: 'URL через пробел (пусто = главная)'
-        required: false
-      repeats:
-        description: 'Сколько раз повторить каждый URL (по умолчанию 5)'
-        required: false
-      blocked_patterns:
-        description: 'Диагностический blocklist URL-паттернов через ; (пусто = без блокировки)'
-        required: false
-      throttling_method:
-        description: 'simulate = CI Lantern gate; devtools = observed CPU/network throttling'
-        required: false
-        type: choice
-        options: [simulate, devtools]
-        default: simulate
-      target:
-        description: 'production = live URL; artifact = build and test this checkout'
-        required: false
-        type: choice
-        options: [production, artifact]
-        default: production
   push:
-    branches: ['arena/**']
+    branches: ['arena/avif-ab-20261203']
     paths:
-      - 'scripts/analyze_first_paint_gap.py'
       - '.github/workflows/lighthouse-trace.yml'
-
 permissions:
-  contents: write
-  actions: read
-
+  contents: read
 concurrency:
-  group: lighthouse-trace-${{ github.ref }}
-  cancel-in-progress: true
-
+  group: roll-font-preload-lab-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
-  trace:
+  paired:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [simulate, devtools]
     env:
-      AUDIT_SHA: ${{ github.sha }}
-      RELEASE_SHA: ${{ github.sha }}
+      AUDIT_SHA: 209ca4b7f2663ad3bed0322a53629d1471f06380
+      RELEASE_SHA: 209ca4b7f2663ad3bed0322a53629d1471f06380
+      THROTTLING_METHOD: ${{ matrix.method }}
     steps:
-      - name: Checkout branch
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
+      - name: Checkout lab only
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          path: lab
+          persist-credentials: false
+      - name: Checkout exact certified main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: 209ca4b7f2663ad3bed0322a53629d1471f06380
+          path: source
+          persist-credentials: false
       - name: Setup pinned Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '22.23.1'
-
-      - name: Install build dependencies for artifact target
-        if: ${{ github.event.inputs.target == 'artifact' || github.event_name == 'push' }}
-        run: npm ci
-
-      - name: Build and verify this checkout as a Pages artifact
-        if: ${{ github.event.inputs.target == 'artifact' || github.event_name == 'push' }}
+      - name: Build and verify exact artifact
+        working-directory: source
         run: |
           set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$AUDIT_SHA"
+          npm ci
           npm run build:pages
           npm run audit:pages
-
-      - name: Serve the local Pages artifact over HTTPS/HTTP2
-        if: ${{ github.event.inputs.target == 'artifact' && github.event_name != 'push' }}
-        run: |
-          set -euo pipefail
-          node --check scripts/serve_pages_artifact_h2.mjs
-          openssl req -x509 -newkey rsa:2048 -nodes -days 1 \
-            -keyout "$RUNNER_TEMP/pages-local.key" \
-            -out "$RUNNER_TEMP/pages-local.crt" \
-            -subj "/CN=localhost" \
-            -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" >/dev/null 2>&1
-          node scripts/serve_pages_artifact_h2.mjs --port 4300 --root _site \
-            --cert "$RUNNER_TEMP/pages-local.crt" \
-            --key "$RUNNER_TEMP/pages-local.key" > "$RUNNER_TEMP/pages-h2.log" 2>&1 &
-          echo $! > /tmp/artifact-server.pid
-          for _ in $(seq 1 30); do
-            if curl -fsS --http2 --cacert "$RUNNER_TEMP/pages-local.crt" \
-                https://127.0.0.1:4300/release.json >/dev/null 2>&1; then
-              echo "Pages artifact server ready"
-              break
-            fi
-            sleep 1
-          done
-          curl -fsS --http2 --cacert "$RUNNER_TEMP/pages-local.crt" \
-            https://127.0.0.1:4300/release.json
-
-      - name: Verify exact Pages artifact, gzip and negotiated HTTP/2
-        if: ${{ github.event.inputs.target == 'artifact' && github.event_name != 'push' }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import gzip, json, os, subprocess
-          from pathlib import Path
-          cert = str(Path(os.environ['RUNNER_TEMP']) / 'pages-local.crt')
-          url = 'https://127.0.0.1:4300/'
-          headers = Path(os.environ['RUNNER_TEMP']) / 'pages-response-headers.txt'
-          encoded = subprocess.check_output([
-              'curl', '--fail', '--silent', '--show-error', '--http2',
-              '--cacert', cert, '-H', 'Accept-Encoding: gzip',
-              '-D', str(headers), url], timeout=20)
-          if b'content-encoding: gzip' not in headers.read_bytes().lower():
-              raise SystemExit('Pages artifact HTML lacks gzip transfer')
-          body = gzip.decompress(encoded)
-          if body != Path('_site/index.html').read_bytes():
-              raise SystemExit('served HTML differs from exact _site/index.html')
-          proto = subprocess.check_output([
-              'curl', '--fail', '--silent', '--show-error', '--http2',
-              '--cacert', cert, '-o', '/dev/null', '-w', '%{http_version}', url],
-              timeout=20).decode()
-          if proto != '2':
-              raise SystemExit('Pages fixture did not negotiate HTTP/2: ' + proto)
-          release = json.loads(subprocess.check_output([
-              'curl', '--fail', '--silent', '--show-error', '--http2',
-              '--cacert', cert, url + 'release.json'], timeout=20))
-          if release.get('sha') != os.environ['AUDIT_SHA']:
-              raise SystemExit('served release witness differs from exact workflow SHA')
-          print(f"ok: exact SHA, gzip, HTTP/2, {len(body)} bytes HTML")
-          PY
-
-      - name: Build Lighthouse CLI config from CI config
-        # Один источник истины для viewport/network/CPU; method выбирается явно.
-        env:
-          INPUT_THROTTLING_METHOD: ${{ github.event.inputs.throttling_method }}
-          INPUT_BLOCKED_PATTERNS: ${{ github.event.inputs.blocked_patterns }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import json, os
-          source = json.load(open('.github/lighthouse-config.json'))
-          settings = dict(source['ci']['collect']['settings'])
-          method = os.environ.get('INPUT_THROTTLING_METHOD') or 'simulate'
-          if method not in ('simulate', 'devtools'):
-              raise SystemExit('throttling_method must be simulate or devtools')
-          settings['throttlingMethod'] = method
-          raw_patterns = os.environ.get('INPUT_BLOCKED_PATTERNS') or ''
-          patterns = [p.strip() for p in raw_patterns.split(';') if p.strip()]
-          if patterns:
-              settings['blockedUrlPatterns'] = patterns
-          json.dump({'extends': 'lighthouse:default', 'settings': settings},
-                    open('/tmp/lh-cli.json', 'w'), indent=1)
-          print('settings:', json.dumps(settings, ensure_ascii=False))
-          PY
-
-      - name: Capture traces
-        if: ${{ github.event_name != 'push' }}
-        env:
-          INPUT_URLS: ${{ github.event.inputs.urls }}
-          INPUT_REPEATS: ${{ github.event.inputs.repeats }}
-          INPUT_THROTTLING_METHOD: ${{ github.event.inputs.throttling_method }}
-          INPUT_TARGET: ${{ github.event.inputs.target }}
-        run: |
-          set -euo pipefail
-          # По умолчанию одна страница и несколько повторов: вопрос не «сколько
-          # на разных страницах», а «насколько устойчиво число на одной».
-          target="${INPUT_TARGET:-production}"
-          if [[ "$target" == "artifact" ]]; then
-            default_urls="https://127.0.0.1:4300/ https://127.0.0.1:4300/meringue-roll/"
-          else
-            default_urls="https://milovicake.ru/ https://milovicake.ru/meringue-roll/"
-          fi
-          urls="${INPUT_URLS:-$default_urls}"
-          repeats="${INPUT_REPEATS:-5}"
-          chrome_flags="--headless=new --no-sandbox --disable-dev-shm-usage"
-          if [[ "$target" == "artifact" ]]; then
-            chrome_flags="$chrome_flags --ignore-certificate-errors"
-          fi
-          index=0
-          for url in $urls; do
-            for repeat in $(seq 1 "$repeats"); do
-              index=$((index + 1))
-              echo "::group::трасса $index: $url (повтор $repeat из $repeats)"
-              mkdir -p "/tmp/trace-$index"
-              npx --yes lighthouse@12.6.1 "$url" \
-                --config-path=/tmp/lh-cli.json \
-                --save-assets \
-                --output=json \
-                --output-path="/tmp/trace-$index/report.json" \
-                --quiet \
-                --chrome-flags="$chrome_flags"
-              ls -la "/tmp/trace-$index"
-              echo "::endgroup::"
-            done
-          done
-
-      - name: Install AVIF quality measurement dependencies
-        if: ${{ github.event_name == 'push' }}
-        run: python3 -m pip install --quiet pillow pillow-avif-plugin scikit-image
-
-      - name: Run paired AVIF hero A/B in simulated mobile mode
-        if: ${{ github.event_name == 'push' }}
-        run: python3 scripts/run_avif_ab.py
-
-      - name: Analyze first-paint gap
-        if: ${{ github.event_name != 'push' }}
-        run: |
-          set -euo pipefail
-          mkdir -p /tmp/analysis
-          index=0
-          for dir in /tmp/trace-*; do
-            index=$((index + 1))
-            python3 scripts/analyze_first_paint_gap.py "$dir" \
-              --out "/tmp/analysis/gap-$index.json" >/dev/null
-            echo "::group::разбор $dir"
-            cat "/tmp/analysis/gap-$index.json"
-            echo "::endgroup::"
-          done
-          python3 - <<'PY'
-          import glob, json, os
-          payload = {'run_id': os.environ['GITHUB_RUN_ID'],
-                     'sha': os.environ['GITHUB_SHA'],
-                     'reports': [json.load(open(path))
-                                 for path in sorted(glob.glob('/tmp/analysis/gap-*.json'))]}
-          out = f"docs/data/trace-{os.environ['GITHUB_RUN_ID']}.json"
-          os.makedirs('docs/data', exist_ok=True)
-          with open(out, 'w', encoding='utf-8') as handle:
-              json.dump(payload, handle, ensure_ascii=True, indent=1, sort_keys=True)
-              handle.write('\n')
-          print(f'записано {out}')
-          PY
-
-      - name: Annotate findings
-        if: ${{ github.event_name != 'push' }}
-        run: |
-          set -euo pipefail
-          python3 - <<'PY'
-          import glob, json
-          for path in sorted(glob.glob('/tmp/analysis/gap-*.json')):
-              data = json.load(open(path))
-              window = data['window']
-              groups = list(data['by_group_ms'].items())[:4]
-              detail = ', '.join(f'{name} {ms}' for name, ms in groups)
-              print(
-                  f"::notice::разрыв {window['gap_ms']} мс "
-                  f"({window['start_ms']}→{window['end_ms']}, кадр {window['first_paint_ms']}) "
-                  f"| работа потока {data['main_thread_work_ms']} мс | {detail}"
-              )
-          PY
-
-      - name: Upload raw Lighthouse traces and analysis
+          python3 -m py_compile ../lab/scripts/run_roll_font_preload_ab.py
+      - name: Run four counterbalanced same-origin pairs
+        working-directory: source
+        run: python3 ../lab/scripts/run_roll_font_preload_ab.py
+      - name: Upload raw evidence
         if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: lighthouse-traces-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            /tmp/trace-*/
-            /tmp/analysis/
-            /tmp/avif-sim-ab/
-          if-no-files-found: warn
+          name: roll-font-ab-${{ matrix.method }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/roll-font-ab/evidence/
           retention-days: 14
-
-      - name: Stop local artifact server
-        if: always() && github.event_name != 'push' && github.event.inputs.target == 'artifact'
-        run: |
-          if [ -f /tmp/artifact-server.pid ]; then
-            kill "$(cat /tmp/artifact-server.pid)" 2>/dev/null || true
-          fi
-
-      - name: Commit analysis to branch
-        run: |
-          set -euo pipefail
-          if [[ "${GITHUB_REF_NAME}" != arena/* ]]; then
-            echo "вне arena/** не коммитим разбор — workflow используется как read-only диагностика"
-            exit 0
-          fi
-          git config user.name 'arena-agent'
-          git config user.email 'arena-agent@users.noreply.github.com'
-          git checkout -B "$GITHUB_REF_NAME"
-          git add docs/data
-          if git diff --cached --quiet; then
-            echo "данные не изменились"
-            exit 0
-          fi
-          git commit \
-            -m "chore(perf): разбор разрыва «байты → кадр» из трассы раннера" \
-            -m "Снято scripts/analyze_first_paint_gap.py; трасса остаётся в артефакте." \
-            -m "Co-authored-by: arena-agent"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+          if-no-files-found: warn
