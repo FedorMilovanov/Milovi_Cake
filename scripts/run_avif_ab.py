@@ -18,7 +18,7 @@ from skimage.metrics import peak_signal_noise_ratio, structural_similarity
 
 ROOT = Path.cwd()
 BUILD = ROOT / "_site"
-TMP = Path("/tmp/avif-ab")
+TMP = Path("/tmp/avif-sim-ab")
 BASE = TMP / "baseline"
 CANDIDATE = TMP / "candidate"
 RUNS = TMP / "runs"
@@ -173,13 +173,25 @@ def lcp_summary(report_path: Path, variant: str, pair: int) -> dict:
     fcp = audits["first-contentful-paint"]["numericValue"]
     tbt = audits["total-blocking-time"]["numericValue"]
     cls = audits.get("cumulative-layout-shift", {}).get("numericValue", 0)
-    phases: dict[str, float] = {}
-    for item in audits.get("lcp-phases-insight", {}).get("details", {}).get("items", []):
-        if item.get("type") == "table":
-            phases = {entry["phase"]: float(entry["duration"]) for entry in item.get("items", [])}
-            break
     element_items = audits.get("largest-contentful-paint-element", {}).get("details", {}).get("items", [])
     node = element_items[0].get("items", [{}])[0].get("node", {}) if element_items else {}
+    phase_names = {
+        "TTFB": "timeToFirstByte",
+        "Load Delay": "resourceLoadDelay",
+        "Load Time": "resourceLoadDuration",
+        "Render Delay": "elementRenderDelay",
+    }
+    phases: dict[str, float] = {}
+    if len(element_items) > 1:
+        for entry in element_items[1].get("items", []):
+            key = phase_names.get(entry.get("phase"))
+            if key:
+                phases[key] = float(entry["timing"])
+    if not phases:
+        for item in audits.get("lcp-phases-insight", {}).get("details", {}).get("items", []):
+            if item.get("type") == "table":
+                phases = {entry["phase"]: float(entry["duration"]) for entry in item.get("items", [])}
+                break
     network_items = audits.get("network-requests", {}).get("details", {}).get("items", [])
     suffix = ".avif" if variant == "candidate" else ".webp"
     hero_requests = [item for item in network_items if "hero-poster-cake" in item.get("url", "")]
@@ -213,7 +225,7 @@ def main() -> int:
 
     config = json.loads((ROOT / ".github" / "lighthouse-config.json").read_text(encoding="utf-8"))
     settings = dict(config["ci"]["collect"]["settings"])
-    settings["throttlingMethod"] = "devtools"
+    settings["throttlingMethod"] = "simulate"
     cli_config = {"extends": "lighthouse:default", "settings": settings}
     config_path = TMP / "lighthouse-devtools.json"
     config_path.write_text(json.dumps(cli_config, indent=2), encoding="utf-8")
@@ -260,7 +272,7 @@ def main() -> int:
         deltas = [row["delta_lcp_ms"] for row in pairs]
         summary = {
             "release_sha": os.environ["GITHUB_SHA"],
-            "method": "same-runner DevTools mobile throttling, 4 counterbalanced cold pairs",
+            "method": "same-runner simulated mobile throttling, 4 counterbalanced cold pairs",
             "asset": asset,
             "captures": captures,
             "pairs": pairs,
