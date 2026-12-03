@@ -51,7 +51,7 @@ concurrency:
 jobs:
   trace:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       AUDIT_SHA: ${{ github.sha }}
       RELEASE_SHA: ${{ github.sha }}
@@ -65,18 +65,18 @@ jobs:
           node-version: '22.23.1'
 
       - name: Install build dependencies for artifact target
-        if: ${{ github.event.inputs.target == 'artifact' }}
+        if: ${{ github.event.inputs.target == 'artifact' || github.event_name == 'push' }}
         run: npm ci
 
       - name: Build and verify this checkout as a Pages artifact
-        if: ${{ github.event.inputs.target == 'artifact' }}
+        if: ${{ github.event.inputs.target == 'artifact' || github.event_name == 'push' }}
         run: |
           set -euo pipefail
           npm run build:pages
           npm run audit:pages
 
       - name: Serve the local Pages artifact over HTTPS/HTTP2
-        if: ${{ github.event.inputs.target == 'artifact' }}
+        if: ${{ github.event.inputs.target == 'artifact' && github.event_name != 'push' }}
         run: |
           set -euo pipefail
           node --check scripts/serve_pages_artifact_h2.mjs
@@ -101,7 +101,7 @@ jobs:
             https://127.0.0.1:4300/release.json
 
       - name: Verify exact Pages artifact, gzip and negotiated HTTP/2
-        if: ${{ github.event.inputs.target == 'artifact' }}
+        if: ${{ github.event.inputs.target == 'artifact' && github.event_name != 'push' }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -158,6 +158,7 @@ jobs:
           PY
 
       - name: Capture traces
+        if: ${{ github.event_name != 'push' }}
         env:
           INPUT_URLS: ${{ github.event.inputs.urls }}
           INPUT_REPEATS: ${{ github.event.inputs.repeats }}
@@ -197,7 +198,16 @@ jobs:
             done
           done
 
+      - name: Install AVIF quality measurement dependencies
+        if: ${{ github.event_name == 'push' }}
+        run: python3 -m pip install --quiet pillow pillow-avif-plugin scikit-image
+
+      - name: Run paired AVIF hero A/B on the exact Pages artifact
+        if: ${{ github.event_name == 'push' }}
+        run: python3 scripts/run_avif_ab.py
+
       - name: Analyze first-paint gap
+        if: ${{ github.event_name != 'push' }}
         run: |
           set -euo pipefail
           mkdir -p /tmp/analysis
@@ -225,6 +235,7 @@ jobs:
           PY
 
       - name: Annotate findings
+        if: ${{ github.event_name != 'push' }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -249,11 +260,12 @@ jobs:
           path: |
             /tmp/trace-*/
             /tmp/analysis/
+            /tmp/avif-ab/
           if-no-files-found: warn
           retention-days: 14
 
       - name: Stop local artifact server
-        if: always() && github.event.inputs.target == 'artifact'
+        if: always() && github.event_name != 'push' && github.event.inputs.target == 'artifact'
         run: |
           if [ -f /tmp/artifact-server.pid ]; then
             kill "$(cat /tmp/artifact-server.pid)" 2>/dev/null || true
