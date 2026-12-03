@@ -1,0 +1,51 @@
+name: AVIF paired LCP experiment
+
+on:
+  push:
+    branches:
+      - arena/avif-ab-20261203
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  paired-ab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout exact experiment source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup pinned Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '22.23.1'
+
+      - name: Install exact build dependencies
+        run: npm ci
+
+      - name: Build and audit immutable Pages baseline
+        run: |
+          set -euo pipefail
+          npm run build:pages
+          npm run audit:pages
+
+      - name: Install AVIF quality measurement dependencies
+        run: python3 -m pip install --quiet pillow pillow-avif-plugin scikit-image
+
+      - name: Run four counterbalanced same-runner pairs
+        env:
+          PYTHONUNBUFFERED: '1'
+        run: python3 scripts/run_avif_ab.py
+
+      - name: Upload raw paired Lighthouse reports and traces
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: avif-ab-results
+          path: /tmp/avif-ab/
+          if-no-files-found: warn
+          retention-days: 14
