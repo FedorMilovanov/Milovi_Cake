@@ -504,9 +504,27 @@ require(
     'homepage re-added a mobile poster preload that measurably delayed the LCP',
 )
 require(
-    '<source type="image/webp" srcset="img/hero-poster-cake.webp' in home
-    and 'width="790" height="1087" fetchpriority="high"' in home,
-    'homepage mobile LCP poster lost its eager high-priority markup',
+    '<link rel="preload" as="image" type="image/avif" href="img/hero-poster-cake.avif' not in home,
+    'homepage re-added a mobile poster preload instead of the tested parser discovery',
+)
+require(
+    '<source type="image/avif" srcset="img/hero-poster-cake.avif" />' in home
+    and '<source type="image/webp" srcset="img/hero-poster-cake.webp' in home
+    and home.index('<source type="image/avif" srcset="img/hero-poster-cake.avif" />')
+        < home.index('<source type="image/webp" srcset="img/hero-poster-cake.webp'),
+    'homepage mobile LCP poster lost preferred AVIF source or WebP fallback order',
+)
+require(
+    'width="790" height="1087" fetchpriority="high"' in home
+    and '<img src="img/hero-poster-cake.jpg?v=20261116r22"' in home,
+    'homepage mobile LCP poster lost its eager high-priority JPEG fallback',
+)
+require(
+    Path('img/hero-poster-cake.avif').is_file()
+    and Path('img/hero-poster-cake.webp').is_file()
+    and Path('img/hero-poster-cake.avif').stat().st_size <= 40_000
+    and Path('img/hero-poster-cake.avif').stat().st_size < Path('img/hero-poster-cake.webp').stat().st_size,
+    'homepage mobile LCP AVIF asset missing or larger than its WebP fallback',
 )
 require(
     '<link rel="preload" as="image" type="image/webp" href="img/head_mobile.webp"' not in home,
