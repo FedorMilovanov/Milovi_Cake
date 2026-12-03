@@ -1,6 +1,6 @@
 # Assignment brief — Milovi School / Patisserie Russe
 
-**Это предметный assignment brief, не самостоятельный Arena-промпт.** После интеграции AuditRepo [#630](https://github.com/FedorMilovanov/AuditRepo/pull/630) используй единый [ARENA_CORE_PROMPT.md](https://github.com/FedorMilovanov/AuditRepo/blob/main/references/ARENA_CORE_PROMPT.md), заполни MISSION ASSIGNMENT и подключи отсюда только выбранный scope. Ссылка станет действующей после merge #630. Задание относится к репозиторию **FedorMilovanov/Milovi_School** и сайту https://french.milovicake.ru/; оно не меняет репозиторий основного сайта Milovi Cake. Сам brief не выдаёт write, deploy, payment или provider permissions.
+**Это предметный assignment brief, не самостоятельный Arena-промпт.** AuditRepo [#630](https://github.com/FedorMilovanov/AuditRepo/pull/630) уже объединён с main; используй единый [ARENA_CORE_PROMPT.md](https://github.com/FedorMilovanov/AuditRepo/blob/main/references/ARENA_CORE_PROMPT.md), заполни MISSION ASSIGNMENT и подключи отсюда только выбранный scope. Задание относится к репозиторию **FedorMilovanov/Milovi_School** и сайту https://french.milovicake.ru/; оно не меняет репозиторий основного сайта Milovi Cake. Сам brief не выдаёт write, deploy, payment или provider permissions.
 
 ---
 
