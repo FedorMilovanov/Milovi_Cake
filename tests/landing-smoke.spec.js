@@ -1479,7 +1479,8 @@ test.describe('SEO infrastructure', () => {
       const timestamp = Date.parse(`${lastmod}T00:00:00Z`);
       expect(Number.isNaN(timestamp), `${loc} has an invalid date`).toBe(false);
       expect(new Date(timestamp).toISOString().slice(0, 10), `${loc} has a non-calendar date`).toBe(lastmod);
-      expect(lastmod, `${loc} has a future site-calendar date`).toBeLessThanOrEqual(siteToday);
+      // Validated YYYY-MM-DD strings sort in calendar order.
+      expect(lastmod <= siteToday, `${loc} has a future site-calendar date`).toBe(true);
     }
   });
 
