@@ -282,12 +282,12 @@ function renderCatalog() {
           ${p.slides.map((src, i) => {
             const active = i === 0 ? ' active' : '';
             return `<div class="slide-img${active}">
-              <img ${i === 0 ? `src="${src}"` : `data-src="${src}"`} alt="${p.name}" width="600" height="800" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=slide-img-fallback>${p.emoji || '🎂'}</div>'" />
+              <img ${i === 0 ? `src="${src}"` : `data-src="${src}"`} alt="${escapeHtml(p.name)}" width="600" height="800" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=slide-img-fallback>${p.emoji || '🎂'}</div>'" />
             </div>`;
           }).join('')}
           ${p.slides.length > 1 ? `
-            <button type="button" class="slide-btn slide-prev" onclick="sliderStep('${p.id}',-1)" aria-label="Предыдущее фото — ${p.name}">&#8249;</button>
-            <button type="button" class="slide-btn slide-next" onclick="sliderStep('${p.id}',1)" aria-label="Следующее фото — ${p.name}">&#8250;</button>
+            <button type="button" class="slide-btn slide-prev" onclick="sliderStep('${p.id}',-1)" aria-label="Предыдущее фото — ${escapeHtml(p.name)}">&#8249;</button>
+            <button type="button" class="slide-btn slide-next" onclick="sliderStep('${p.id}',1)" aria-label="Следующее фото — ${escapeHtml(p.name)}">&#8250;</button>
             <div class="slide-dots">${renderSlideDots(p.id, p.slides.length)}</div>
           ` : ''}
         </div>`;
@@ -477,7 +477,7 @@ function switchBentoTab(pid, mode) {
     let newSlidesHtml = '';
     slides.forEach((src, i) => {
       const active = i === 0 ? ' active' : '';
-      newSlidesHtml += `<div class="slide-img${active}"><img ${i === 0 ? `src="${src}"` : `data-src="${src}"`} alt="${variant.name}" width="600" height="800" decoding="async" loading="lazy" onerror="this.outerHTML='<div class=slide-img-fallback>${variantEmoji}</div>'" style="object-position:${positions[i]};transform:scale(${scales[i]});transform-origin:${positions[i]};"></div>`;
+      newSlidesHtml += `<div class="slide-img${active}"><img ${i === 0 ? `src="${src}"` : `data-src="${src}"`} alt="${escapeHtml(variant.name)}" width="600" height="800" decoding="async" loading="lazy" onerror="this.outerHTML='<div class=slide-img-fallback>${variantEmoji}</div>'" style="object-position:${positions[i]};transform:scale(${scales[i]});transform-origin:${positions[i]};"></div>`;
     });
     if (dotsEl) {
       dotsEl.insertAdjacentHTML('beforebegin', newSlidesHtml);
@@ -711,7 +711,7 @@ function setCartStep(step) {
   });
 }
 
-function escapeCartHtml(value) {
+function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[ch]));
 }
 
@@ -789,8 +789,8 @@ function updateCartUI() {
     const limitHint = atMax ? '<div class="cart-qty-limit" role="status">' + limitText + '</div>' : '';
     const dessertType = entry.dessertType || 'base';
     const isBase = dessertType !== 'author';
-    const keyAttr = escapeCartHtml(cartKey);
-    const keyArg = escapeCartHtml(JSON.stringify(cartKey));
+    const keyAttr = escapeHtml(cartKey);
+    const keyArg = escapeHtml(JSON.stringify(cartKey));
 
     const dessertToggle = `<div style="margin-top:8px;"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;color:var(--cart-muted);letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;">Тип:</span><button type="button" onclick="setCartItemDessertType(${keyArg},'base')" style="font-size:12px;font-family:'Jost',sans-serif;padding:3px 10px;border-radius:20px;border:1px solid ${isBase ? 'var(--gold)' : 'var(--cream-dark)'};background:${isBase ? 'var(--gold)' : 'transparent'};color:${isBase ? 'var(--cart-cta-ink)' : 'var(--cart-muted)'};cursor:pointer;transition:all .2s;">Базовый</button><button type="button" onclick="setCartItemDessertType(${keyArg},'author')" style="font-size:12px;font-family:'Jost',sans-serif;padding:3px 10px;border-radius:20px;border:1px solid ${!isBase ? 'var(--gold)' : 'var(--cream-dark)'};background:${!isBase ? 'var(--gold)' : 'transparent'};color:${!isBase ? 'var(--cart-cta-ink)' : 'var(--cart-muted)'};cursor:pointer;transition:all .2s;">Авторский</button></div>${(() => {
       const fills = getFillsForProduct(p);
@@ -800,7 +800,7 @@ function updateCartUI() {
       return `<label style="display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0;"><span style="font-size:11px;color:var(--cart-muted);letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;">Начинка:</span><select onchange="setCartItemFill(${keyArg}, this.value, this)" style="font-size:12px;font-family:'Jost',sans-serif;padding:3px 8px;border-radius:12px;border:1px solid var(--cream-dark);background:transparent;color:var(--text);cursor:pointer;flex:1;max-width:180px;"><option value="">— уточнить —</option>${opts}</select></label>`;
     })()}</div>`;
 
-    return `<div class="cart-item" data-cart-id="${keyAttr}"><div class="cart-item-info"><h4>${p.name}</h4><div class="item-price">${p.price}</div>${p.min && !entry.fill ? `<div class="item-min">${p.min}</div>` : ''}${entry.decor ? `<div class="item-min" style="opacity:0.7">🎨 ${escapeCartHtml(entry.decor)}${decorAdd > 0 ? ` · +${decorAdd.toLocaleString('ru')} ₽` : ''}</div>` : ''}${entry.biscuit ? `<div class="item-min" style="opacity:0.7">🧁 бисквит: ${entry.biscuit === 'choco' ? 'шоколадный' : 'ванильный'}</div>` : ''}${dessertToggle}${limitHint}</div><div class="qty-ctrl"><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, -1)" ${atMin ? 'title="Минимальный заказ"' : ''}>−</button><span class="qty-val">${qtyLabel}</span><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, 1)" aria-disabled="${atMax ? "true" : "false"}" aria-label="${atMax ? limitText : "Увеличить количество"}" title="${atMax ? limitText : "Увеличить количество"}">+</button></div><div class="cart-item-right"><div class="cart-line-total">${lineTotalFmt}</div><button type="button" class="del-btn" onclick="removeFromCart(${keyArg})" aria-label="Удалить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div></div>`;
+    return `<div class="cart-item" data-cart-id="${keyAttr}"><div class="cart-item-info"><h4>${p.name}</h4><div class="item-price">${p.price}</div>${p.min && !entry.fill ? `<div class="item-min">${p.min}</div>` : ''}${entry.decor ? `<div class="item-min" style="opacity:0.7">🎨 ${escapeHtml(entry.decor)}${decorAdd > 0 ? ` · +${decorAdd.toLocaleString('ru')} ₽` : ''}</div>` : ''}${entry.biscuit ? `<div class="item-min" style="opacity:0.7">🧁 бисквит: ${entry.biscuit === 'choco' ? 'шоколадный' : 'ванильный'}</div>` : ''}${dessertToggle}${limitHint}</div><div class="qty-ctrl"><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, -1)" ${atMin ? 'title="Минимальный заказ"' : ''}>−</button><span class="qty-val">${qtyLabel}</span><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, 1)" aria-disabled="${atMax ? "true" : "false"}" aria-label="${atMax ? limitText : "Увеличить количество"}" title="${atMax ? limitText : "Увеличить количество"}">+</button></div><div class="cart-item-right"><div class="cart-line-total">${lineTotalFmt}</div><button type="button" class="del-btn" onclick="removeFromCart(${keyArg})" aria-label="Удалить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div></div>`;
   }).join('');
 
   const totalFmt = cartTotalText(total);

@@ -1678,6 +1678,42 @@ test.describe('production-measured contrast regressions', () => {
 test.describe('suburb links and page-specific resilience', () => {
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
 
+  test('catalog product names remain intact in image and carousel attributes', async ({ page, browserName }, testInfo) => {
+    // All 15 catalog routes in Chromium desktop; representative home and
+    // generated suburb on narrow screens and the other browser engines.
+    const allCities = ['gatchina', 'kolpino', 'krasnoe-selo', 'kronshtadt', 'kudrovo',
+      'lomonosov', 'murino', 'pavlovsk', 'peterhof', 'pushkin', 'sestroretsk',
+      'shushary', 'tosno', 'vsevolozhsk'];
+    const cities = browserName === 'chromium' && testInfo.project.name === 'chromium-desktop'
+      ? allCities : ['pushkin'];
+    test.setTimeout(180000);
+    const name = 'Пирожное "Павлова"';
+    for (const route of ['/', ...cities.map(city => '/prigorody/' + city + '/')]) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#loader')).toBeHidden();
+      await page.locator('#catalogGrid').scrollIntoViewIfNeeded();
+      const card = page.locator('#card-5');
+      await expect(card).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+      await expect(card.locator('h3')).toHaveText(name);
+      const imgs = card.locator('.slide-img img');
+      await expect(imgs).toHaveCount(3);
+      for (const img of await imgs.all()) await expect(img).toHaveAttribute('alt', name);
+      await expect(card.locator('.slide-prev')).toHaveAccessibleName('Предыдущее фото — ' + name);
+      await expect(card.locator('.slide-next')).toHaveAccessibleName('Следующее фото — ' + name);
+      const malformed = await card.locator('.slide-img img, .slide-btn').evaluateAll(nodes =>
+        nodes.flatMap(node => node.getAttributeNames().filter(attr => /павлова|["']/.test(attr))));
+      expect(malformed, route).toEqual([]);
+      if (route === '/') {
+        await page.locator('#tab-maxi-2').click();
+        await expect(page.locator('#slider-2 .slide-img img')).toHaveAttribute('alt', 'Макси Бенто');
+        await page.locator('#tab-regular-2').click();
+        await expect(page.locator('#slider-2 .slide-img img').first()).toHaveAttribute('alt',
+          await page.locator('#name-2').innerText());
+      }
+    }
+  });
+
   test('a suburb Pavlova link hydrates the catalog; the roll link opens the roll', async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
