@@ -89,6 +89,29 @@ function auditHtml(html, digests, page) {
   });
   return count;
 }
+// Keep readable source and every external stylesheet link intact. Only the
+// existing main inline block on the roll landing is transformed in Pages.
+function minifyRollInlineCss(html) {
+  const blocks = [...html.matchAll(/<style>([\s\S]*?)<\/style>/gi)]
+    .filter(match => match[1].trimStart().startsWith('*, *::before, *::after {'));
+  ensure(blocks.length === 1, 'roll main inline CSS block must be unique');
+  const match = blocks[0];
+  const result = transformCss(match[1], {
+    loader:'css', minify:true, charset:'utf8', sourcefile:'meringue-roll-inline.css',
+    target:['chrome100', 'firefox100', 'safari15'], legalComments:'none',
+  });
+  ensure(!result.warnings.length, 'roll inline CSS minification warning');
+  const bytes = Buffer.from(result.code, 'utf8');
+  ensure(bytes.length > 1000 && bytes.length < Buffer.byteLength(match[1]),
+    'invalid roll inline CSS minifier output');
+  const countBackdrop = value =>
+    (value.match(/(?<!-webkit-)backdrop-filter\s*:/g) || []).length;
+  ensure(countBackdrop(result.code) >= countBackdrop(match[1]),
+    'roll inline minification removed standard backdrop-filter');
+  ensure(!/<\/style/i.test(result.code), 'roll inline CSS would close style element');
+  const start = match.index + '<style>'.length;
+  return html.slice(0, start) + result.code + html.slice(start + match[1].length);
+}
 function parseCssCandidateName(url) {
   const pathname = url.split('?')[0].split('#')[0];
   const match = pathname.match(/(?:^|\/)css\/([^?#]+\.css)$/i);
@@ -248,22 +271,36 @@ function auditSw(sw, digests, cssDigests, cacheName) {
   let pages = 0, references = 0, cssReferences = 0;
   for (const f of allHtml(artifact)) {
     const current = fs.readFileSync(f, 'utf8');
+    const relative = path.relative(artifact, f);
+    const sourcePage = path.join(root, relative);
+    ensure(fs.existsSync(sourcePage), relative + ' has no matching source');
+    const sourceHtml = fs.readFileSync(sourcePage, 'utf8');
+    const isRoll = relative.split(path.sep).join('/') === 'meringue-roll/index.html';
+    // Derive the entire expected roll document from source in both build and
+    // verify. Fail closed on any other HTML mutation, not just CSS/link drift.
+    const expectedRoll = isRoll ? minifyRollInlineCss(
+      updateCssHtml(updateHtml(sourceHtml, digests).output, cssDigests).output
+    ) : null;
     if (!verify) {
       const jsResult = updateHtml(current, digests);
       const cssResult = updateCssHtml(jsResult.output, cssDigests);
-      if (jsResult.count || cssResult.count) fs.writeFileSync(f, cssResult.output, 'utf8');
+      if (isRoll) {
+        const output = minifyRollInlineCss(cssResult.output);
+        ensure(output === expectedRoll, relative + ' unexpected pre-minification HTML drift');
+        fs.writeFileSync(f, output, 'utf8');
+      } else if (jsResult.count || cssResult.count) {
+        fs.writeFileSync(f, cssResult.output, 'utf8');
+      }
     }
     const content = fs.readFileSync(f, 'utf8');
-    const relative = path.relative(artifact, f);
+    if (isRoll) ensure(content === expectedRoll, relative + ' exact inline CSS/HTML byte mismatch');
     const count = auditHtml(content, digests, relative);
     const cssCount = auditCssHtml(content, cssDigests, relative);
-    const sourcePage = path.join(root, relative);
-    ensure(fs.existsSync(sourcePage), relative + ' has no matching source');
     ensure(JSON.stringify(cssLinkSequence(content)) ===
-      JSON.stringify(cssLinkSequence(fs.readFileSync(sourcePage, 'utf8'))),
+      JSON.stringify(cssLinkSequence(sourceHtml)),
       relative + ' CSS link list differs from source');
     ensure(JSON.stringify(classicScriptSequence(content)) ===
-      JSON.stringify(classicScriptSequence(fs.readFileSync(sourcePage, 'utf8'))),
+      JSON.stringify(classicScriptSequence(sourceHtml)),
       relative + ' classic script tag list differs from source');
     pages++;
     references += count;
