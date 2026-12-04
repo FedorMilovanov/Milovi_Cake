@@ -1,4 +1,4 @@
-name: Roll override cascade three-arm lab
+name: Roll inline CSS minification three-arm lab
 on:
   push:
     branches: ['arena/avif-ab-20261203']
@@ -53,7 +53,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: roll-cascade-ab-${{ matrix.method }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/roll-cascade-ab/evidence/
+          name: roll-inline-minify-ab-${{ matrix.method }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/roll-inline-minify-ab/evidence/
           retention-days: 14
           if-no-files-found: warn

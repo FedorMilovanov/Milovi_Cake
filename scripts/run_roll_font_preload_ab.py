@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lab only: baseline vs Cormorant removal vs removal plus exact roll-only CSS concatenation."""
+"""Lab only: baseline vs Cormorant removal vs removal plus existing inline CSS minification."""
 import hashlib
 import json
 import os
@@ -15,7 +15,7 @@ ROOT = Path.cwd()
 SHA = os.environ["AUDIT_SHA"]
 METHOD = os.environ["THROTTLING_METHOD"]
 assert METHOD in ("simulate", "devtools")
-BASE = Path(os.environ["RUNNER_TEMP"]) / "roll-cascade-ab"
+BASE = Path(os.environ["RUNNER_TEMP"]) / "roll-inline-minify-ab"
 OUT = BASE / "evidence"
 FIXTURE = BASE / "fixture"
 OUT.mkdir(parents=True, exist_ok=False)
@@ -42,31 +42,38 @@ assert fonts[1].encode() in candidate
 assert len(candidate) == len(original) - sum(map(len, removed))
 (OUT / "baseline.html").write_bytes(original)
 (OUT / "candidate.html").write_bytes(candidate)
-# Only adjacent, unconditional roll override links; exact bytes, same directory.
-styles = ["premium-overrides.css","v20-dark-and-fixes.css","v20-fixes.css","final-fixes.css"]
-parts = [(FIXTURE / "css" / name).read_bytes() for name in styles]
-for part in parts:
-    assert not re.search(rb"@(charset|namespace|import)\b|url\s*\(",part,re.I)
-bundle = b"\n".join(parts)
-bundle_rel = "css/roll-lab-overrides.css"
-bundle_path = FIXTURE / bundle_rel
-assert not bundle_path.exists()
-bundle_hash = hashlib.sha256(bundle).hexdigest()
-bundle_path.write_bytes(bundle)
-tags = []
-for name in styles:
-    pattern = rb'<link\s+rel="stylesheet"\s+href="/css/' + re.escape(name.encode()) + rb'\?[^"]+"\s*/?>'
-    matches = list(re.finditer(pattern,candidate))
-    assert len(matches)==1, (name,len(matches))
-    tags.append(matches[0])
-assert all(not candidate[a.end():b.start()].strip() for a,b in zip(tags,tags[1:]))
-combined = candidate[:tags[0].start()] + b'<link rel="stylesheet" href="/' + bundle_rel.encode() + b'?sha=' + bundle_hash[:12].encode() + b'">' + candidate[tags[-1].end():]
+# Preserve every style/link tag, scope, and position. Only transform the one
+# existing large inline style body using the already pinned Pages CSS minifier.
+matches = [m for m in re.finditer(rb"<style\b[^>]*>(.*?)</style\s*>", candidate, re.I|re.S)
+           if len(m.group(1)) > 60000]
+assert len(matches) == 1, len(matches)
+match = matches[0]
+original_css = match.group(1)
+minifier = r"""
+const fs=require('node:fs');
+const {transformSync}=require('esbuild');
+const input=fs.readFileSync(0,'utf8');
+const out=transformSync(input,{
+ loader:'css',minify:true,charset:'utf8',sourcefile:'meringue-roll-inline.css',
+ target:['chrome100','firefox100','safari15'],legalComments:'none',
+});
+if(out.warnings.length) throw Error(JSON.stringify(out.warnings));
+const countBackdrop = s => (s.match(/(?<!-webkit-)backdrop-filter\s*:/g)||[]).length;
+if(countBackdrop(out.code)<countBackdrop(input)) throw Error('standard backdrop-filter lost');
+process.stdout.write(out.code);
+"""
+minified_css=subprocess.check_output(["node","-e",minifier],input=original_css,cwd=ROOT)
+assert 1000 < len(minified_css) < len(original_css)
+assert b"</style" not in minified_css.lower()
+combined=candidate[:match.start(1)] + minified_css + candidate[match.end(1):]
+assert combined.replace(minified_css,original_css,1)==candidate
 (OUT/"combined.html").write_bytes(combined)
-(OUT/"bundle.css").write_bytes(bundle)
-# Use the exact same fixture, bundle unused in the first two arms.
+(OUT/"original-inline.css").write_bytes(original_css)
+(OUT/"minified-inline.css").write_bytes(minified_css)
 import gzip
-print("CSS TRANSFER ESTIMATE",sum(len(gzip.compress(p,compresslevel=6)) for p in parts),len(gzip.compress(bundle,compresslevel=6)),flush=True)
-
+print("INLINE CSS RAW BYTES",len(original_css),len(minified_css),flush=True)
+print("HTML GZIP ESTIMATE",*[len(gzip.compress(v,compresslevel=6)) for v in (original,candidate,combined)],flush=True)
+styles=["premium-overrides.css","v20-dark-and-fixes.css","v20-fixes.css","final-fixes.css"]
 
 def digest(b):
     return hashlib.sha256(b).hexdigest()
@@ -130,11 +137,7 @@ with (OUT / "server.log").open("wb") as log:
             assert len(chosen)==1 and chosen[0]["statusCode"]==200, chosen
             assert chosen[0]["resourceSize"] == (FIXTURE / "img/meringue_roll-hero-m.avif").stat().st_size
             style_paths = [urlparse(r["url"]).path for r in reqs if r.get("statusCode")==200]
-            if variant=="combined":
-                assert style_paths.count("/"+bundle_rel)==1 and not any("/css/"+n in style_paths for n in styles)
-                assert get("https://127.0.0.1:4300/"+bundle_rel)==bundle
-            else:
-                assert "/"+bundle_rel not in style_paths and all(style_paths.count("/css/"+n)==1 for n in styles)
+            assert all(style_paths.count("/css/"+n)==1 for n in styles)
             font_reqs = {}
             for f in fonts:
                 matching = [r for r in reqs if urlparse(r["url"]).path == f]
@@ -178,7 +181,10 @@ for variant in ("baseline","candidate","combined"):
                    "min_bp":min(r["bestPractices"] for r in subset),
                    "min_seo":min(r["seo"] for r in subset)}
 summary={"exact_source_sha":SHA,"lab_sha":os.environ["GITHUB_SHA"],"method":METHOD,
-         "removed_font_tag":removed[0].decode(),"css_parts":styles,"bundle_sha256":bundle_hash,
+         "removed_font_tag":removed[0].decode(),"unchanged_css_parts":styles,
+         "original_inline_sha256":digest(original_css),"minified_inline_sha256":digest(minified_css),
+         "inline_raw_bytes":[len(original_css),len(minified_css)],
+         "html_gzip_bytes":[len(gzip.compress(v,compresslevel=6)) for v in (original,candidate,combined)],
          "original_html_sha256":digest(original),"candidate_html_sha256":digest(candidate),
          "combined_html_sha256":digest(combined),"pairs":pairs,"arms":arms,
          "median_incremental_delta":statistics.median(r["incremental_delta"] for r in pairs),
@@ -187,4 +193,4 @@ summary={"exact_source_sha":SHA,"lab_sha":os.environ["GITHUB_SHA"],"method":METH
 (OUT/"summary.json").write_text(json.dumps(summary,indent=2))
 print("SUMMARY",json.dumps({k:v for k,v in summary.items() if k!="rows"}),flush=True)
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
-    f.write("# Roll-only cascade three-arm comparison\n\n"+json.dumps({k:v for k,v in summary.items() if k!="rows"},indent=2)+"\n")
+    f.write("# Roll inline CSS minification three-arm comparison\n\n"+json.dumps({k:v for k,v in summary.items() if k!="rows"},indent=2)+"\n")
