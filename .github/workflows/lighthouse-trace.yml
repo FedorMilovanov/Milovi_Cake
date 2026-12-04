@@ -1,4 +1,4 @@
-name: Roll Cormorant-only preload paired lab
+name: Roll Cormorant low-priority preload paired lab
 on:
   push:
     branches: ['arena/avif-ab-20261203']
@@ -46,14 +46,14 @@ jobs:
           npm run build:pages
           npm run audit:pages
           python3 -m py_compile ../lab/scripts/run_roll_font_preload_ab.py
-      - name: Run four counterbalanced same-origin pairs
+      - name: Run six counterbalanced same-origin pairs
         working-directory: source
         run: python3 ../lab/scripts/run_roll_font_preload_ab.py
       - name: Upload raw evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: roll-cormorant-ab-${{ matrix.method }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/roll-cormorant-ab/evidence/
+          name: roll-cormorant-priority-ab-${{ matrix.method }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/roll-cormorant-priority-ab/evidence/
           retention-days: 14
           if-no-files-found: warn

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lab only: remove only Cormorant Cyrillic preload; preserve Jost and exact Pages fixture."""
+"""Lab only: lower Cormorant Cyrillic preload priority; preserve Jost and exact Pages fixture."""
 import hashlib
 import json
 import os
@@ -15,7 +15,7 @@ ROOT = Path.cwd()
 SHA = os.environ["AUDIT_SHA"]
 METHOD = os.environ["THROTTLING_METHOD"]
 assert METHOD in ("simulate", "devtools")
-BASE = Path(os.environ["RUNNER_TEMP"]) / "roll-cormorant-ab"
+BASE = Path(os.environ["RUNNER_TEMP"]) / "roll-cormorant-priority-ab"
 OUT = BASE / "evidence"
 FIXTURE = BASE / "fixture"
 OUT.mkdir(parents=True, exist_ok=False)
@@ -34,12 +34,16 @@ for font in fonts[:1]:
     matches = re.findall(pattern, candidate, flags=re.I)
     assert len(matches) == 1, (font, matches)
     removed.extend(matches)
-    candidate = re.sub(pattern, b"", candidate, count=1, flags=re.I)
+    assert b"fetchpriority" not in matches[0]
+    replacement = matches[0].replace(b" />", b' fetchpriority="low" />')
+    assert replacement != matches[0]
+    candidate = re.sub(pattern, lambda _: replacement, candidate, count=1, flags=re.I)
 assert b"meringue_roll-hero-m.avif" in candidate
 assert len(removed) == 1
 assert candidate.count(fonts[1].encode()) == original.count(fonts[1].encode())
 assert fonts[1].encode() in candidate
-assert len(candidate) == len(original) - sum(map(len, removed))
+assert candidate == original.replace(removed[0], replacement, 1)
+assert len(candidate) == len(original) + len(b' fetchpriority="low"')
 (OUT / "baseline.html").write_bytes(original)
 (OUT / "candidate.html").write_bytes(candidate)
 
@@ -66,7 +70,8 @@ def get(address):
                                     str(crt),"--max-time","15",address])
 rows = []
 order = [("baseline",1),("candidate",1),("candidate",2),("baseline",2),
-         ("baseline",3),("candidate",3),("candidate",4),("baseline",4)]
+         ("baseline",3),("candidate",3),("candidate",4),("baseline",4),
+         ("baseline",5),("candidate",5),("candidate",6),("baseline",6)]
 with (OUT / "server.log").open("wb") as log:
     server = subprocess.Popen(["node","scripts/serve_pages_artifact_h2.mjs","--root",str(FIXTURE),
                                "--port","4300","--key",str(key),"--cert",str(crt)],stdout=log,stderr=log)
@@ -108,6 +113,13 @@ with (OUT / "server.log").open("wb") as log:
                 matching = [r for r in reqs if urlparse(r["url"]).path == f]
                 assert len(matching)==1 and matching[0]["statusCode"]==200, (f, matching)
                 font_reqs[f] = matching[0]
+            devlog = json.loads((folder / "report-0.devtoolslog.json").read_text())
+            cormorant = [e["params"]["request"] for e in devlog if e.get("method") == "Network.requestWillBeSent" and urlparse(e["params"]["request"]["url"]).path == fonts[0]]
+            assert len(cormorant) == 1 and cormorant[0].get("isLinkPreload") is True, cormorant
+            initial_priority = cormorant[0]["initialPriority"]
+            print("CORMORANT INITIAL PRIORITY", variant, pair, initial_priority, flush=True)
+            if variant == "candidate":
+                assert initial_priority in ("Low", "VeryLow", "Medium"), "Browser did not lower initial preload priority"
             m = a["metrics"]["details"]["items"][0]
             phases = a["largest-contentful-paint-element"]["details"]["items"][1]["items"]
             row = {"variant":variant,"pair":pair,"lcp":a["largest-contentful-paint"]["numericValue"],
@@ -117,7 +129,7 @@ with (OUT / "server.log").open("wb") as log:
                    "accessibility":data["categories"]["accessibility"]["score"],
                    "bestPractices":data["categories"]["best-practices"]["score"],
                    "seo":data["categories"]["seo"]["score"],"phases":phases,"hero":chosen[0],"fonts":font_reqs,
-                   "html_sha256":digest(body),"browser":data["userAgent"]}
+                   "html_sha256":digest(body),"browser":data["userAgent"],"cormorant_initial_priority":initial_priority}
             rows.append(row)
             (OUT/"partial.json").write_text(json.dumps(rows,indent=2))
             print("CAPTURE",variant,pair,{k:row[k] for k in ("lcp","tbt","cls","fcp","observedLCP")},flush=True)
@@ -130,12 +142,12 @@ with (OUT / "server.log").open("wb") as log:
         page.write_bytes(original)
 assert inventory()==initial
 pairs = []
-for pair in range(1,5):
+for pair in range(1,7):
     a,b = [next(x for x in rows if x["pair"]==pair and x["variant"]==v) for v in ("baseline","candidate")]
     pairs.append({"pair":pair,"baseline":a["lcp"],"candidate":b["lcp"],
                   "delta":b["lcp"]-a["lcp"],"tbtDelta":b["tbt"]-a["tbt"],"clsDelta":b["cls"]-a["cls"]})
 summary = {"exact_source_sha":SHA,"lab_sha":os.environ["GITHUB_SHA"],"method":METHOD,
-           "removed": [x.decode() for x in removed],"unchanged_fixture_files":len(initial)-1,
+           "original_tag":removed[0].decode(),"candidate_tag":replacement.decode(),"unchanged_fixture_files":len(initial)-1,
            "baseline_html_sha256":digest(original),"candidate_html_sha256":digest(candidate),
            "pairs":pairs,"median_delta_ms":statistics.median(p["delta"] for p in pairs),
            "median_baseline":statistics.median(p["baseline"] for p in pairs),
@@ -144,4 +156,4 @@ summary = {"exact_source_sha":SHA,"lab_sha":os.environ["GITHUB_SHA"],"method":ME
 (OUT/"summary.json").write_text(json.dumps(summary,indent=2))
 print("SUMMARY",json.dumps({k:v for k,v in summary.items() if k!="rows"}),flush=True)
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
-    f.write("# Roll Cormorant-only preload A/B\n\n"+json.dumps({k:v for k,v in summary.items() if k!="rows"},indent=2)+"\n")
+    f.write("# Roll Cormorant low-priority preload A/B\n\n"+json.dumps({k:v for k,v in summary.items() if k!="rows"},indent=2)+"\n")
