@@ -41,19 +41,20 @@ import sys
 from pathlib import Path
 
 try:
-    import pillow_avif  # noqa: F401  (registers AVIF plugin into Pillow)
+    from PIL import Image, ImageChops, ImageStat, features
 except ImportError:
-    sys.stderr.write(
-        "ERROR: pillow-avif-plugin is not installed.\n"
-        "Install:  pip install --user pillow-avif-plugin\n"
-    )
+    sys.stderr.write("ERROR: Pillow is not installed.\nInstall:  pip install --user Pillow\n")
     raise SystemExit(2)
 
-try:
-    from PIL import Image
-except ImportError:
-    sys.stderr.write("ERROR: Pillow is not installed.\nInstall: pip install --user Pillow\n")
-    raise SystemExit(2)
+# Pillow now has a native AVIF codec; retain plugin support for older Pillow.
+if "avif" not in features.get_supported():
+    try:
+        import pillow_avif  # noqa: F401
+    except ImportError:
+        sys.stderr.write("ERROR: AVIF support is unavailable.\n"
+                         "Install pillow-avif-plugin or a native AVIF-enabled Pillow.\n")
+        raise SystemExit(2)
+
 
 try:
     import numpy as np
@@ -100,10 +101,28 @@ def downscale_if_needed(im: Image.Image, max_dim: int) -> Image.Image:
 
 
 def strip_metadata(im: Image.Image) -> Image.Image:
-    """Return a clean RGB copy with no EXIF/ICC/XMP attached."""
-    clean = Image.new("RGB", im.size)
-    clean.paste(im.convert("RGB"))
+    """Strip metadata without flattening transparent foregrounds."""
+    mode = "RGBA" if "A" in im.getbands() or "transparency" in im.info else "RGB"
+    clean = Image.new(mode, im.size)
+    clean.paste(im.convert(mode))
     return clean
+
+
+def alpha_ok(original: Image.Image, candidate: Image.Image) -> bool:
+    """Fail closed on lost transparency, even when numpy/PSNR is unavailable."""
+    if "A" not in original.getbands():
+        return True
+    if candidate.size != original.size:
+        return False
+    expected = original.getchannel("A")
+    actual = candidate.convert("RGBA").getchannel("A")
+    lo, hi = expected.getextrema()
+    actual_lo, actual_hi = actual.getextrema()
+    if lo < 255 and actual_lo == 255:
+        return False
+    if max(abs(lo - actual_lo), abs(hi - actual_hi)) > 8:
+        return False
+    return ImageStat.Stat(ImageChops.difference(expected, actual)).mean[0] <= 2.0
 
 
 def encode_webp(im: Image.Image, out: Path, quality: int, method: int) -> int:
@@ -157,9 +176,29 @@ def process_one(
     webp_size = encode_webp(clean, webp_out, args.webp_quality, args.webp_method)
     avif_size = encode_avif(clean, avif_out, args.avif_quality, args.avif_speed)
 
-    # PSNR verification — make sure premium quality is not silently lost
-    psnr_webp = psnr(clean, Image.open(webp_out))
-    psnr_avif = psnr(clean, Image.open(avif_out))
+    # Verify transparency separately from RGB PSNR. Transparent pixels may
+    # carry arbitrary invisible RGB, so compare composited colours on both
+    # site backgrounds instead of scoring invisible pixels.
+    with Image.open(webp_out) as webp, Image.open(avif_out) as avif:
+        transparent = "A" in clean.getbands()
+        valid_alpha = alpha_ok(clean, webp) and alpha_ok(clean, avif)
+        if transparent:
+            def composite_psnr(candidate: Image.Image) -> float:
+                scores = []
+                for bg in ((26, 17, 8, 255), (245, 240, 232, 255)):
+                    background = Image.new("RGBA", clean.size, bg)
+                    scores.append(psnr(Image.alpha_composite(background, clean),
+                                       Image.alpha_composite(background, candidate.convert("RGBA"))))
+                return min(scores)
+            psnr_webp = composite_psnr(webp) if valid_alpha else float("nan")
+            psnr_avif = composite_psnr(avif) if valid_alpha else float("nan")
+        else:
+            psnr_webp = psnr(clean, webp)
+            psnr_avif = psnr(clean, avif)
+    if not valid_alpha:
+        webp_out.unlink(missing_ok=True)
+        avif_out.unlink(missing_ok=True)
+        return False, f"  {src}: alpha channel verification failed; output removed"
 
     note = ""
     if psnr_webp == psnr_webp and psnr_webp < PSNR_FAIL:  # NaN-safe

@@ -176,3 +176,61 @@ test('@image-budget meringue: у каждого <picture> есть srcset и siz
   });
   expect(violations).toEqual([]);
 });
+
+// A visually obvious regression: an opaque RGB derivative of a transparent
+// cutout produces a black rectangle in both themes. Byte budgets alone missed it.
+test('@image-budget meringue: decorative cutouts preserve alpha in every responsive candidate', async ({ page }) => {
+  await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
+  const result = await page.evaluate(async () => {
+    const pictures = [...document.querySelectorAll('picture')].filter(p =>
+      p.querySelector('.roll-float, .box-float, .box-float-mobile'));
+    const measured = [];
+    const urls = new Map();
+    for (const picture of pictures) {
+      const img = picture.querySelector('img');
+      const reference = new URL(img.getAttribute('src'), location.href).href;
+      const candidates = [reference, ...[...picture.querySelectorAll('[srcset]')]
+        .flatMap(el => el.getAttribute('srcset').split(',').map(part =>
+          new URL(part.trim().split(/\s+/)[0], location.href).href))];
+      for (const candidate of candidates) urls.set(candidate, reference);
+    }
+    const load = async url => {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    };
+    for (const [url, reference] of urls) {
+      const image = await load(url);
+      const original = await load(reference);
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const read = img => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+      };
+      const a = read(original), b = read(image);
+      let clear = 0, solid = 0, loss = 0;
+      for (let i = 3; i < b.length; i += 4) {
+        clear += b[i] <= 8 ? 1 : 0;
+        solid += b[i] >= 247 ? 1 : 0;
+        loss += Math.abs(a[i] - b[i]);
+      }
+      const pixels = b.length / 4;
+      measured.push({ url: new URL(url).pathname, clear: clear / pixels,
+        solid: solid / pixels, alphaMAE: loss / pixels });
+    }
+    return { pictures: pictures.length, measured };
+  });
+  expect(result.pictures).toBe(3);
+  expect(result.measured).toHaveLength(8);
+  for (const image of result.measured) {
+    expect(image.clear, image.url + ' lost transparent background').toBeGreaterThan(.1);
+    expect(image.solid, image.url + ' lost foreground').toBeGreaterThan(.1);
+    // Browser resampling can differ from Pillow, so allow small edge differences.
+    expect(image.alphaMAE, image.url + ' alpha-mask drift').toBeLessThan(4);
+  }
+});
