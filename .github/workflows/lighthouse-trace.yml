@@ -1,4 +1,4 @@
-name: Roll inline CSS minification three-arm lab
+name: Roll exact artifact visual acceptance
 on:
   push:
     branches: ['arena/avif-ab-20261203']
@@ -7,53 +7,79 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: roll-font-preload-lab-${{ github.ref }}
+  group: roll-artifact-visual-${{ github.ref }}
   cancel-in-progress: false
 jobs:
-  paired:
-    runs-on: ubuntu-latest
-    timeout-minutes: 40
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        method: [simulate, devtools]
+        browser: [chromium, firefox, webkit]
     env:
-      AUDIT_SHA: 209ca4b7f2663ad3bed0322a53629d1471f06380
-      RELEASE_SHA: 209ca4b7f2663ad3bed0322a53629d1471f06380
-      THROTTLING_METHOD: ${{ matrix.method }}
+      BROWSER: ${{ matrix.browser }}
+      PROOF_OUT: ${{ runner.temp }}/roll-proof
     steps:
-      - name: Checkout lab only
+      - name: Checkout lab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           path: lab
           persist-credentials: false
-      - name: Checkout exact certified main
+      - name: Checkout exact before
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           ref: 209ca4b7f2663ad3bed0322a53629d1471f06380
-          path: source
+          path: before
+          persist-credentials: false
+      - name: Checkout exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: f5054f222261e226789889ce34b43365d3440f9f
+          path: after
           persist-credentials: false
       - name: Setup pinned Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '22.23.1'
-      - name: Build and verify exact artifact
-        working-directory: source
+      - name: Build and verify both exact Pages artifacts
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD)" = "$AUDIT_SHA"
-          npm ci
-          npm run build:pages
-          npm run audit:pages
-          python3 -m py_compile ../lab/scripts/run_roll_font_preload_ab.py
-      - name: Run six balanced three-arm blocks
-        working-directory: source
-        run: python3 ../lab/scripts/run_roll_font_preload_ab.py
-      - name: Upload raw evidence
+          for arm in before after; do
+            (
+              cd "$arm"
+              export RELEASE_SHA="$(git rev-parse HEAD)"
+              npm ci
+              npm run build:pages
+              npm run audit:pages
+            )
+          done
+      - name: Install browser
+        working-directory: after
+        run: npx playwright install --with-deps "$BROWSER"
+      - name: Compare exact artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p "$PROOF_OUT"
+          (cd before && exec python3 scripts/serve_pages_artifact.py --port 4300 --root _site) > "$PROOF_OUT/before-server.log" 2>&1 &
+          before_pid=$!
+          (cd after && exec python3 scripts/serve_pages_artifact.py --port 4301 --root _site) > "$PROOF_OUT/after-server.log" 2>&1 &
+          after_pid=$!
+          trap 'kill "$before_pid" "$after_pid" 2>/dev/null || true' EXIT
+          for port in 4300 4301; do
+            for i in $(seq 1 30); do
+              if curl -fsS "http://127.0.0.1:$port/release.json"; then break; fi
+              sleep 1
+            done
+            curl -fsS "http://127.0.0.1:$port/release.json"
+          done
+          cd after
+          node ../lab/scripts/roll_artifact_visual.cjs
+      - name: Upload visual evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: roll-inline-minify-ab-${{ matrix.method }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/roll-inline-minify-ab/evidence/
+          name: roll-visual-${{ matrix.browser }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/roll-proof/
           retention-days: 14
           if-no-files-found: warn

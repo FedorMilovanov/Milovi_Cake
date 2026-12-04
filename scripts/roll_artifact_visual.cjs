@@ -1,0 +1,100 @@
+'use strict';
+// Exact built before/after roll UI; never deployed.
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+const crypto=require('node:crypto');
+const {chromium,firefox,webkit}=require(path.join(process.cwd(),'node_modules','playwright'));
+const engine=process.env.BROWSER;
+const root=process.env.PROOF_OUT;
+const arms=[
+  {name:'before',origin:'http://127.0.0.1:4300',sha:'209ca4b7f2663ad3bed0322a53629d1471f06380',html:'9c8458befbcbe45b1f82addf58beacac8a65eb75fa4c1545ed113bbdf90323ba'},
+  {name:'after',origin:'http://127.0.0.1:4301',sha:'f5054f222261e226789889ce34b43365d3440f9f',html:'73cb06413d4f193e676930bbcc3cbc930ef457764368145cef77fba4f438c02e'}
+];
+const views=[[360,740],[390,844],[414,896],[561,900],[600,900],[768,1024],[900,1000],[1024,900],[1440,900]];
+const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
+const rows=[];
+fs.mkdirSync(root,{recursive:true});
+async function capture(browser,arm,width,height,theme){
+ const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,
+   locale:'ru-RU',colorScheme:theme,reducedMotion:'reduce',serviceWorkers:'block',
+   hasTouch:width<=768});
+ const prefix=path.join(root,engine+'-'+width+'-'+theme+'-'+arm.name);
+ try {
+   // Preserve the site's actual theme initialization and consent behavior.
+   await context.addInitScript(value=>localStorage.setItem('mc_theme',value),theme);
+   await context.route('**/*',route=>{
+     const url=new URL(route.request().url());
+     return url.origin===arm.origin||['data:','blob:'].includes(url.protocol)
+       ?route.continue():route.abort();
+   });
+   const page=await context.newPage();
+   const errors=[];
+   page.on('pageerror',e=>errors.push(String(e)));
+   const release=await context.request.get(arm.origin+'/release.json');
+   assert.equal((await release.json()).sha,arm.sha);
+   const response=await page.goto(arm.origin+'/meringue-roll/',{waitUntil:'load'});
+   assert.equal(response.status(),200);
+   assert.equal(digest(await response.body()),arm.html);
+   await page.locator('#loader').waitFor({state:'hidden',timeout:15000});
+   await page.evaluate(async()=>{await document.fonts.ready;await document.querySelector('.hero-photo img').decode()});
+   await page.waitForFunction(()=>document.documentElement.dataset.theme===localStorage.getItem('mc_theme'));
+   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
+   await page.locator('.mc-consent-overlay.is-open #mc-consent-dialog').waitFor({state:'visible',timeout:15000});
+   await page.evaluate(()=>document.fonts.ready);
+   await page.screenshot({path:prefix+'-consent.png',animations:'disabled'});
+   await page.locator('#mc-consent-dialog [data-choice="denied"]').click();
+   await page.locator('.mc-consent-overlay').waitFor({state:'hidden'});
+   assert.equal(await page.evaluate(()=>window.MiloviConsent.getChoice()),'denied');
+   await page.evaluate(()=>window.scrollTo(0,0));
+   await page.screenshot({path:prefix+'-hero.png',animations:'disabled'});
+   const hero=await page.evaluate(()=>{
+     const box=s=>{const e=document.querySelector(s),r=e.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(v=>Math.round(v*100)/100)};
+     const img=document.querySelector('.hero-photo img');
+     const cta=[...document.querySelectorAll('.hero-cta-group a')].map(e=>({text:e.innerText,href:e.getAttribute('href'),w:e.clientWidth,scroll:e.scrollWidth}));
+     return {width:innerWidth,overflow:document.documentElement.scrollWidth-innerWidth,
+       heading:box('.hero-title'),photo:box('.hero-photo'),price:box('.hero-price-block'),
+       image:new URL(img.currentSrc).pathname,cta,heroText:document.querySelector('h1').innerText};
+   });
+   assert.equal(hero.width,width);assert.equal(hero.cta.length,3);
+   assert(hero.image.includes('/img/meringue_roll'));
+   const storage=page.locator('.ingredient').filter({has:page.locator('.ingredient-name',{hasText:'Хранение'})});
+   assert.equal(await storage.count(),1);
+   await storage.scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>{const e=[...document.querySelectorAll('.ingredient')].find(e=>e.querySelector('.ingredient-name')?.textContent.includes('Хранение'));return e&&Number(getComputedStyle(e.closest('.reveal')).opacity)>.99});
+   const storageBox=await storage.evaluate(e=>{const a=e.querySelector('.ingredient-name').getBoundingClientRect(),b=e.querySelector('.ingredient-desc'),r=b.getBoundingClientRect();return {text:b.innerText,titleRight:a.right,left:r.left,right:r.right,client:b.clientWidth,scroll:b.scrollWidth}});
+   if(width===390||width===1440)await page.screenshot({path:prefix+'-storage.png',animations:'disabled'});
+   const faq=page.locator('details.mr-faq-item');
+   assert.equal(await faq.count(),5);
+   await faq.first().locator('summary').click();
+   await faq.first().locator('.mr-faq-answer p').waitFor({state:'visible'});
+   assert.notEqual(await faq.first().getAttribute('open'),null);
+   if(width===390||width===1440)await page.screenshot({path:prefix+'-faq.png',animations:'disabled'});
+   await faq.first().locator('summary').click();
+   assert.equal(await faq.first().getAttribute('open'),null);
+   const row={arm:arm.name,width,height,theme,hero,storage:storageBox,errors};
+   rows.push(row);
+   fs.writeFileSync(path.join(root,'report.json'),JSON.stringify(rows,null,2));
+   console.log(JSON.stringify({arm:arm.name,width,theme,overflow:hero.overflow,errors}));
+ } finally {await context.close()}
+}
+(async()=>{
+ const browser=await ({chromium,firefox,webkit})[engine].launch();
+ try {
+  for(const [width,height] of views)for(const theme of ['light','dark']){
+   for(const arm of arms)await capture(browser,arm,width,height,theme);
+   const [a,b]=rows.slice(-2);
+   assert.equal(b.hero.image,a.hero.image);
+   assert.equal(b.hero.heroText,a.hero.heroText);
+   assert.deepEqual(b.hero.cta.map(x=>[x.text,x.href]),a.hero.cta.map(x=>[x.text,x.href]));
+   assert(b.hero.overflow<=Math.max(1,a.hero.overflow),'new horizontal overflow');
+   for(const key of ['heading','photo','price'])
+     for(let i=0;i<4;i++)assert(Math.abs(a.hero[key][i]-b.hero[key][i])<=1,key+' geometry changed');
+   assert.equal(b.storage.text,a.storage.text);
+   assert(b.storage.scroll-b.storage.client<=Math.max(1,a.storage.scroll-a.storage.client),'storage clipping regression');
+   assert(b.storage.right<=Math.max(width+1,a.storage.right),'storage viewport regression');
+   assert(b.errors.every(e=>a.errors.includes(e)),JSON.stringify(b.errors));
+  }
+  assert.equal(rows.length,views.length*4);
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1});
