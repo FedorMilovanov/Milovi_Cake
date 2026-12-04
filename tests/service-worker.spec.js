@@ -58,18 +58,41 @@ test('service worker precaches the current release assets and serves offline nav
     expect(cached.entries).toContain(path);
   }
   expect(cached.entries.length).toBeGreaterThanOrEqual(20);
+  expect(cached.entries).toContain('/gallery/');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const uncachedRoutes = ['/certificates/', '/__milovi-offline-missing__/'];
+  for (const route of uncachedRoutes) {
+    expect(await page.evaluate(async path => !!(await caches.match(path)), route)).toBe(false);
+  }
 
   await context.setOffline(true);
   try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('#heroTitleBrand')).toHaveText('Milovi Cake');
     await expect(page.locator('.header-logo')).toBeVisible();
+
+    const gallery = await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+    expect(gallery.status()).toBe(200);
+    await expect(page.locator('h1.gx-heading')).toContainText('Галерея тортов');
+    await expect(page).toHaveURL(/\/gallery\/$/);
+
+    for (const route of uncachedRoutes) {
+      const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      expect(response.status()).toBe(503);
+      expect(response.headers()['cache-control']).toBe('no-store');
+      await expect(page.locator('h1')).toHaveText('Страница недоступна без подключения к интернету');
+      expect(new URL(page.url()).pathname).toBe(route);
+      expect(await page.evaluate(async path => !!(await caches.match(path)), route)).toBe(false);
+    }
   } finally {
     await context.setOffline(false);
   }
 
-  // Back online the page keeps working and the worker stays in control.
-  await page.reload({ waitUntil: 'load' });
+  // Reconnection restores a real 404 and the real previously unavailable route.
+  expect((await page.reload({ waitUntil: 'domcontentloaded' })).status()).toBe(404);
+  expect((await page.goto('/certificates/', { waitUntil: 'domcontentloaded' })).status()).toBe(200);
+  expect(new URL(page.url()).pathname).toBe('/certificates/');
+  await page.goto('/', { waitUntil: 'load' });
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 });
 

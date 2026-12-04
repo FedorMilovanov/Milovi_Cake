@@ -1,13 +1,13 @@
 /* ═══════════════════════════════════════════════════════════════════════
    MILOVI CAKE — Service Worker v1.8 (V20261108-R114)
    Strategy:
-     - HTML (navigate): network-first, fallback to cache, fallback to "/"
+     - HTML (navigate): network-first, fallback to exact cached route, otherwise offline 503
      - Static (CSS/JS/img): stale-while-revalidate; video/range: browser-native
      - released UI styles + consent loader: forced revalidation
      - skipWaiting + clients.claim → обновления подхватываются мгновенно
    ═══════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'milovi-cake-v2026.11.16-r195';
+const CACHE_NAME = 'milovi-cake-v2026.11.16-r196';
 
 const PRECACHE = [
   '/',
@@ -100,7 +100,7 @@ self.addEventListener('fetch', (event) => {
 
   const acceptHeader = req.headers.get('accept') || '';
 
-  // HTML — network-first → cache → "/"
+  // HTML — network-first → exact cached route → explicit offline response
   if (req.mode === 'navigate' || acceptHeader.indexOf('text/html') !== -1){
     event.respondWith(
       fetch(req).then((res) => {
@@ -109,7 +109,15 @@ self.addEventListener('fetch', (event) => {
           caches.open(CACHE_NAME).then((c) => c.put(req, copy));
         }
         return res;
-      }).catch(() => caches.match(req).then((m) => m || caches.match('/')))
+      }).catch(() => caches.match(req).then((cached) => cached || new Response(
+        '<!doctype html><html lang="ru"><head><meta charset="utf-8">' +
+        '<meta name="viewport" content="width=device-width, initial-scale=1">' +
+        '<title>Страница недоступна — Milovi Cake</title></head><body><main>' +
+        '<h1>Страница недоступна без подключения к интернету</h1>' +
+        '<p>Подключитесь к интернету и обновите эту страницу.</p>' +
+        '</main></body></html>',
+        { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } }
+      )))
     );
     return;
   }
