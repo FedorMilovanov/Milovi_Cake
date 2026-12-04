@@ -64,15 +64,38 @@ async function capture(browser,arm,width,height,theme){
    await page.waitForFunction(()=>{const e=[...document.querySelectorAll('.ingredient')].find(e=>e.querySelector('.ingredient-name')?.textContent.includes('Хранение'));return e&&Number(getComputedStyle(e.closest('.reveal')).opacity)>.99});
    const storageBox=await storage.evaluate(e=>{const a=e.querySelector('.ingredient-name').getBoundingClientRect(),b=e.querySelector('.ingredient-desc'),r=b.getBoundingClientRect();return {text:b.innerText,titleRight:a.right,left:r.left,right:r.right,client:b.clientWidth,scroll:b.scrollWidth}});
    // A storage screenshot without decoded lazy media is not visual proof.
-   const detailsImages=await storage.evaluate(async el=>{
+   // Native lazy loading may not have selected a source for an offscreen image.
+   // Scroll each displayed image into its load range and wait for actual decode.
+   const originalScroll=await page.evaluate(()=>({x:scrollX,y:scrollY}));
+   const images=storage.locator('xpath=ancestor::div[contains(concat(" ",normalize-space(@class)," ")," split ")][1]').locator('img');
+   for(const image of await images.all()){
+     if(!await image.isVisible())continue;
+     await image.scrollIntoViewIfNeeded();
+     const deadline=Date.now()+15000;
+     let decoded=false,last=null;
+     while(Date.now()<deadline){
+       last=await image.evaluate(async i=>{
+         const src=i.currentSrc;
+         if(!src||!i.complete||!i.naturalWidth)return {src,complete:i.complete,natural:i.naturalWidth};
+         try{
+           await Promise.race([i.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('decode timeout')),1000))]);
+           return {src,current:i.currentSrc,complete:i.complete,natural:i.naturalWidth,decoded:src===i.currentSrc&&i.complete&&i.naturalWidth>0};
+         }catch(e){return {src,current:i.currentSrc,complete:i.complete,natural:i.naturalWidth,error:String(e)}}
+       });
+       if(last.decoded){decoded=true;break}
+       await page.waitForTimeout(100);
+     }
+     console.log('DETAILS DECODE',JSON.stringify({arm:arm.name,width,theme,...last}));
+     assert(decoded,'Displayed lazy image did not decode: '+JSON.stringify(last));
+   }
+   await page.evaluate(({x,y})=>window.scrollTo({left:x,top:y,behavior:'instant'}),originalScroll);
+   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+   const detailsImages=await storage.evaluate(el=>{
      const images=[...el.closest('.split').querySelectorAll('img')].filter(i=>{
        const r=i.getBoundingClientRect();return r.width>0&&r.height>0;
      });
-     await Promise.race([
-       Promise.all(images.map(i=>i.decode())),
-       new Promise((_,reject)=>setTimeout(()=>reject(new Error('details image decode timeout')),15000))
-     ]);
      return images.map(i=>{
+       if(!i.currentSrc||!i.complete||!i.naturalWidth)throw Error('Displayed image not loaded after scroll: '+i.outerHTML);
        const result={url:new URL(i.currentSrc).pathname,complete:i.complete,natural:[i.naturalWidth,i.naturalHeight]};
        if(i.matches('.roll-float,.box-float,.box-float-mobile')){
          const canvas=document.createElement('canvas');
