@@ -9,7 +9,7 @@ const engine=process.env.BROWSER;
 const root=process.env.PROOF_OUT;
 const arms=[
   {name:'before',origin:'http://127.0.0.1:4300',sha:'209ca4b7f2663ad3bed0322a53629d1471f06380',html:'9c8458befbcbe45b1f82addf58beacac8a65eb75fa4c1545ed113bbdf90323ba'},
-  {name:'after',origin:'http://127.0.0.1:4301',sha:'f5054f222261e226789889ce34b43365d3440f9f',html:'73cb06413d4f193e676930bbcc3cbc930ef457764368145cef77fba4f438c02e'}
+  {name:'after',origin:'http://127.0.0.1:4301',sha:'e0642806d3bf6bb23997c8948e717686e17f7c2c',html:'a81a46ee4d0aa4485de74fedd3533ab898b20a9d9bc3f88ea86821b8974861e3'}
 ];
 const views=[[360,740],[390,844],[414,896],[561,900],[600,900],[768,1024],[900,1000],[1024,900],[1440,900]];
 const digest=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -63,6 +63,38 @@ async function capture(browser,arm,width,height,theme){
    await storage.scrollIntoViewIfNeeded();
    await page.waitForFunction(()=>{const e=[...document.querySelectorAll('.ingredient')].find(e=>e.querySelector('.ingredient-name')?.textContent.includes('Хранение'));return e&&Number(getComputedStyle(e.closest('.reveal')).opacity)>.99});
    const storageBox=await storage.evaluate(e=>{const a=e.querySelector('.ingredient-name').getBoundingClientRect(),b=e.querySelector('.ingredient-desc'),r=b.getBoundingClientRect();return {text:b.innerText,titleRight:a.right,left:r.left,right:r.right,client:b.clientWidth,scroll:b.scrollWidth}});
+   // A storage screenshot without decoded lazy media is not visual proof.
+   const detailsImages=await storage.evaluate(async el=>{
+     const images=[...el.closest('.split').querySelectorAll('img')].filter(i=>{
+       const r=i.getBoundingClientRect();return r.width>0&&r.height>0;
+     });
+     await Promise.race([
+       Promise.all(images.map(i=>i.decode())),
+       new Promise((_,reject)=>setTimeout(()=>reject(new Error('details image decode timeout')),15000))
+     ]);
+     return images.map(i=>{
+       const result={url:new URL(i.currentSrc).pathname,complete:i.complete,natural:[i.naturalWidth,i.naturalHeight]};
+       if(i.matches('.roll-float,.box-float,.box-float-mobile')){
+         const canvas=document.createElement('canvas');
+         canvas.width=canvas.height=100;
+         const ctx=canvas.getContext('2d',{willReadFrequently:true});
+         ctx.drawImage(i,0,0,100,100);
+         const rgba=ctx.getImageData(0,0,100,100).data;
+         let clear=0,solid=0;
+         for(let p=3;p<rgba.length;p+=4){if(rgba[p]<=8)clear++;if(rgba[p]>=247)solid++}
+         result.clear=clear/10000;result.solid=solid/10000;
+       }
+       return result;
+     });
+   });
+   assert(detailsImages.length>=1);
+   assert(detailsImages.every(i=>i.complete&&i.natural[0]>0));
+   if(arm.name==='after'){
+     const cutouts=detailsImages.filter(i=>i.clear!==undefined);
+     assert(cutouts.length>=1,'no displayed cutout checked');
+     for(const i of cutouts)assert(i.clear>.1&&i.solid>.1,'alpha lost: '+JSON.stringify(i));
+   }
+   await page.evaluate(async()=>{await document.fonts.ready;await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))});
    if(width===390||width===1440)await page.screenshot({path:prefix+'-storage.png',animations:'disabled'});
    const faq=page.locator('details.mr-faq-item');
    assert.equal(await faq.count(),5);
@@ -80,7 +112,7 @@ async function capture(browser,arm,width,height,theme){
    await page.waitForFunction(()=>!document.querySelector('details.mr-faq-item')?.open,null,{timeout:3000});
    assert.equal(await faq.first().getAttribute('open'),null);
    await faq.first().locator('.mr-faq-answer p').waitFor({state:'hidden',timeout:3000});
-   const row={arm:arm.name,width,height,theme,hero,storage:storageBox,errors};
+   const row={arm:arm.name,width,height,theme,hero,storage:storageBox,detailsImages,errors};
    rows.push(row);
    fs.writeFileSync(path.join(root,'report.json'),JSON.stringify(rows,null,2));
    console.log(JSON.stringify({arm:arm.name,width,theme,overflow:hero.overflow,errors}));

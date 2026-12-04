@@ -36,7 +36,7 @@ jobs:
       - name: Checkout exact PR head
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          ref: f5054f222261e226789889ce34b43365d3440f9f
+          ref: e0642806d3bf6bb23997c8948e717686e17f7c2c
           path: after
           persist-credentials: false
       - name: Setup pinned Node
