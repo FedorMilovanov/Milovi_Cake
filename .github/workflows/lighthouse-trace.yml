@@ -19,7 +19,7 @@ jobs:
         browser: [chromium, firefox, webkit]
     env:
       BROWSER: ${{ matrix.browser }}
-      PROOF_OUT: ${{ runner.temp }}/roll-proof
+      PROOF_OUT: /tmp/roll-proof
     steps:
       - name: Checkout lab
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -80,6 +80,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: roll-visual-${{ matrix.browser }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/roll-proof/
+          path: /tmp/roll-proof/
           retention-days: 14
           if-no-files-found: warn
