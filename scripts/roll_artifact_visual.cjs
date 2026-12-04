@@ -68,10 +68,18 @@ async function capture(browser,arm,width,height,theme){
    assert.equal(await faq.count(),5);
    await faq.first().locator('summary').click();
    await faq.first().locator('.mr-faq-answer p').waitFor({state:'visible'});
+   await page.waitForFunction(()=>{
+     const d=document.querySelector('details.mr-faq-item');
+     const w=d?.querySelector('.mr-faq-answer'),p=w?.querySelector('p');
+     return d?.open&&w&&p&&Number(getComputedStyle(w).opacity)>.99&&w.getBoundingClientRect().bottom>=p.getBoundingClientRect().bottom-1;
+   },null,{timeout:3000});
    assert.notEqual(await faq.first().getAttribute('open'),null);
    if(width===390||width===1440)await page.screenshot({path:prefix+'-faq.png',animations:'disabled'});
    await faq.first().locator('summary').click();
+   // v20-faq-fix removes open only after its 380 ms closing animation.
+   await page.waitForFunction(()=>!document.querySelector('details.mr-faq-item')?.open,null,{timeout:3000});
    assert.equal(await faq.first().getAttribute('open'),null);
+   await faq.first().locator('.mr-faq-answer p').waitFor({state:'hidden',timeout:3000});
    const row={arm:arm.name,width,height,theme,hero,storage:storageBox,errors};
    rows.push(row);
    fs.writeFileSync(path.join(root,'report.json'),JSON.stringify(rows,null,2));
