@@ -1,4 +1,4 @@
-name: Roll font preload paired lab
+name: Roll Cormorant-only preload paired lab
 on:
   push:
     branches: ['arena/avif-ab-20261203']
@@ -53,7 +53,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: roll-font-ab-${{ matrix.method }}-${{ github.run_id }}
-          path: ${{ runner.temp }}/roll-font-ab/evidence/
+          name: roll-cormorant-ab-${{ matrix.method }}-${{ github.run_id }}
+          path: ${{ runner.temp }}/roll-cormorant-ab/evidence/
           retention-days: 14
           if-no-files-found: warn

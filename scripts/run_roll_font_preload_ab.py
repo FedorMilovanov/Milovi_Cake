@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lab only: counterbalanced roll Cyrillic font-preload A/B, exact Pages fixture."""
+"""Lab only: remove only Cormorant Cyrillic preload; preserve Jost and exact Pages fixture."""
 import hashlib
 import json
 import os
@@ -15,7 +15,7 @@ ROOT = Path.cwd()
 SHA = os.environ["AUDIT_SHA"]
 METHOD = os.environ["THROTTLING_METHOD"]
 assert METHOD in ("simulate", "devtools")
-BASE = Path(os.environ["RUNNER_TEMP"]) / "roll-font-ab"
+BASE = Path(os.environ["RUNNER_TEMP"]) / "roll-cormorant-ab"
 OUT = BASE / "evidence"
 FIXTURE = BASE / "fixture"
 OUT.mkdir(parents=True, exist_ok=False)
@@ -29,13 +29,16 @@ fonts = [
 ]
 candidate = original
 removed = []
-for font in fonts:
+for font in fonts[:1]:
     pattern = rb'<link\b(?=[^>]*\brel=["\x27]preload["\x27])(?=[^>]*\bas=["\x27]font["\x27])(?=[^>]*\bhref=["\x27]' + re.escape(font.encode()) + rb'["\x27])[^>]*>'
     matches = re.findall(pattern, candidate, flags=re.I)
     assert len(matches) == 1, (font, matches)
     removed.extend(matches)
     candidate = re.sub(pattern, b"", candidate, count=1, flags=re.I)
 assert b"meringue_roll-hero-m.avif" in candidate
+assert len(removed) == 1
+assert candidate.count(fonts[1].encode()) == original.count(fonts[1].encode())
+assert fonts[1].encode() in candidate
 assert len(candidate) == len(original) - sum(map(len, removed))
 (OUT / "baseline.html").write_bytes(original)
 (OUT / "candidate.html").write_bytes(candidate)
@@ -141,4 +144,4 @@ summary = {"exact_source_sha":SHA,"lab_sha":os.environ["GITHUB_SHA"],"method":ME
 (OUT/"summary.json").write_text(json.dumps(summary,indent=2))
 print("SUMMARY",json.dumps({k:v for k,v in summary.items() if k!="rows"}),flush=True)
 with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as f:
-    f.write("# Roll Cyrillic font preload A/B\n\n"+json.dumps({k:v for k,v in summary.items() if k!="rows"},indent=2)+"\n")
+    f.write("# Roll Cormorant-only preload A/B\n\n"+json.dumps({k:v for k,v in summary.items() if k!="rows"},indent=2)+"\n")
