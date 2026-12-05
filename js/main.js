@@ -684,6 +684,10 @@ function cartQuantityMax(product){
   return product.unit === 'кг' ? (product.maxiVariant ? 5 : 20) : 20;
 }
 // Validate every pending bulk quantity before applying any, including on checkout.
+function isValidBulkCartQuantity(qty, product) {
+  return Number.isSafeInteger(qty) && qty >= product.minQty && isSafeCartQty(qty, product);
+}
+
 function applyBulkCartQuantities() {
   const drafts = [];
   for (const form of document.querySelectorAll('#cartBody .cart-bulk-qty')) {
@@ -694,7 +698,7 @@ function applyBulkCartQuantities() {
     if (!entry || !product || !isBulkCartProduct(product)) continue;
     const qty = field.valueAsNumber;
     if (qty === entry.qty) continue;
-    if (!Number.isSafeInteger(qty) || qty < product.minQty || !isSafeCartQty(qty, product)) {
+    if (!isValidBulkCartQuantity(qty, product)) {
       showToast('Введите целое количество от ' + product.minQty + ' шт.');
       field.focus();
       return false;
@@ -717,6 +721,26 @@ function submitBulkCartQuantity(form) {
     .find(el => el.dataset.cartKey === key);
   next?.querySelector(focusSubmit ? 'button' : 'input')?.focus({ preventScroll: true });
 }
+
+// Commit valid input immediately. Rebuilding the drawer here would destroy
+// focus, selection and other drafts while the user is still typing.
+document.getElementById('cartBody')?.addEventListener('input', event => {
+  const field = event.target;
+  if (!field.matches('.cart-bulk-qty input[name="quantity"]')) return;
+  const key = field.form.dataset.cartKey;
+  const entry = cart[key];
+  const product = products.find(p => p.id === parseCartKey(key).numId);
+  if (!entry || !product || !isBulkCartProduct(product)) return;
+  const qty = field.valueAsNumber;
+  const valid = isValidBulkCartQuantity(qty, product);
+  field.setAttribute('aria-invalid', String(!valid));
+  field.setCustomValidity(valid ? '' : 'Введите целое количество от ' + product.minQty + ' шт.');
+  if (!valid || qty === entry.qty) return;
+  entry.qty = qty;
+  saveCartToStorage();
+  updateCartBadges();
+  updateCartPrices();
+});
 
 document.getElementById('cartBody')?.addEventListener('submit', event => {
   const form = event.target;
@@ -796,7 +820,7 @@ function cartItemCount() {
 }
 window.cartItemCount = cartItemCount;
 
-function updateCartUI() {
+function updateCartBadges() {
   const totalItems = cartItemCount();
   document.querySelectorAll('#cartBadge, [data-cart-badge]').forEach(badge => {
     badge.textContent = totalItems;
@@ -807,7 +831,30 @@ function updateCartUI() {
   updateCalcCartBadge();
   const clearBtn = document.getElementById('cartClearBtn');
   if (clearBtn) clearBtn.style.display = totalItems > 0 ? 'inline-flex' : 'none';
+}
 
+function cartLinePrice(entry, product) {
+  return product.priceNum * entry.qty + (Number.isFinite(entry.decorAdd) ? entry.decorAdd : 0);
+}
+
+function updateCartPrices() {
+  let total = 0;
+  const rows = new Map(Array.from(document.querySelectorAll('#cartBody .cart-item'), row => [row.dataset.cartId, row]));
+  for (const [key, entry] of Object.entries(cart)) {
+    let product = products.find(p => p.id === parseCartKey(key).numId);
+    if (!product) continue;
+    if (product.hasMaxi && entry.mode === 'maxi') product = product.maxiVariant;
+    const line = cartLinePrice(entry, product);
+    total += line;
+    const price = rows.get(key)?.querySelector('.cart-line-total');
+    if (price) price.textContent = cartTotalText(line);
+  }
+  const formatted = cartTotalText(total);
+  for (const node of document.querySelectorAll('#cartTotal, #cartBody .cart-inline-total')) node.textContent = formatted;
+}
+
+function updateCartUI() {
+  updateCartBadges();
   const body = document.getElementById('cartBody');
   const footer = document.getElementById('cartFooter');
   if (!body) return;
@@ -829,7 +876,7 @@ function updateCartUI() {
     // [r31] Калькулятор уже включал авторский декор в «Примерную стоимость»,
     // а корзина считала только базовую цену — один и тот же торт стоил по-разному.
     const decorAdd = Number.isFinite(entry.decorAdd) ? entry.decorAdd : 0;
-    const lineTotal = p.priceNum * qty + decorAdd;
+    const lineTotal = cartLinePrice(entry, p);
     total += lineTotal;
     const isKg = p.unit === 'кг';
     const qtyLabel = isKg ? `${qty} кг` : `${qty} шт.`;
@@ -929,8 +976,7 @@ function buildMessage(compact) {
     let p = products.find(x => x.id === parsed.numId);
     if (!p) return s;
     if (p.hasMaxi && entry.mode === 'maxi') p = { ...p, ...p.maxiVariant };
-    const decorAdd = Number.isFinite(entry.decorAdd) ? entry.decorAdd : 0;
-    return s + (p.priceNum || 0) * (entry.qty || 1) + decorAdd;
+    return s + cartLinePrice(entry, p);
   }, 0);
 
   return `Привет! Хочу сделать заказ 🎂\n\n${items}\n\nИтого (предварительно): ${cartTotalText(total)}\n⚠️ Цена предварительная — окончательная стоимость согласовывается после обсуждения декора и нюансов.\n\nИмя: ${name}\nТелефон: ${phone}\nДата: ${date}\nКомментарий: ${comment}`;

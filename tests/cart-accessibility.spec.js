@@ -805,6 +805,9 @@ test('cart keeps bulk quantities and checkout total without a 20-piece ceiling',
   const input = cupcakes.getByRole('spinbutton', { name: 'Количество, шт.' });
   await expect(input).toHaveValue('6');
   await input.fill('150');
+  await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart'))['6:regular'].qty)).toBe(150);
+  await expect(input).toBeFocused();
   await input.press('Enter');
   await expect(input).toHaveValue('150');
   await expect(input).toBeFocused();
@@ -832,6 +835,17 @@ test('cart keeps bulk quantities and checkout total without a 20-piece ceiling',
   await page.evaluate(() => openCart());
   await expect(input).toHaveValue('150');
   await expect(other).toHaveValue('40');
+  await input.fill('160');
+  await page.evaluate(() => addToCart(2));
+  await expect(input).toHaveValue('160');
+  await page.locator('[data-cart-id="2:regular"] .qty-btn').last().click();
+  await expect(input).toHaveValue('160');
+  await page.locator('[data-cart-id="2:regular"] .del-btn').click();
+  await expect(page.locator('[data-cart-id="2:regular"]')).toHaveCount(0);
+  await expect(input).toHaveValue('160');
+  await page.evaluate(() => { closeCart(); openCart(); });
+  await expect(input).toHaveValue('160');
+  await expect(page.locator('.cart-inline-total')).toContainText(/70\s?000\s*₽/);
 });
 
 test('cart keeps the total honest when several safe item prices overflow the precise range', async ({ page }, testInfo) => {
