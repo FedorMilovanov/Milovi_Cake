@@ -657,19 +657,14 @@
       }
     }
 
-    /* ── ENTRANCE ANIMATIONS ── */
-    .cert-card {
-      opacity: 0;
-      transform: translateY(28px);
-      transition: opacity 0.6s ease, transform 0.6s ease, box-shadow 0.35s, border-color 0.3s;
-    }
-    .cert-card.visible {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    /* Override hover for non-hover states when card is visible */
-    .cert-card.visible:hover {
-      transform: translateY(-6px);
+    /* Certificate content is visible before any script runs.
+       Enhance the entrance without gating access on an observer. */
+    @media (prefers-reduced-motion: no-preference) {
+      .cert-card.visible { animation: certReveal 0.6s ease; }
+      @keyframes certReveal {
+        from { transform: translateY(12px); }
+        to { transform: translateY(0); }
+      }
     }
 
     .hero-badge, .hero h1, .hero-desc, .hero-divider {
@@ -714,8 +709,7 @@ html:not([data-theme="dark"]) .lp-theme-toggle .lp-ti-moon{display:block}
 html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 @media(max-width:768px){.lp-theme-toggle{margin-left:12px;width:40px;height:40px;min-width:40px}}
 
-    /* Кнопка-оверлей: карточка остаётся <article> с заголовком,
-       а фокусируемый элемент — нативная кнопка поверх неё. */
+    /* Ссылка-оверлей открывает изображение и без JavaScript. */
     .cert-card__open {
       position: absolute; inset: 0; width: 100%; height: 100%;
       padding: 0; border: 0; background: transparent; cursor: pointer;
@@ -775,9 +769,9 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
           <p class="cert-issuer">Трансформационный курс для кондитеров от Ксении Большан (@mafita.cakes). Полная программа: конструкция, декор, продажи</p>
         </div>
       
-        <button type="button" class="cert-card__open" onclick="openLightbox(0)">
+        <a class="cert-card__open" href="../img/cert_tort_million.webp" data-caption="«Торт на миллион 3.0» — Ксения Большан, 2022">
           <span class="cert-card__open-text">Открыть сертификат курса «Торт на миллион 3.0»</span>
-        </button>
+        </a>
       </article>
 
       <!-- Cert 2: Shokoladnaya floristika -->
@@ -793,9 +787,9 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
           <p class="cert-issuer">Ирина Мошкина — золотой призёр Чемпионата России по кондитерскому искусству</p>
         </div>
       
-        <button type="button" class="cert-card__open" onclick="openLightbox(1)">
+        <a class="cert-card__open" href="../img/cert_shokolad.webp" data-caption="Шоколадная флористика — Ирина Мошкина, 2024">
           <span class="cert-card__open-text">Открыть сертификат курса «Шоколадная флористика»</span>
-        </button>
+        </a>
       </article>
 
       <!-- Cert 3: Detskie torty -->
@@ -811,9 +805,9 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
           <p class="cert-issuer">Кондитерская школа Praline — Припутнева Юлия</p>
         </div>
       
-        <button type="button" class="cert-card__open" onclick="openLightbox(2)">
+        <a class="cert-card__open" href="../img/cert_detskie_torty.webp" data-caption="Детские торты — Praline, 2024">
           <span class="cert-card__open-text">Открыть сертификат мастер-класса «Детские торты»</span>
-        </button>
+        </a>
       </article>
 
       <!-- Cert 4: Akvarel / Baryef -->
@@ -829,9 +823,9 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
           <p class="cert-issuer">Кондитерская школа Praline — Припутнева Юлия</p>
         </div>
       
-        <button type="button" class="cert-card__open" onclick="openLightbox(3)">
+        <a class="cert-card__open" href="../img/cert_akvarel.webp" data-caption="Акварельная роспись. Барельеф — Praline, 2023">
           <span class="cert-card__open-text">Открыть сертификат по акварельной росписи мастики</span>
-        </button>
+        </a>
       </article>
 
       <!-- Cert 5: Tort A do Ya -->
@@ -847,9 +841,9 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
           <p class="cert-issuer">Кондитерская школа Praline — Припутнева Юлия</p>
         </div>
       
-        <button type="button" class="cert-card__open" onclick="openLightbox(4)">
+        <a class="cert-card__open" href="../img/cert_tort_a_ya.webp" data-caption="Торт от А до Я — Praline, 2022">
           <span class="cert-card__open-text">Открыть сертификат мастер-класса «Торт от А до Я»</span>
-        </button>
+        </a>
       </article>
 
     </div>
@@ -951,59 +945,65 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   </div>
 
   <script>
-    // ── Lightbox ──
-    const certs = [
-      { src: '../img/cert_tort_million.webp', caption: '«Торт на миллион 3.0» — Ксения Большан, 2022' },
-      { src: '../img/cert_shokolad.webp', caption: 'Шоколадная флористика — Ирина Мошкина, 2024' },
-      { src: '../img/cert_detskie_torty.webp', caption: 'Детские торты — Praline, 2024' },
-      { src: '../img/cert_akvarel.webp', caption: 'Акварельная роспись. Барельеф — Praline, 2023' },
-      { src: '../img/cert_tort_a_ya.webp', caption: 'Торт от А до Я — Praline, 2022' },
-    ];
+    // ── Lightbox: enhance native image links only after setup ──
+    const overlay = document.getElementById('lbOverlay');
+    const closeButton = document.getElementById('lbClose');
+    let opener = null;
+    let previousOverflow = '';
 
-    function openLightbox(i) {
-      const overlay = document.getElementById('lbOverlay');
-      document.getElementById('lbImg').src = certs[i].src;
-      document.getElementById('lbImg').alt = certs[i].caption;
-      document.getElementById('lbCaption').textContent = certs[i].caption;
+    function openLightbox(link) {
+      document.getElementById('lbImg').src = link.href;
+      document.getElementById('lbImg').alt = link.dataset.caption;
+      document.getElementById('lbCaption').textContent = link.dataset.caption;
+      opener = link;
+      previousOverflow = document.body.style.overflow;
       overlay.classList.add('active');
       document.body.style.overflow = 'hidden';
+      closeButton.focus();
     }
 
     function closeLightbox() {
-      document.getElementById('lbOverlay').classList.remove('active');
-      document.body.style.overflow = '';
+      if (!overlay.classList.contains('active')) return;
+      overlay.classList.remove('active');
+      document.body.style.overflow = previousOverflow;
+      opener?.focus({ preventScroll: true });
+      opener = null;
     }
 
-    document.getElementById('lbClose').addEventListener('click', closeLightbox);
-    document.getElementById('lbOverlay').addEventListener('click', function(e) {
-      if (e.target === this) closeLightbox();
+    closeButton.addEventListener('click', closeLightbox);
+    overlay.addEventListener('click', function(e) {
+      if (e.target === overlay) closeLightbox();
     });
     document.addEventListener('keydown', function(e) {
+      if (!overlay.classList.contains('active')) return;
       if (e.key === 'Escape') closeLightbox();
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        closeButton.focus();
+      }
     });
-
-    // Keyboard support for cert cards
-    document.querySelectorAll('.cert-card').forEach(function(card, i) {
-      card.addEventListener('keydown', function(e) {
-        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openLightbox(i); }
+    document.querySelectorAll('.cert-card__open').forEach(function(link) {
+      link.addEventListener('click', function(e) {
+        if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+        openLightbox(link);
+        e.preventDefault();
       });
     });
 
-    // ── Intersection Observer for entrance animations ──
-    const observer = new IntersectionObserver(function(entries) {
-      entries.forEach(function(entry, idx) {
-        if (entry.isIntersecting) {
-          setTimeout(function() {
+    // Entrance motion is optional; the cards are already visible.
+    if (typeof IntersectionObserver === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const observer = new IntersectionObserver(function(entries) {
+        entries.forEach(function(entry) {
+          if (entry.isIntersecting) {
             entry.target.classList.add('visible');
-          }, idx * 80);
-          observer.unobserve(entry.target);
-        }
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
+      document.querySelectorAll('.cert-card').forEach(function(card) {
+        observer.observe(card);
       });
-    }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
-
-    document.querySelectorAll('.cert-card').forEach(function(card) {
-      observer.observe(card);
-    });
+    }
   </script>
 
 <script defer src="/js/v20-faq-fix.js?v=20260728r27"></script>
