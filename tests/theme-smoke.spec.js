@@ -207,8 +207,24 @@ test.describe('privacy stylesheet failure', () => {
         await expect(page.locator('#milovi-consent-fallback')).toHaveCount(fallback ? 1 : 0);
         await expect(overlay).toHaveClass(/is-open/);
         await expect(overlay).toHaveCSS('position', 'fixed');
-        await expect(overlay).toHaveCSS('transition-duration', '0s');
-        await expect(modal).toHaveCSS('transition-duration', '0s');
+        const reducedMotion = await page.evaluate(() => {
+          const durations = (value) => value.split(',').map(part => {
+            const item = part.trim();
+            const amount = Number.parseFloat(item);
+            return item.endsWith('ms') ? amount / 1000 : amount;
+          });
+          return Array.from(document.querySelectorAll('.mc-consent-overlay, .mc-consent-dialog')).map(el => {
+            const style = getComputedStyle(el);
+            return { property: style.transitionProperty, durations: durations(style.transitionDuration) };
+          });
+        });
+        expect(reducedMotion).toHaveLength(2);
+        for (const motion of reducedMotion) {
+          expect(motion.property).toBe('none');
+          // Firefox may serialize transition:none as 10 microseconds.
+          // That is effectively zero; keep the assertion semantic and cross-engine.
+          expect(motion.durations.every(duration => duration <= 0.0001)).toBe(true);
+        }
         await expect(modal).toBeVisible();
         const bounds = await modal.boundingBox();
         const viewport = page.viewportSize();
@@ -248,8 +264,11 @@ test.describe('privacy stylesheet failure', () => {
       });
       for (const route of ['/', '/privacy/']) {
         const blockedBefore = blocked;
+        // The previous iteration intentionally stores "denied". Reset only
+        // this test's local choice so each route is tested as a first visit.
+        await page.evaluate(() => localStorage.removeItem('milovi_analytics_consent_v1'));
         await page.goto(route, { waitUntil: 'domcontentloaded' });
-        if (route === '/') expect(blocked).toBeGreaterThan(blockedBefore);
+        expect(blocked).toBeGreaterThan(blockedBefore);
         await verifyDialog(true);
       }
       expect(blocked).toBeGreaterThan(0);
