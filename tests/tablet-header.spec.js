@@ -236,6 +236,7 @@ test('homepage header restores visibility after browser Back and reload', async 
   await expect(header).not.toHaveClass(/header-hidden/);
 
   await page.reload({ waitUntil: 'load' });
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByType('navigation')[0]?.type)).toBe('reload');
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
   await expect(header).toHaveClass(/scrolled/);
   await expect(header).not.toHaveClass(/header-hidden/);
