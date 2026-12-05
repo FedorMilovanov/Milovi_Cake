@@ -196,41 +196,65 @@ test.describe('light/dark UI smoke', () => {
 test.describe('privacy stylesheet failure', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    if (page.viewportSize().width > 768) await page.setViewportSize({ width: 700, height: 900 });
-    await applyTheme(page, 'dark', null);
-    let blocked = 0;
-    await page.route('**/css/v20-fixes.css?*', route => {
-      blocked++;
-      return route.abort();
+  for (const theme of ['light', 'dark']) {
+    test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails (' + theme + ')', async ({ page }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (page.viewportSize().width > 768) await page.setViewportSize({ width: 700, height: 900 });
+      await applyTheme(page, theme, null);
+      const verifyDialog = async (fallback) => {
+        const overlay = page.locator('.mc-consent-overlay');
+        const modal = page.getByRole('dialog', { name: 'Настройки аналитики' });
+        await expect(page.locator('#milovi-consent-fallback')).toHaveCount(fallback ? 1 : 0);
+        await expect(overlay).toHaveClass(/is-open/);
+        await expect(overlay).toHaveCSS('position', 'fixed');
+        await expect(overlay).toHaveCSS('transition-duration', '0s');
+        await expect(modal).toHaveCSS('transition-duration', '0s');
+        await expect(modal).toBeVisible();
+        const bounds = await modal.boundingBox();
+        const viewport = page.viewportSize();
+        expect(bounds.x).toBeGreaterThanOrEqual(-1);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+        // Both gradient endpoints must pass. These opaque gold stops increase
+        // monotonically in all channels, so the lighter stop is worst-case.
+        const palette = await modal.evaluate((el) => {
+          const s = getComputedStyle(el);
+          const allow = getComputedStyle(el.querySelector('.mc-consent-button--allow'));
+          const link = getComputedStyle(el.querySelector('.mc-consent-text a'));
+          const rgb = (hex) => 'rgb(' + hex.trim().slice(1).match(/../g).map(x => parseInt(x, 16)).join(', ') + ')';
+          return {
+            foreground: allow.color,
+            stops: allow.backgroundImage.match(/rgba?\([^)]*\)/g) || [],
+            link: link.color,
+            surfaces: ['--mc-consent-surface', '--mc-consent-surface-2'].map(key => rgb(s.getPropertyValue(key))),
+          };
+        });
+        expect(palette.stops).toHaveLength(2);
+        for (const stop of palette.stops) expect(contrastRatio(palette.foreground, stop)).toBeGreaterThanOrEqual(4.5);
+        for (const surface of palette.surfaces) expect(contrastRatio(palette.link, surface)).toBeGreaterThanOrEqual(4.5);
+        await expect(modal.getByRole('button', { name: 'Без аналитики' })).toHaveCSS('min-height', '50px');
+        await modal.getByRole('button', { name: 'Без аналитики' }).click();
+        await expect(overlay).toBeHidden();
+        await expect(page.locator('body')).not.toHaveClass(/mc-consent-open/);
+        expect(await page.evaluate(() => localStorage.getItem('milovi_analytics_consent_v1'))).toBe('denied');
+        await expect(page.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
+      };
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await verifyDialog(false);
+      let blocked = 0;
+      await page.route('**/css/v20-fixes.css?*', route => {
+        blocked++;
+        return route.abort();
+      });
+      for (const route of ['/', '/privacy/']) {
+        const blockedBefore = blocked;
+        await page.goto(route, { waitUntil: 'domcontentloaded' });
+        if (route === '/') expect(blocked).toBeGreaterThan(blockedBefore);
+        await verifyDialog(true);
+      }
+      expect(blocked).toBeGreaterThan(0);
     });
-    for (const route of ['/', '/privacy/']) {
-      const blockedBefore = blocked;
-      await page.goto(route, { waitUntil: 'domcontentloaded' });
-      if (route === '/') expect(blocked).toBeGreaterThan(blockedBefore);
-      const overlay = page.locator('.mc-consent-overlay');
-      const modal = page.getByRole('dialog', { name: 'Настройки аналитики' });
-      await expect(page.locator('#milovi-consent-fallback')).toHaveCount(1);
-      await expect(overlay).toHaveClass(/is-open/);
-      await expect(overlay).toHaveCSS('position', 'fixed');
-      await expect(overlay).toHaveCSS('transition-duration', '0s');
-      await expect(modal).toHaveCSS('transition-duration', '0s');
-      await expect(modal).toBeVisible();
-      const bounds = await modal.boundingBox();
-      const viewport = page.viewportSize();
-      expect(bounds.x).toBeGreaterThanOrEqual(-1);
-      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
-      await expect(modal.getByRole('button', { name: 'Без аналитики' })).toHaveCSS('min-height', '50px');
-      await modal.getByRole('button', { name: 'Без аналитики' }).click();
-      await expect(overlay).toBeHidden();
-      await expect(page.locator('body')).not.toHaveClass(/mc-consent-open/);
-      expect(await page.evaluate(() => localStorage.getItem('milovi_analytics_consent_v1'))).toBe('denied');
-      await expect(page.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
-    }
-    expect(blocked).toBeGreaterThan(0);
-  });
+  }
 });
 
 test.describe('contact, privacy and mobile application contracts', () => {

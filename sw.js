@@ -7,7 +7,7 @@
      - skipWaiting + clients.claim → обновления подхватываются мгновенно
    ═══════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'milovi-cake-v2026.11.16-r204';
+const CACHE_NAME = 'milovi-cake-v2026.11.16-r205';
 
 const PRECACHE = [
   '/',
@@ -17,7 +17,7 @@ const PRECACHE = [
   '/css/mc-2026.css?v=20261205r01',
   '/css/premium-overrides.css?v=20261116r40',
   '/css/v20-dark-and-fixes.css?v=20261120r28',
-  '/css/v20-fixes.css?v=20261128r03',
+  '/css/v20-fixes.css?v=20261205r01',
   '/css/final-fixes.css?v=20261128r04',
   '/css/gallery/gallery-2026.css?v=20261127r02',
   '/js/main.js?v=20261205r03',
@@ -26,7 +26,7 @@ const PRECACHE = [
   '/js/v20-faq-fix.js?v=20260728r27',
   '/js/gallery/main.js?v=20261205r01',
   '/js/gallery/data.js?v=20261120r03',
-  '/js/consent-analytics.js?v=20261205r03',
+  '/js/consent-analytics.js?v=20261205r04',
   '/img/head_mobile.avif',
   '/img/head_desktop.avif',
   '/img/head_mobile.webp',
