@@ -193,7 +193,27 @@ test('header restored scroll keeps desktop header visible', async ({ page }) => 
   await expect(header).not.toHaveClass(/header-hidden/);
 });
 
-test('homepage header restores visibility after browser Back and reload', async ({ page }, testInfo) => {
+// Mobile WebKit rejects the mouse-wheel automation API. A real DOM scroll
+// still changes the native scroll position and emits a browser scroll event;
+// it does not dispatch a synthetic history or scroll event.
+async function scrollAfterRestore(page, browserName) {
+  const before = await page.evaluate(() => window.scrollY);
+  if (browserName === 'webkit') {
+    await page.evaluate(() => window.scrollBy({ top: 20, behavior: 'instant' }));
+    await expect.poll(() => page.evaluate(() => window.scrollY))
+      .toBeGreaterThan(before);
+    await expect.poll(() => page.evaluate(() => window.scrollY))
+      .toBeLessThanOrEqual(before + 21);
+  } else {
+    await page.mouse.wheel(0, 20);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(before);
+  }
+  // Allow the native scroll event and the header's queued frame to settle.
+  await page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
+test('homepage header restores visibility after browser Back and reload', async ({ page, browserName }, testInfo) => {
   test.skip(!testInfo.project.name.endsWith('mobile'), 'native history restoration is exercised in the mobile browser project');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'load' });
@@ -212,18 +232,14 @@ test('homepage header restores visibility after browser Back and reload', async 
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
   await expect(header).toHaveClass(/scrolled/);
   await expect(header).not.toHaveClass(/header-hidden/);
-  const beforeBackScroll = await page.evaluate(() => window.scrollY);
-  await page.mouse.wheel(0, 20);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeBackScroll);
+  await scrollAfterRestore(page, browserName);
   await expect(header).not.toHaveClass(/header-hidden/);
 
   await page.reload({ waitUntil: 'load' });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
   await expect(header).toHaveClass(/scrolled/);
   await expect(header).not.toHaveClass(/header-hidden/);
-  const beforeReloadScroll = await page.evaluate(() => window.scrollY);
-  await page.mouse.wheel(0, 20);
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeReloadScroll);
+  await scrollAfterRestore(page, browserName);
   await expect(header).not.toHaveClass(/header-hidden/);
 });
 
