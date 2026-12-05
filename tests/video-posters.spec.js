@@ -17,6 +17,52 @@ function browserCrashResources() {
   };
 }
 
+test('gallery keeps direct media access when interactive initialization fails', async ({ browser, page }, testInfo) => {
+  test.setTimeout(120000);
+  await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#galleryGrid .card')).toHaveCount(44);
+  await expect(page.locator('[data-static-lcp="p01"]')).toBeEnabled();
+  await expect(page.locator('#gxBasicGallery')).toBeHidden();
+  // Check the generated fallback inventory against its actual data authority,
+  // not a second hand-maintained list of media titles or URLs.
+  const expected = await page.evaluate(async () => {
+    const { GALLERY_ITEMS } = await import('/js/gallery/data.js?v=20261120r03');
+    return GALLERY_ITEMS.map(i => ({
+      id: i.id, href: i.type === 'photo' ? i.full : i.playback, title: i.title
+    })).sort((a, b) => a.id.localeCompare(b.id));
+  });
+  const inventory = async (target) => target.locator('#gxBasicGallery a[data-media-id]').evaluateAll(nodes =>
+    nodes.map(a => ({ id: a.dataset.mediaId, href: a.getAttribute('href'), title: a.textContent }))
+      .sort((a, b) => a.id.localeCompare(b.id)));
+  expect(await inventory(page)).toEqual(expected);
+  for (const mode of ['no-js', 'module-failure', 'data-failure']) {
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: page.viewportSize(),
+      storageState: 'tests/analytics-denied.storage-state.json',
+      serviceWorkers: 'block',
+      javaScriptEnabled: mode !== 'no-js',
+      reducedMotion: 'reduce',
+    });
+    try {
+      if (mode === 'module-failure') await context.route('**/js/gallery/main.js?*', route => route.abort());
+      if (mode === 'data-failure') await context.route('**/js/gallery/data.js?*', route => route.abort());
+      const fallbackPage = await context.newPage();
+      await fallbackPage.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+      const fallback = fallbackPage.locator('#gxBasicGallery');
+      await expect(fallback, mode).toBeVisible();
+      await expect(fallbackPage.locator('[data-static-lcp="p01"]')).toBeDisabled();
+      await expect(fallbackPage.locator('#photoCount')).toHaveText('28 фото');
+      await expect(fallbackPage.locator('#videoCount')).toHaveText('16 видео');
+      expect(await inventory(fallbackPage), mode).toEqual(expected);
+      await fallback.locator('summary').first().press('Enter');
+      await fallback.locator('summary').last().click();
+      await expect(fallback.locator('a').first()).toBeVisible();
+      await expect(fallback.locator('a').last()).toBeVisible();
+    } finally { await context.close(); }
+  }
+});
+
 test('all gallery clips show their own lightweight, decodable frame before playback', async ({ page, request }) => {
   await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
   const reels = await page.evaluate(async () => {
