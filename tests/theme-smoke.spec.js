@@ -193,6 +193,44 @@ test.describe('light/dark UI smoke', () => {
   }
 });
 
+test.describe('privacy stylesheet failure', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    if (page.viewportSize().width > 768) await page.setViewportSize({ width: 700, height: 900 });
+    await applyTheme(page, 'dark', null);
+    let blocked = 0;
+    await page.route('**/css/v20-fixes.css?*', route => {
+      blocked++;
+      return route.abort();
+    });
+    for (const route of ['/', '/privacy/']) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      const overlay = page.locator('.mc-consent-overlay');
+      const modal = page.getByRole('dialog', { name: 'Настройки аналитики' });
+      await expect(page.locator('#milovi-consent-fallback')).toHaveCount(1);
+      await expect(overlay).toHaveClass(/is-open/);
+      await expect(overlay).toHaveCSS('position', 'fixed');
+      await expect(overlay).toHaveCSS('transition-duration', '0s');
+      await expect(modal).toHaveCSS('transition-duration', '0s');
+      await expect(modal).toBeVisible();
+      const bounds = await modal.boundingBox();
+      const viewport = page.viewportSize();
+      expect(bounds.x).toBeGreaterThanOrEqual(-1);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+      await expect(modal.getByRole('button', { name: 'Без аналитики' })).toHaveCSS('min-height', '50px');
+      await modal.getByRole('button', { name: 'Без аналитики' }).click();
+      await expect(overlay).toBeHidden();
+      await expect(page.locator('body')).not.toHaveClass(/mc-consent-open/);
+      expect(await page.evaluate(() => localStorage.getItem('milovi_analytics_consent_v1'))).toBe('denied');
+      await expect(page.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
+    }
+    expect(blocked).toBeGreaterThan(0);
+  });
+});
+
 test.describe('contact, privacy and mobile application contracts', () => {
   test('minimal phone icon and social divider survive light → dark → light', async ({ page }, testInfo) => {
     await applyTheme(page, 'light');
