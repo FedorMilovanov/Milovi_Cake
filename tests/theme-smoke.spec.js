@@ -349,6 +349,17 @@ test.describe('cart and consent visual acceptance matrix', () => {
         await page.setViewportSize({ width, height: 900 });
         await applyTheme(page, theme, 'denied');
         await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+        // A fresh context can still present the first-visit decision dialog.
+        // Explicitly exercise the visitor's denial choice before testing the cart,
+        // so the consent overlay cannot hide the cart screenshot or its geometry.
+        const consentOverlay = page.locator('.mc-consent-overlay');
+        if (await consentOverlay.isVisible()) {
+          await consentOverlay.getByRole('button', { name: 'Без аналитики' }).click();
+        }
+        await expect.poll(() => page.evaluate(() => window.MiloviConsent?.getChoice())).toBe('denied');
+        await expect(consentOverlay).toBeHidden();
+
         await page.evaluate(() => { addToCart(6); addToCart(5); openCart(); });
 
         const drawer = page.locator('#cartDrawer');
@@ -367,13 +378,24 @@ test.describe('cart and consent visual acceptance matrix', () => {
 
         const geometry = await drawer.evaluate(el => {
           const rect = el.getBoundingClientRect();
+          const body = document.body.getBoundingClientRect();
+          const root = document.documentElement.getBoundingClientRect();
+          const drawerStyle = getComputedStyle(el);
+          const bodyStyle = getComputedStyle(document.body);
           return {
             left: rect.left,
             right: rect.right,
+            width: rect.width,
             scrollWidth: el.scrollWidth,
             clientWidth: el.clientWidth,
+            viewport: { innerWidth, clientWidth: document.documentElement.clientWidth },
+            body: { left: body.left, right: body.right, width: body.width, position: bodyStyle.position, leftStyle: bodyStyle.left, rightStyle: bodyStyle.right, widthStyle: bodyStyle.width, paddingRight: bodyStyle.paddingRight },
+            root: { left: root.left, right: root.right, width: root.width, overflowX: getComputedStyle(document.documentElement).overflowX },
+            drawerStyle: { position: drawerStyle.position, left: drawerStyle.left, right: drawerStyle.right, width: drawerStyle.width, maxWidth: drawerStyle.maxWidth, boxSizing: drawerStyle.boxSizing, transform: drawerStyle.transform },
+            consentOverlayVisible: !!document.querySelector('.mc-consent-overlay:not([hidden])'),
           };
         });
+        console.log('CART_GEOMETRY', JSON.stringify({ width, theme, geometry }));
         expect(geometry.left).toBeGreaterThanOrEqual(-1);
         expect(geometry.right).toBeLessThanOrEqual(width + 1);
         expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
