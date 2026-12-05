@@ -25,6 +25,28 @@ require(style_match is not None, 'service-worker precache lost its versioned sha
 style_ref = f'/css/style.css?v={style_match.group(1)}'
 
 home = read('index.html')
+
+# Theme markup must not drift from the single prepaint contract across route families.
+# Search-engine verification stubs do not participate in site theming.
+theme_bootstrap = re.search(r'<script id="mc-theme-bootstrap">[\s\S]*?</script>', home)
+require(theme_bootstrap is not None, 'homepage prepaint theme authority missing')
+for public_html in public_html_files():
+    html = read(public_html)
+    if 'name="theme-color"' not in html:
+        continue
+    bootstraps = re.findall(r'<script id="mc-theme-bootstrap">[\s\S]*?</script>', html)
+    require(bootstraps == [theme_bootstrap.group(0)], f'{public_html} theme bootstrap drifted')
+    metas = re.findall(r'<meta name="theme-color"[^>]*>', html)
+    require(len(metas) == 1 and 'media=' not in metas[0], f'{public_html} browser chrome follows OS rather than site theme')
+    default = 'dark' if public_html.as_posix() == 'meringue-roll/index.html' else 'light'
+    require(re.search(r'<html\b[^>]*\bdata-theme="' + default + r'"', html),
+            f'{public_html} static theme default drifted')
+    color = re.search(r'data-' + default + r'="(#[0-9a-f]{6})"', metas[0])
+    require(color and f'content="{color.group(1)}"' in metas[0], f'{public_html} initial chrome and theme disagree')
+    require(not re.search(r'<html\b[^>]*\bstyle=', html), f'{public_html} root inline style overrides theme canvas')
+    require(re.search(rb'<meta charset="UTF-8"\s*/?>', html.encode('utf-8')[:1024]),
+            f'{public_html} charset declaration moved beyond the first 1024 bytes')
+
 # Шрифты переехали на самохостинг 2026-10-30: третьесторонний origin из
 # критического пути убран. Контракт теперь требует ровно обратного — что
 # Google Fonts не вернулись ни ссылкой, ни preconnect.

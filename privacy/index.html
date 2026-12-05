@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
@@ -21,19 +21,44 @@
   <meta name="twitter:title" content="Политика конфиденциальности — Milovi Cake" />
   <meta name="twitter:description" content="Прозрачные правила обработки данных и управления согласием на аналитику." />
   <meta name="twitter:image" content="https://milovicake.ru/img/og-cover.jpg" />
-  <meta name="theme-color" content="#c9934a" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#1a1108" media="(prefers-color-scheme: dark)" />
+
+
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icon-apple.png" />
   <link rel="stylesheet" href="/css/style.css?v=20261120r34" />
-  <script>
-    (function () {
-      try {
-        var theme = localStorage.getItem('mc_theme');
-        if (theme === 'light' || theme === 'dark') {
-          document.documentElement.setAttribute('data-theme', theme);
-        } else document.documentElement.setAttribute('data-theme','light');
-      } catch (_) {}
+  <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#1a1108" />
+  <style id="theme-canvas">
+    html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
+    </style>
+  <script id="mc-theme-bootstrap">
+    (function(){
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
     })();
   </script>
   <script type="application/ld+json">

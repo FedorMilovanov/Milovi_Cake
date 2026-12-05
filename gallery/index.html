@@ -1,16 +1,50 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <!-- r19: apply saved theme before paint so day/night works on the gallery too -->
-  <script>(function(){try{var t=localStorage.getItem('mc_theme');if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+  <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#3d2b1f" />
+  <style id="theme-canvas">
+    html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
+    </style>
+  <script id="mc-theme-bootstrap">
+    (function(){
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Галерея тортов на заказ в СПб — фото и видео | Milovi Cake</title>
   <meta name="description" content="Портфолио кондитерской Milovi Cake в СПб: 28 HD-фото и 16 видео авторских, свадебных, детских, 3D и бенто-тортов, меренговых рулетов и десертов Павлова." />
   <meta name="keywords" content="торты на заказ СПб фото, галерея тортов СПб, фото тортов на заказ, бенто торт СПб фото, свадебные торты СПб фото, детские торты на заказ фото, 3D торт СПб, меренговый рулет фото" />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#c9934a" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#3d2b1f" media="(prefers-color-scheme: dark)" />
+
+
   <link rel="canonical" href="https://milovicake.ru/gallery/" />
 
   <meta property="og:title" content="Галерея тортов на заказ в СПб — фото и видео | Milovi Cake" />
@@ -251,7 +285,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M12.5 15l-5-5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         На главную
       </a>
-      <button type="button" class="lp-theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема" onclick="(function(){var d=document.documentElement,n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('mc_theme',n)}catch(e){}})()"><svg class="lp-ti lp-ti-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="lp-ti lp-ti-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+      <button type="button" class="lp-theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема" onclick="toggleTheme()"><svg class="lp-ti lp-ti-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="lp-ti lp-ti-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
       <div class="gx-seal-wrap" aria-hidden="true" id="gxSeal"></div>
       <h1 class="gx-heading">Галерея тортов <em>Milovi Cake</em></h1>
       <div class="gx-divider"><span></span><i></i><span></span></div>

@@ -10,6 +10,9 @@
    MILOVI CAKE r18 — Общий JavaScript
    ═══════════════════════════════════════════════════════ */
 
+// The prepaint theme bootstrap owns current documents. Retain the old engine
+// only for a previously cached HTML document without that bootstrap.
+if (typeof window.syncThemeControls !== 'function') {
 // ── THEME ENGINE ──
 (function initTheme() {
   var saved       = (function(){ try { return localStorage.getItem('mc_theme'); } catch(e){ return null; } })();
@@ -46,6 +49,7 @@ window.setTheme = setTheme;
 window.syncThemeControls = syncThemeControls;
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', syncThemeControls);
 else syncThemeControls();
+}
 
 // ── FILLS DATA ──
 const FILLS = {

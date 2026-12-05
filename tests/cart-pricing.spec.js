@@ -312,6 +312,10 @@ test('delivery date minimum follows Saint Petersburg time, not UTC', async ({ pa
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const min = await page.locator('#cdate').getAttribute('min');
   expect(min).toBe('2026-12-23'); // 21 декабря + 2 дня по петербургскому календарю
+  // Native date editors may display a platform-specific field order.
+  await expect(page.locator('#cdate')).toHaveAttribute('type', 'date');
+  await expect(page.locator('#cdate')).toHaveAttribute('aria-describedby', 'cdateHint');
+  await expect(page.locator('#cdateHint')).toHaveText('Выберите дату в календаре');
 });
 
 test('delivery date minimum stays correct in the evening (UTC date equals SPb date)', async ({ page }) => {
