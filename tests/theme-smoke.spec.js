@@ -262,10 +262,15 @@ test.describe('privacy stylesheet failure', () => {
       await page.goto('/', { waitUntil: 'domcontentloaded' });
       await verifyDialog(page, false);
 
-      // Each route gets a fresh browser context so a successful stylesheet
+      // Each scenario gets a fresh browser context so a successful stylesheet
       // response from the baseline visit cannot satisfy a later failure case
-      // from Firefox/WebKit's memory cache. Register the abort before navigation.
-      for (const routePath of ['/', '/privacy/']) {
+      // from Firefox/WebKit's memory cache. The homepage loads shared UI CSS,
+      // while /privacy/ intentionally has no v20-fixes.css link at all.
+      const fallbackScenarios = [
+        { routePath: '/', sharedStylesheet: 'network-failure' },
+        { routePath: '/privacy/', sharedStylesheet: 'absent' },
+      ];
+      for (const scenario of fallbackScenarios) {
         const context = await browser.newContext({
           viewport: page.viewportSize(),
           reducedMotion: 'reduce',
@@ -275,12 +280,29 @@ test.describe('privacy stylesheet failure', () => {
           const fallbackPage = await context.newPage();
           await applyTheme(fallbackPage, theme, null);
           let blocked = 0;
-          await fallbackPage.route('**/css/v20-fixes.css?*', route => {
-            blocked++;
-            return route.abort();
+          let sharedRequests = 0;
+          fallbackPage.on('request', request => {
+            if (new URL(request.url()).pathname === '/css/v20-fixes.css') sharedRequests++;
           });
-          await fallbackPage.goto(new URL(routePath, page.url()).href, { waitUntil: 'domcontentloaded' });
-          expect(blocked).toBeGreaterThan(0);
+          if (scenario.sharedStylesheet === 'network-failure') {
+            // Register the abort before navigation: this proves a real failed
+            // request rather than relying on an already cached stylesheet.
+            await fallbackPage.route('**/css/v20-fixes.css?*', route => {
+              blocked++;
+              return route.abort();
+            });
+          }
+          await fallbackPage.goto(new URL(scenario.routePath, page.url()).href, { waitUntil: 'domcontentloaded' });
+          if (scenario.sharedStylesheet === 'network-failure') {
+            expect(sharedRequests).toBeGreaterThan(0);
+            expect(blocked).toBeGreaterThan(0);
+          } else {
+            // /privacy/ relies on style.css and the consent loader's inline
+            // fallback; it must not pretend that a nonexistent request failed.
+            expect(sharedRequests).toBe(0);
+            expect(blocked).toBe(0);
+            await expect(fallbackPage.locator('link[rel~="stylesheet"][href*="css/v20-fixes.css"]')).toHaveCount(0);
+          }
           await verifyDialog(fallbackPage, true);
         } finally {
           await context.close();
