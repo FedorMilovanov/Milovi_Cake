@@ -206,7 +206,9 @@ test.describe('privacy stylesheet failure', () => {
       return route.abort();
     });
     for (const route of ['/', '/privacy/']) {
+      const blockedBefore = blocked;
       await page.goto(route, { waitUntil: 'domcontentloaded' });
+      if (route === '/') expect(blocked).toBeGreaterThan(blockedBefore);
       const overlay = page.locator('.mc-consent-overlay');
       const modal = page.getByRole('dialog', { name: 'Настройки аналитики' });
       await expect(page.locator('#milovi-consent-fallback')).toHaveCount(1);

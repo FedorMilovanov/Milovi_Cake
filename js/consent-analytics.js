@@ -43,10 +43,17 @@
     state = value;
   }
 
+  function hasSharedUiStyles(link) {
+    if (!link || link.disabled || !link.sheet || link.sheet.disabled) return false;
+    // Chromium can expose an inaccessible CSSStyleSheet even after a failed
+    // request. This asset is same-origin: a usable sheet must expose rules.
+    try { return link.sheet.cssRules.length > 0; } catch (_) { return false; }
+  }
+
   function ensureUiAssets() {
     // A link element alone does not mean its stylesheet loaded successfully.
     var shared = document.querySelector('link[rel~="stylesheet"][href*="css/v20-fixes.css"]');
-    if (shared && shared.sheet && !shared.disabled) return;
+    if (hasSharedUiStyles(shared)) return;
     if (document.getElementById('milovi-consent-fallback')) return;
     var style = document.createElement('style');
     style.id = 'milovi-consent-fallback';
@@ -66,7 +73,7 @@
     // If the normal CSS arrives after fallback activation, let the canonical
     // stylesheet take over without leaving competing fallback declarations.
     if (shared) shared.addEventListener('load', function () {
-      if (shared.sheet && !shared.disabled) style.remove();
+      if (hasSharedUiStyles(shared)) style.remove();
     }, { once: true });
   }
 
