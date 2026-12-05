@@ -136,8 +136,9 @@ function isSafeCartQty(qty, product) {
   return Number.isSafeInteger(qty * (product.unit === 'кг' ? 2 : 1)) && Number.isSafeInteger(qty * product.priceNum);
 }
 
-function addCartQty(entry, amount, product, isAuthor = false) {
+function addCartQty(entry, amount, product, isAuthor = false, decorAdd = 0) {
   if ((entry.dessertType === 'author') !== isAuthor) { showToast('Выберите одинаковый тип десерта'); return false; }
+  if ((entry.decorAdd || 0) !== decorAdd) { showToast('Разная стоимость декора — позиции не объединены'); return false; }
   const qty = entry.qty + amount;
   if (!isSafeCartQty(qty, product)) { showToast('Слишком большое количество'); return false; }
   entry.qty = qty;
@@ -157,7 +158,7 @@ function setCartItemFill(oldCartKey, fill, select) {
 
   if (newKey !== oldCartKey) {
     if (cart[newKey]) {
-      if (!addCartQty(cart[newKey], entry.qty, mode === 'maxi' ? p.maxiVariant : p, entry.dessertType === 'author')) {
+      if (!addCartQty(cart[newKey], entry.qty, mode === 'maxi' ? p.maxiVariant : p, entry.dessertType === 'author', entry.decorAdd || 0)) {
         if (select) select.value = entry.fill || parsed.fill || '';
         return;
       }
@@ -256,9 +257,9 @@ const products = [
   { id: 4, name: 'Меренговый рулет', desc: 'Хрустящая меренга с нежным кремом — наш фирменный десерт', min: '', price: '2 500 ₽/шт', priceNum: 2500, unit: 'шт', emoji: '🥐',
     slides: [IMG_BASE + '/meringue_roll.webp', IMG_BASE + '/meringue_roll_2.webp', IMG_BASE + '/meringue_roll_3.webp', IMG_BASE + '/meringue_roll_4.webp', IMG_BASE + '/meringue_roll_5.webp', IMG_BASE + '/meringue_roll_6.webp'],
     slidePos: ['center 35%', 'center 40%', 'center 35%', 'center 30%', 'center 25%', 'center 30%'] },
-  { id: 5, name: 'Пирожное "Павлова"', minQty: 2, desc: 'Воздушная меренга с кремом и начинкой из ягод', min: 'Заказ от 2 шт', price: '350 ₽/шт', priceNum: 350, unit: 'шт', emoji: '🍓',
+  { id: 5, name: 'Пирожное "Павлова"', minQty: 2, bulkQuantity: true, desc: 'Воздушная меренга с кремом и начинкой из ягод', min: 'Заказ от 2 шт', price: '350 ₽/шт', priceNum: 350, unit: 'шт', emoji: '🍓',
     slides: [IMG_BASE + '/pavlova.webp', IMG_BASE + '/pavlova_2.webp', IMG_BASE + '/pavlova_3.webp'], slidePos: ['center 55%', 'center 45%', 'center 50%'] },
-  { id: 6, name: 'Капкейки', minQty: 6, desc: 'Набор изящных капкейков с разными вкусами', min: 'Заказ от 6 шт одного вкуса', price: '350 ₽/шт', priceNum: 350, unit: 'шт', emoji: '🧁',
+  { id: 6, name: 'Капкейки', minQty: 6, bulkQuantity: true, desc: 'Набор изящных капкейков с разными вкусами', min: 'Заказ от 6 шт одного вкуса', price: '350 ₽/шт', priceNum: 350, unit: 'шт', emoji: '🧁',
     slides: [IMG_BASE + '/cupcakes.webp', IMG_BASE + '/cupcakes_2.webp'], slidePos: ['center 35%', 'center 40%'] },
 ];
 
@@ -549,7 +550,7 @@ function loadCartFromStorage() {
       const normalizedKey = normalizeCartKey(key, entry);
       const existing = cart[normalizedKey];
       const combined = (existing?.qty || 0) + qty;
-      if (existing && ((existing.dessertType === 'author') !== (entry.dessertType === 'author') || !isSafeCartQty(combined, variant))) { preserve = true; return; }
+      if (existing && ((existing.dessertType === 'author') !== (entry.dessertType === 'author') || existing.decorAdd !== entry.decorAdd || !isSafeCartQty(combined, variant))) { preserve = true; return; }
       if (cart[normalizedKey]) cart[normalizedKey].qty = combined;
       else cart[normalizedKey] = entry;
       if (!cart[normalizedKey].mode) cart[normalizedKey].mode = mode;
@@ -672,10 +673,82 @@ function clearCart() {
   };
 }
 
+function isBulkCartProduct(product) {
+  return product.bulkQuantity === true && product.unit === 'шт';
+}
+
 function cartQuantityMax(product){
-  // Keep current business caps, rather than inventing new ones in the UI.
+  // Bulk desserts have published minima, not a 20-piece order ceiling.
+  if (isBulkCartProduct(product)) return Math.floor(Number.MAX_SAFE_INTEGER / product.priceNum);
+  // Preserve the established cake and roll stepper limits.
   return product.unit === 'кг' ? (product.maxiVariant ? 5 : 20) : 20;
 }
+// Validate every pending bulk quantity before applying any, including on checkout.
+function isValidBulkCartQuantity(qty, product) {
+  return Number.isSafeInteger(qty) && qty >= product.minQty && isSafeCartQty(qty, product);
+}
+
+function applyBulkCartQuantities() {
+  const drafts = [];
+  for (const form of document.querySelectorAll('#cartBody .cart-bulk-qty')) {
+    const key = form.dataset.cartKey;
+    const field = form.elements.quantity;
+    const entry = cart[key];
+    const product = products.find(p => p.id === parseCartKey(key).numId);
+    if (!entry || !product || !isBulkCartProduct(product)) continue;
+    const qty = field.valueAsNumber;
+    if (qty === entry.qty) continue;
+    if (!isValidBulkCartQuantity(qty, product)) {
+      showToast('Введите целое количество от ' + product.minQty + ' шт.');
+      field.focus();
+      return false;
+    }
+    drafts.push([entry, qty]);
+  }
+  if (drafts.length) {
+    for (const [entry, qty] of drafts) entry.qty = qty;
+    saveCartToStorage();
+    updateCartUI();
+  }
+  return true;
+}
+
+function submitBulkCartQuantity(form) {
+  const key = form.dataset.cartKey;
+  const focusSubmit = document.activeElement === form.querySelector('button');
+  if (!applyBulkCartQuantities()) return;
+  const next = Array.from(document.querySelectorAll('#cartBody .cart-bulk-qty'))
+    .find(el => el.dataset.cartKey === key);
+  next?.querySelector(focusSubmit ? 'button' : 'input')?.focus({ preventScroll: true });
+}
+
+// Commit valid input immediately. Rebuilding the drawer here would destroy
+// focus, selection and other drafts while the user is still typing.
+document.getElementById('cartBody')?.addEventListener('input', event => {
+  const field = event.target;
+  if (!field.matches('.cart-bulk-qty input[name="quantity"]')) return;
+  const key = field.form.dataset.cartKey;
+  const entry = cart[key];
+  const product = products.find(p => p.id === parseCartKey(key).numId);
+  if (!entry || !product || !isBulkCartProduct(product)) return;
+  const qty = field.valueAsNumber;
+  const valid = isValidBulkCartQuantity(qty, product);
+  field.setAttribute('aria-invalid', String(!valid));
+  field.setCustomValidity(valid ? '' : 'Введите целое количество от ' + product.minQty + ' шт.');
+  if (!valid || qty === entry.qty) return;
+  entry.qty = qty;
+  saveCartToStorage();
+  updateCartBadges();
+  updateCartPrices();
+});
+
+document.getElementById('cartBody')?.addEventListener('submit', event => {
+  const form = event.target;
+  if (!form.matches('.cart-bulk-qty')) return;
+  event.preventDefault();
+  submitBulkCartQuantity(form);
+});
+
 function changeQty(cartKey, delta) {
   const parsed = parseCartKey(cartKey);
   let p = products.find(x => x.id === parsed.numId);
@@ -747,7 +820,7 @@ function cartItemCount() {
 }
 window.cartItemCount = cartItemCount;
 
-function updateCartUI() {
+function updateCartBadges() {
   const totalItems = cartItemCount();
   document.querySelectorAll('#cartBadge, [data-cart-badge]').forEach(badge => {
     badge.textContent = totalItems;
@@ -758,7 +831,30 @@ function updateCartUI() {
   updateCalcCartBadge();
   const clearBtn = document.getElementById('cartClearBtn');
   if (clearBtn) clearBtn.style.display = totalItems > 0 ? 'inline-flex' : 'none';
+}
 
+function cartLinePrice(entry, product) {
+  return product.priceNum * entry.qty + (Number.isFinite(entry.decorAdd) ? entry.decorAdd : 0);
+}
+
+function updateCartPrices() {
+  let total = 0;
+  const rows = new Map(Array.from(document.querySelectorAll('#cartBody .cart-item'), row => [row.dataset.cartId, row]));
+  for (const [key, entry] of Object.entries(cart)) {
+    let product = products.find(p => p.id === parseCartKey(key).numId);
+    if (!product) continue;
+    if (product.hasMaxi && entry.mode === 'maxi') product = product.maxiVariant;
+    const line = cartLinePrice(entry, product);
+    total += line;
+    const price = rows.get(key)?.querySelector('.cart-line-total');
+    if (price) price.textContent = cartTotalText(line);
+  }
+  const formatted = cartTotalText(total);
+  for (const node of document.querySelectorAll('#cartTotal, #cartBody .cart-inline-total')) node.textContent = formatted;
+}
+
+function updateCartUI() {
+  updateCartBadges();
   const body = document.getElementById('cartBody');
   const footer = document.getElementById('cartFooter');
   if (!body) return;
@@ -780,11 +876,11 @@ function updateCartUI() {
     // [r31] Калькулятор уже включал авторский декор в «Примерную стоимость»,
     // а корзина считала только базовую цену — один и тот же торт стоил по-разному.
     const decorAdd = Number.isFinite(entry.decorAdd) ? entry.decorAdd : 0;
-    const lineTotal = p.priceNum * qty + decorAdd;
+    const lineTotal = cartLinePrice(entry, p);
     total += lineTotal;
     const isKg = p.unit === 'кг';
     const qtyLabel = isKg ? `${qty} кг` : `${qty} шт.`;
-    const lineTotalFmt = lineTotal.toLocaleString('ru') + ' ₽';
+    const lineTotalFmt = cartTotalText(lineTotal);
     const minQty = isKg ? (p.minKg || 1) : (p.minQty || 1);
     const atMin = qty <= minQty;
     const maxQty = cartQuantityMax(p);
@@ -795,6 +891,7 @@ function updateCartUI() {
     const isBase = dessertType !== 'author';
     const keyAttr = escapeHtml(cartKey);
     const keyArg = escapeHtml(JSON.stringify(cartKey));
+    const bulkQuantity = isBulkCartProduct(p) ? `<form class="qty-ctrl cart-bulk-qty" data-cart-key="${keyAttr}" style="gap:6px;min-width:0;flex-wrap:wrap"><label style="display:inline-flex;align-items:center;gap:4px;min-width:0;color:var(--text);font-size:13px"><input class="qty-val" name="quantity" type="number" inputmode="numeric" min="${minQty}" step="1" required value="${qty}" aria-label="Количество, шт." style="width:76px;max-width:100%;min-height:44px;padding:4px;border:1px solid var(--cream-dark);border-radius:8px;background:var(--card-bg);color:var(--text);font:500 16px Jost,system-ui,sans-serif"> шт.</label><button type="submit" class="qty-btn" title="Применить количество" aria-label="Применить количество" style="flex-shrink:0">✓</button></form>` : '';
 
     const dessertToggle = `<div style="margin-top:8px;"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;"><span style="font-size:11px;color:var(--cart-muted);letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;">Тип:</span><button type="button" onclick="setCartItemDessertType(${keyArg},'base')" style="font-size:12px;font-family:'Jost',sans-serif;padding:3px 10px;border-radius:20px;border:1px solid ${isBase ? 'var(--gold)' : 'var(--cream-dark)'};background:${isBase ? 'var(--gold)' : 'transparent'};color:${isBase ? 'var(--cart-cta-ink)' : 'var(--cart-muted)'};cursor:pointer;transition:all .2s;">Базовый</button><button type="button" onclick="setCartItemDessertType(${keyArg},'author')" style="font-size:12px;font-family:'Jost',sans-serif;padding:3px 10px;border-radius:20px;border:1px solid ${!isBase ? 'var(--gold)' : 'var(--cream-dark)'};background:${!isBase ? 'var(--gold)' : 'transparent'};color:${!isBase ? 'var(--cart-cta-ink)' : 'var(--cart-muted)'};cursor:pointer;transition:all .2s;">Авторский</button></div>${(() => {
       const fills = getFillsForProduct(p);
@@ -804,7 +901,7 @@ function updateCartUI() {
       return `<label style="display:flex;align-items:center;gap:6px;margin-top:6px;min-width:0;"><span style="font-size:11px;color:var(--cart-muted);letter-spacing:0.04em;text-transform:uppercase;white-space:nowrap;">Начинка:</span><select onchange="setCartItemFill(${keyArg}, this.value, this)" style="font-size:12px;font-family:'Jost',sans-serif;padding:3px 8px;border-radius:12px;border:1px solid var(--cream-dark);background:transparent;color:var(--text);cursor:pointer;flex:1;max-width:180px;"><option value="">— уточнить —</option>${opts}</select></label>`;
     })()}</div>`;
 
-    return `<div class="cart-item" data-cart-id="${keyAttr}"><div class="cart-item-info"><h4>${p.name}</h4><div class="item-price">${p.price}</div>${p.min && !entry.fill ? `<div class="item-min">${p.min}</div>` : ''}${entry.decor ? `<div class="item-min" style="opacity:0.7">🎨 ${escapeHtml(entry.decor)}${decorAdd > 0 ? ` · +${decorAdd.toLocaleString('ru')} ₽` : ''}</div>` : ''}${entry.biscuit ? `<div class="item-min" style="opacity:0.7">🧁 бисквит: ${entry.biscuit === 'choco' ? 'шоколадный' : 'ванильный'}</div>` : ''}${dessertToggle}${limitHint}</div><div class="qty-ctrl"><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, -1)" ${atMin ? 'title="Минимальный заказ"' : ''}>−</button><span class="qty-val">${qtyLabel}</span><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, 1)" aria-disabled="${atMax ? "true" : "false"}" aria-label="${atMax ? limitText : "Увеличить количество"}" title="${atMax ? limitText : "Увеличить количество"}">+</button></div><div class="cart-item-right"><div class="cart-line-total">${lineTotalFmt}</div><button type="button" class="del-btn" onclick="removeFromCart(${keyArg})" aria-label="Удалить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div></div>`;
+    return `<div class="cart-item" data-cart-id="${keyAttr}"><div class="cart-item-info"><h4>${p.name}</h4><div class="item-price">${p.price}</div>${p.min && !entry.fill ? `<div class="item-min">${p.min}</div>` : ''}${entry.decor ? `<div class="item-min" style="opacity:0.7">🎨 ${escapeHtml(entry.decor)}${decorAdd > 0 ? ` · +${decorAdd.toLocaleString('ru')} ₽` : ''}</div>` : ''}${entry.biscuit ? `<div class="item-min" style="opacity:0.7">🧁 бисквит: ${entry.biscuit === 'choco' ? 'шоколадный' : 'ванильный'}</div>` : ''}${dessertToggle}${limitHint}</div>${bulkQuantity || `<div class="qty-ctrl"><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, -1)" ${atMin ? 'title="Минимальный заказ"' : ''}>−</button><span class="qty-val">${qtyLabel}</span><button type="button" class="qty-btn" onclick="changeQty(${keyArg}, 1)" aria-disabled="${atMax ? "true" : "false"}" aria-label="${atMax ? limitText : "Увеличить количество"}" title="${atMax ? limitText : "Увеличить количество"}">+</button></div>`}<div class="cart-item-right"><div class="cart-line-total">${lineTotalFmt}</div><button type="button" class="del-btn" onclick="removeFromCart(${keyArg})" aria-label="Удалить"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><path d="M4 7h16M10 4h4M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button></div></div>`;
   }).join('');
 
   const totalFmt = cartTotalText(total);
@@ -819,6 +916,7 @@ function goToFormStep() {
   const cartFooter = document.getElementById('cartFooter');
   const cartBody = document.getElementById('cartBody');
   if (!cartFooter || !cartBody) return;
+  if (!applyBulkCartQuantities()) return;
   resetCartHandoffRecovery();
   setCartStep(2);
   cartBody.style.display = 'none';
@@ -878,8 +976,7 @@ function buildMessage(compact) {
     let p = products.find(x => x.id === parsed.numId);
     if (!p) return s;
     if (p.hasMaxi && entry.mode === 'maxi') p = { ...p, ...p.maxiVariant };
-    const decorAdd = Number.isFinite(entry.decorAdd) ? entry.decorAdd : 0;
-    return s + (p.priceNum || 0) * (entry.qty || 1) + decorAdd;
+    return s + cartLinePrice(entry, p);
   }, 0);
 
   return `Привет! Хочу сделать заказ 🎂\n\n${items}\n\nИтого (предварительно): ${cartTotalText(total)}\n⚠️ Цена предварительная — окончательная стоимость согласовывается после обсуждения декора и нюансов.\n\nИмя: ${name}\nТелефон: ${phone}\nДата: ${date}\nКомментарий: ${comment}`;
@@ -2048,10 +2145,11 @@ function initApp() {
   (function initCalcRows() {
     document.querySelectorAll('.calc-row').forEach(r => r.style.transition = 'none');
     const activeTypeCard = document.querySelector('#calcType .calc-opt.selected');
+    // selectCakeType already updates the price and rebuilds the summary.
     if (activeTypeCard) selectCakeType(activeTypeCard, activeTypeCard.dataset.type || 'biscuit');
+    else updateCalc();
     requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelectorAll('.calc-row').forEach(r => r.style.transition = ''); }));
   })();
-  updateCalc();
   (function initFillDescPanel() {
     const panel = document.getElementById('fillDescPanel'), text = document.getElementById('fillDescText');
     if (!panel || !text) return;
@@ -2552,10 +2650,11 @@ function updateCalc() {
   else noteText = (noteText === 'Точная цена согласовывается при заказе' ? 'Дополнительный декор рассчитывается отдельно' : noteText + '. Дополнительный декор рассчитывается отдельно');
   const isApprox = decorPrice > 0 || _cakeType === 'cake3d' || _cakeType === 'bento' || _cakeType === 'bentomaxi';
   const prefix = isApprox ? '~ ' : '';
+  const priceText = prefix + total.toLocaleString('ru') + ' ₽';
   const calcResultEl = document.getElementById('calcResult');
-  if (calcResultEl) calcResultEl.textContent = prefix + total.toLocaleString('ru') + ' ₽';
+  if (calcResultEl) calcResultEl.textContent = priceText;
   const collapsedPrice = document.getElementById('calcResultCollapsed');
-  if (collapsedPrice) collapsedPrice.textContent = prefix + total.toLocaleString('ru') + ' ₽';
+  if (collapsedPrice) collapsedPrice.textContent = priceText;
   const calcNoteEl = document.getElementById('calcNote');
   if (calcNoteEl) calcNoteEl.textContent = noteText;
   const summaryEl = document.getElementById('calcSummary');
@@ -3322,15 +3421,15 @@ function addCalcToCart() {
   // [r18] buildCartKey — единый формат для всех
   const cartKey = buildCartKey(id, mode, !!(p && p.hasMaxi), fillName, decorName, biscuit);
   const qty = cfg.fixedPrice !== null ? _calcQty : _calcWeight;
+  const decorPriceEl = document.querySelector('#calcDecor .selected');
+  const decorAdd = calcDecorSurcharge(_cakeType, decorPriceEl);
   if (cart[cartKey] && cart[cartKey].mode === mode) {
-    if (!addCartQty(cart[cartKey], qty, mode === 'maxi' ? p.maxiVariant : p)) return false;
+    if (!addCartQty(cart[cartKey], qty, mode === 'maxi' ? p.maxiVariant : p, false, decorAdd)) return false;
   } else { cart[cartKey] = { qty, mode }; }
   cart[cartKey].fill = fillName; cart[cartKey].decor = decorName;
   // [r31] Доплата за декор и выбранный бисквит живут в строке корзины:
   // иначе корзина и сообщение считают одну базовую цену, а калькулятор
   // показывает другую (см. updateCartUI/buildMessage).
-  const decorPriceEl = document.querySelector('#calcDecor .selected');
-  const decorAdd = calcDecorSurcharge(_cakeType, decorPriceEl);
   cart[cartKey].decorAdd = Number.isFinite(decorAdd) && decorAdd > 0 ? decorAdd : 0;
   if (biscuit) cart[cartKey].biscuit = biscuit;
   updateCartUI();
