@@ -1476,7 +1476,7 @@ test.describe('revised navigation and credentials', () => {
     await expect(portrait).toHaveJSProperty('naturalHeight', 900);
   });
 
-  test('training certificates remain visible and open in their lightbox', async ({ page }) => {
+  test('training certificates remain visible and open in their lightbox', async ({ page, browser }, testInfo) => {
     await page.goto('/certificates/', { waitUntil: 'domcontentloaded' });
     const cards = page.locator('.cert-card');
     await expect(cards).toHaveCount(5);
@@ -1488,8 +1488,41 @@ test.describe('revised navigation and credentials', () => {
     await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
     await expect(page.locator('#lbCaption')).toContainText('Торт на миллион');
     await expect(page.locator('#lbImg')).toHaveAttribute('src', /cert_tort_million\.webp$/);
-    await page.locator('#lbOverlay').getByRole('button', { name: 'Закрыть' }).click();
+    const close = page.locator('#lbOverlay').getByRole('button', { name: 'Закрыть' });
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await close.click();
     await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+    const opener = cards.first().locator('.cert-card__open');
+    await expect(opener).toBeFocused();
+    await opener.press('Enter');
+    await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+    await expect(opener).toBeFocused();
+
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: page.viewportSize(),
+      javaScriptEnabled: false,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce',
+    });
+    try {
+      const fallback = await context.newPage();
+      await fallback.goto('/certificates/', { waitUntil: 'domcontentloaded' });
+      const staticCards = fallback.locator('.cert-card');
+      await expect(staticCards).toHaveCount(5);
+      for (const card of await staticCards.all()) {
+        await expect(card).toHaveCSS('opacity', '1');
+        const image = card.locator('img');
+        const link = card.getByRole('link');
+        await expect(link).toHaveAttribute('href', await image.getAttribute('src'));
+      }
+      await staticCards.first().getByRole('link').click();
+      await expect(fallback).toHaveURL(/cert_tort_million\.webp$/);
+    } finally { await context.close(); }
   });
 });
 
