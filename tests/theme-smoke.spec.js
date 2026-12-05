@@ -312,7 +312,6 @@ test.describe('privacy stylesheet failure', () => {
   }
 });
 
-
 test.describe('cart and consent visual acceptance matrix', () => {
   test.use({ serviceWorkers: 'block', storageState: { cookies: [], origins: [] } });
 
@@ -362,9 +361,9 @@ test.describe('cart and consent visual acceptance matrix', () => {
         await expect(drawer).toBeVisible();
         await cupcakeQty.fill('150');
         await pavlovaQty.fill('40');
-        await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\\s?500\\s*₽/);
-        await expect(pavlova.locator('.cart-line-total')).toContainText(/14\\s?000\\s*₽/);
-        await expect(drawer.locator('.cart-inline-total')).toContainText(/66\\s?500\\s*₽/);
+        await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
+        await expect(pavlova.locator('.cart-line-total')).toContainText(/14\s?000\s*₽/);
+        await expect(drawer.locator('.cart-inline-total')).toContainText(/66\s?500\s*₽/);
 
         const geometry = await drawer.evaluate(el => {
           const rect = el.getBoundingClientRect();
