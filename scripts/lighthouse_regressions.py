@@ -210,7 +210,7 @@ require('media="(max-width: 768px)" srcset="/img/head_mobile.avif"' in order, 'o
 gallery = read('gallery/index.html')
 require('id="preloader"' not in gallery, 'gallery blocking preloader returned')
 require('/img/gallery/gallery-01.avif" fetchpriority="high"' in gallery, 'gallery LCP preload missing')
-require('/js/gallery/main.js?v=20261128r01' in gallery, 'gallery runtime revision drift')
+require('/js/gallery/main.js?v=20261205r01' in gallery, 'gallery runtime revision drift')
 require("./data.js?v=20261120r03" in read('js/gallery/main.js'), 'gallery data import revision drift')
 require('#galleryGrid[data-hydrating="true"] { min-height: 100svh; }' in gallery, 'gallery hydration reserve missing')
 require('#galleryGrid[data-static-lcp-root="true"] { animation: none; }' in gallery, 'gallery grid animation gates initial LCP again')
@@ -444,7 +444,7 @@ require(int(cache_gen.group(1)) >= 186, 'service-worker cache generation rolled 
 require("'/css/gallery/gallery-2026.css?v=20261127r02'," in sw, 'gallery CSS service-worker revision drifted')
 require(style_ref != '/css/style.css?v=20261023r01', 'service-worker precache still points at stale shared CSS revision')
 require("'/js/nav.js?v=20261116r27'," in sw, 'service-worker precache still points at stale shared nav.js revision')
-require("'/js/gallery/main.js?v=20261128r01'," in sw, 'service-worker precache still points at stale gallery runtime revision')
+require("'/js/gallery/main.js?v=20261205r01'," in sw, 'service-worker precache still points at stale gallery runtime revision')
 require("'/js/gallery/data.js?v=20261120r03'," in sw, 'service-worker precache still points at stale gallery data revision')
 require("'/js/consent-analytics.js?v=20261128r01'," in sw, 'service-worker precache still points at stale consent loader revision')
 
