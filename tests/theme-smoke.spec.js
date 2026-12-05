@@ -312,6 +312,83 @@ test.describe('privacy stylesheet failure', () => {
   }
 });
 
+
+test.describe('cart and consent visual acceptance matrix', () => {
+  test.use({ serviceWorkers: 'block', storageState: { cookies: [], origins: [] } });
+
+  const widths = [360, 390, 414, 561, 600, 768, 900, 1024];
+  for (const width of widths) {
+    for (const theme of ['light', 'dark']) {
+      test(`@layout-matrix consent fallback ${width}px ${theme}: dialog stays inside viewport`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await applyTheme(page, theme, null);
+        await page.route('**/css/v20-fixes.css?*', route => route.abort());
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+        const overlay = page.locator('.mc-consent-overlay');
+        const dialog = page.getByRole('dialog', { name: 'Настройки аналитики' });
+        await expect(page.locator('#milovi-consent-fallback')).toHaveCount(1);
+        await expect(overlay).toHaveClass(/is-open/);
+        await expect(dialog).toBeVisible();
+
+        const bounds = await dialog.boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds.x).toBeGreaterThanOrEqual(-1);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+        expect(bounds.y).toBeGreaterThanOrEqual(-1);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(901);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+
+        await page.screenshot({
+          path: proofPath(testInfo, `consent-fallback-${width}-${theme}`),
+          fullPage: false,
+        });
+      });
+
+      test(`@layout-matrix bulk cart ${width}px ${theme}: 150 cupcakes and 40 Pavlovas remain readable`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await applyTheme(page, theme, 'denied');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+        await page.evaluate(() => { addToCart(6); addToCart(5); openCart(); });
+
+        const drawer = page.locator('#cartDrawer');
+        const items = drawer.locator('.cart-item');
+        const cupcakes = items.filter({ hasText: 'Капкейки' });
+        const pavlova = items.filter({ hasText: 'Павлова' });
+        const cupcakeQty = cupcakes.getByRole('spinbutton', { name: 'Количество, шт.' });
+        const pavlovaQty = pavlova.getByRole('spinbutton', { name: 'Количество, шт.' });
+
+        await expect(drawer).toBeVisible();
+        await cupcakeQty.fill('150');
+        await pavlovaQty.fill('40');
+        await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\\s?500\\s*₽/);
+        await expect(pavlova.locator('.cart-line-total')).toContainText(/14\\s?000\\s*₽/);
+        await expect(drawer.locator('.cart-inline-total')).toContainText(/66\\s?500\\s*₽/);
+
+        const geometry = await drawer.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          return {
+            left: rect.left,
+            right: rect.right,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+          };
+        });
+        expect(geometry.left).toBeGreaterThanOrEqual(-1);
+        expect(geometry.right).toBeLessThanOrEqual(width + 1);
+        expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+
+        await page.screenshot({
+          path: proofPath(testInfo, `bulk-cart-${width}-${theme}`),
+          fullPage: false,
+        });
+      });
+    }
+  }
+});
+
 test.describe('contact, privacy and mobile application contracts', () => {
   test('minimal phone icon and social divider survive light → dark → light', async ({ page }, testInfo) => {
     await applyTheme(page, 'light');
