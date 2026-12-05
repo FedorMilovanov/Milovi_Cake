@@ -197,17 +197,17 @@ test.describe('privacy stylesheet failure', () => {
   test.use({ serviceWorkers: 'block' });
 
   for (const theme of ['light', 'dark']) {
-    test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails (' + theme + ')', async ({ page }) => {
+    test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails (' + theme + ')', async ({ page, browser }) => {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       if (page.viewportSize().width > 768) await page.setViewportSize({ width: 700, height: 900 });
       await applyTheme(page, theme, null);
-      const verifyDialog = async (fallback) => {
-        const overlay = page.locator('.mc-consent-overlay');
-        const modal = page.getByRole('dialog', { name: 'Настройки аналитики' });
-        await expect(page.locator('#milovi-consent-fallback')).toHaveCount(fallback ? 1 : 0);
+      const verifyDialog = async (targetPage, fallback) => {
+        const overlay = targetPage.locator('.mc-consent-overlay');
+        const modal = targetPage.getByRole('dialog', { name: 'Настройки аналитики' });
+        await expect(targetPage.locator('#milovi-consent-fallback')).toHaveCount(fallback ? 1 : 0);
         await expect(overlay).toHaveClass(/is-open/);
         await expect(overlay).toHaveCSS('position', 'fixed');
-        const reducedMotion = await page.evaluate(() => {
+        const reducedMotion = await targetPage.evaluate(() => {
           const durations = (value) => value.split(',').map(part => {
             const item = part.trim();
             const amount = Number.parseFloat(item);
@@ -227,7 +227,7 @@ test.describe('privacy stylesheet failure', () => {
         }
         await expect(modal).toBeVisible();
         const bounds = await modal.boundingBox();
-        const viewport = page.viewportSize();
+        const viewport = targetPage.viewportSize();
         expect(bounds.x).toBeGreaterThanOrEqual(-1);
         expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
         expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
@@ -251,27 +251,43 @@ test.describe('privacy stylesheet failure', () => {
         await expect(modal.getByRole('button', { name: 'Без аналитики' })).toHaveCSS('min-height', '50px');
         await modal.getByRole('button', { name: 'Без аналитики' }).click();
         await expect(overlay).toBeHidden();
-        await expect(page.locator('body')).not.toHaveClass(/mc-consent-open/);
-        expect(await page.evaluate(() => localStorage.getItem('milovi_analytics_consent_v1'))).toBe('denied');
-        await expect(page.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
+        await expect(targetPage.locator('body')).not.toHaveClass(/mc-consent-open/);
+        expect(await targetPage.evaluate(() => localStorage.getItem('milovi_analytics_consent_v1'))).toBe('denied');
+        await expect(targetPage.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
       };
+
+      // The shared Playwright storageState deliberately seeds "denied". Remove
+      // it after the first document is created, then reload to exercise a true
+      // first visit instead of accidentally testing an already-decided visitor.
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await verifyDialog(false);
-      let blocked = 0;
-      await page.route('**/css/v20-fixes.css?*', route => {
-        blocked++;
-        return route.abort();
-      });
-      for (const route of ['/', '/privacy/']) {
-        const blockedBefore = blocked;
-        // The previous iteration intentionally stores "denied". Reset only
-        // this test's local choice so each route is tested as a first visit.
-        await page.evaluate(() => localStorage.removeItem('milovi_analytics_consent_v1'));
-        await page.goto(route, { waitUntil: 'domcontentloaded' });
-        expect(blocked).toBeGreaterThan(blockedBefore);
-        await verifyDialog(true);
+      await page.evaluate(() => localStorage.removeItem('milovi_analytics_consent_v1'));
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await verifyDialog(page, false);
+
+      // Each route gets a fresh browser context so a successful stylesheet
+      // response from the baseline visit cannot satisfy a later failure case
+      // from Firefox/WebKit's memory cache. Register the abort before navigation.
+      for (const routePath of ['/', '/privacy/']) {
+        const context = await browser.newContext({
+          viewport: page.viewportSize(),
+          reducedMotion: 'reduce',
+          serviceWorkers: 'block',
+        });
+        try {
+          const fallbackPage = await context.newPage();
+          await applyTheme(fallbackPage, theme, null);
+          let blocked = 0;
+          await fallbackPage.route('**/css/v20-fixes.css?*', route => {
+            blocked++;
+            return route.abort();
+          });
+          await fallbackPage.goto(new URL(routePath, page.url()).href, { waitUntil: 'domcontentloaded' });
+          expect(blocked).toBeGreaterThan(0);
+          await verifyDialog(fallbackPage, true);
+        } finally {
+          await context.close();
+        }
       }
-      expect(blocked).toBeGreaterThan(0);
     });
   }
 });
