@@ -2048,10 +2048,11 @@ function initApp() {
   (function initCalcRows() {
     document.querySelectorAll('.calc-row').forEach(r => r.style.transition = 'none');
     const activeTypeCard = document.querySelector('#calcType .calc-opt.selected');
+    // selectCakeType already updates the price and rebuilds the summary.
     if (activeTypeCard) selectCakeType(activeTypeCard, activeTypeCard.dataset.type || 'biscuit');
+    else updateCalc();
     requestAnimationFrame(() => requestAnimationFrame(() => { document.querySelectorAll('.calc-row').forEach(r => r.style.transition = ''); }));
   })();
-  updateCalc();
   (function initFillDescPanel() {
     const panel = document.getElementById('fillDescPanel'), text = document.getElementById('fillDescText');
     if (!panel || !text) return;
@@ -2552,10 +2553,11 @@ function updateCalc() {
   else noteText = (noteText === 'Точная цена согласовывается при заказе' ? 'Дополнительный декор рассчитывается отдельно' : noteText + '. Дополнительный декор рассчитывается отдельно');
   const isApprox = decorPrice > 0 || _cakeType === 'cake3d' || _cakeType === 'bento' || _cakeType === 'bentomaxi';
   const prefix = isApprox ? '~ ' : '';
+  const priceText = prefix + total.toLocaleString('ru') + ' ₽';
   const calcResultEl = document.getElementById('calcResult');
-  if (calcResultEl) calcResultEl.textContent = prefix + total.toLocaleString('ru') + ' ₽';
+  if (calcResultEl) calcResultEl.textContent = priceText;
   const collapsedPrice = document.getElementById('calcResultCollapsed');
-  if (collapsedPrice) collapsedPrice.textContent = prefix + total.toLocaleString('ru') + ' ₽';
+  if (collapsedPrice) collapsedPrice.textContent = priceText;
   const calcNoteEl = document.getElementById('calcNote');
   if (calcNoteEl) calcNoteEl.textContent = noteText;
   const summaryEl = document.getElementById('calcSummary');
