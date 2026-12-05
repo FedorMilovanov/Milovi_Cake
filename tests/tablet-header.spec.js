@@ -193,16 +193,53 @@ test('header restored scroll keeps desktop header visible', async ({ page }) => 
   await expect(header).not.toHaveClass(/header-hidden/);
 });
 
-test('homepage header restores visibility after browser Back and reload', async ({ page }) => {
+test('homepage header restores visibility after browser Back and reload', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.endsWith('mobile'), 'native history restoration is exercised in the mobile browser project');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'load' });
   await page.evaluate(() => {
     history.scrollRestoration = 'auto';
-    window.scrollTo({ top: 1400, behavior: 'instant' });
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 1400);
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
   const header = page.locator('#siteHeader');
   await expect(header).toHaveClass(/header-hidden/);
+
+  await page.goto('/prigorody/gatchina/', { waitUntil: 'load' });
+  await page.goBack({ waitUntil: 'commit' });
+  await expect(page).toHaveURL('http://127.0.0.1:4173/');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+  await expect(header).toHaveClass(/scrolled/);
+  await expect(header).not.toHaveClass(/header-hidden/);
+  const beforeBackScroll = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 20);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeBackScroll);
+  await expect(header).not.toHaveClass(/header-hidden/);
+
+  await page.reload({ waitUntil: 'load' });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+  await expect(header).toHaveClass(/scrolled/);
+  await expect(header).not.toHaveClass(/header-hidden/);
+  const beforeReloadScroll = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 20);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeReloadScroll);
+  await expect(header).not.toHaveClass(/header-hidden/);
+});
+
+test('homepage header restores visibility after browser Back and reload at desktop width', async ({ page }, testInfo) => {
+  test.skip(!testInfo.project.name.endsWith('desktop'), 'native history restoration is exercised in the desktop browser project');
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/', { waitUntil: 'load' });
+  await page.evaluate(() => {
+    history.scrollRestoration = 'auto';
+    document.documentElement.style.scrollBehavior = 'auto';
+    window.scrollTo(0, 1400);
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+  const header = page.locator('#siteHeader');
+  await expect(header).toHaveClass(/scrolled/);
+  await expect(header).not.toHaveClass(/header-hidden/);
 
   await page.goto('/prigorody/gatchina/', { waitUntil: 'load' });
   await page.goBack({ waitUntil: 'commit' });
