@@ -790,6 +790,50 @@ test('cart refuses incompatible decor charges without losing saved quantities', 
   expect(await readStored()).toEqual(changed);
 });
 
+test('cart keeps bulk quantities and checkout total without a 20-piece ceiling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem('milovi_analytics_consent_v1', 'denied');
+    window.__cartHandoffs = [];
+    window.open = url => { window.__cartHandoffs.push(url); return {}; };
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { addToCart(6); addToCart(5); openCart(); });
+  const items = page.locator('#cartDrawer .cart-item');
+  const cupcakes = items.filter({ hasText: 'Капкейки' });
+  const pavlova = items.filter({ hasText: 'Павлова' });
+  const input = cupcakes.getByRole('spinbutton', { name: 'Количество, шт.' });
+  await expect(input).toHaveValue('6');
+  await input.fill('150');
+  await input.press('Enter');
+  await expect(input).toHaveValue('150');
+  await expect(input).toBeFocused();
+  await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
+  const other = pavlova.getByRole('spinbutton', { name: 'Количество, шт.' });
+  await other.fill('1');
+  await page.locator('#cartStep1Footer button').click();
+  await expect(other).toBeFocused();
+  await expect(page.locator('#cartBody')).toBeVisible();
+  await other.fill('40');
+  await page.locator('#cartStep1Footer button').click();
+  await expect(page.locator('#cartFooter')).toBeVisible();
+  await expect(page.locator('#cartTotal')).toContainText(/66\s?500\s*₽/);
+  await page.locator('#cphone').fill('+7 911 555 44 33');
+  await page.locator('#btnWA').click();
+  const url = await page.evaluate(() => window.__cartHandoffs[0]);
+  const message = new URL(url).searchParams.get('text');
+  expect(message).toContain('150 шт.');
+  expect(message).toContain('40 шт.');
+  expect(message).toMatch(/66\s?500\s*₽/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
+  expect(saved['6:regular'].qty).toBe(150);
+  expect(saved['5:regular'].qty).toBe(40);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => openCart());
+  await expect(input).toHaveValue('150');
+  await expect(other).toHaveValue('40');
+});
+
 test('cart keeps the total honest when several safe item prices overflow the precise range', async ({ page }, testInfo) => {
   const entries = {
     '5:regular': { qty: 25734855007186, fill: '' },
