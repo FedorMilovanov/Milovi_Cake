@@ -136,8 +136,9 @@ function isSafeCartQty(qty, product) {
   return Number.isSafeInteger(qty * (product.unit === 'кг' ? 2 : 1)) && Number.isSafeInteger(qty * product.priceNum);
 }
 
-function addCartQty(entry, amount, product, isAuthor = false) {
+function addCartQty(entry, amount, product, isAuthor = false, decorAdd = 0) {
   if ((entry.dessertType === 'author') !== isAuthor) { showToast('Выберите одинаковый тип десерта'); return false; }
+  if ((entry.decorAdd || 0) !== decorAdd) { showToast('Разная стоимость декора — позиции не объединены'); return false; }
   const qty = entry.qty + amount;
   if (!isSafeCartQty(qty, product)) { showToast('Слишком большое количество'); return false; }
   entry.qty = qty;
@@ -157,7 +158,7 @@ function setCartItemFill(oldCartKey, fill, select) {
 
   if (newKey !== oldCartKey) {
     if (cart[newKey]) {
-      if (!addCartQty(cart[newKey], entry.qty, mode === 'maxi' ? p.maxiVariant : p, entry.dessertType === 'author')) {
+      if (!addCartQty(cart[newKey], entry.qty, mode === 'maxi' ? p.maxiVariant : p, entry.dessertType === 'author', entry.decorAdd || 0)) {
         if (select) select.value = entry.fill || parsed.fill || '';
         return;
       }
@@ -549,7 +550,7 @@ function loadCartFromStorage() {
       const normalizedKey = normalizeCartKey(key, entry);
       const existing = cart[normalizedKey];
       const combined = (existing?.qty || 0) + qty;
-      if (existing && ((existing.dessertType === 'author') !== (entry.dessertType === 'author') || !isSafeCartQty(combined, variant))) { preserve = true; return; }
+      if (existing && ((existing.dessertType === 'author') !== (entry.dessertType === 'author') || existing.decorAdd !== entry.decorAdd || !isSafeCartQty(combined, variant))) { preserve = true; return; }
       if (cart[normalizedKey]) cart[normalizedKey].qty = combined;
       else cart[normalizedKey] = entry;
       if (!cart[normalizedKey].mode) cart[normalizedKey].mode = mode;
@@ -3324,15 +3325,15 @@ function addCalcToCart() {
   // [r18] buildCartKey — единый формат для всех
   const cartKey = buildCartKey(id, mode, !!(p && p.hasMaxi), fillName, decorName, biscuit);
   const qty = cfg.fixedPrice !== null ? _calcQty : _calcWeight;
+  const decorPriceEl = document.querySelector('#calcDecor .selected');
+  const decorAdd = calcDecorSurcharge(_cakeType, decorPriceEl);
   if (cart[cartKey] && cart[cartKey].mode === mode) {
-    if (!addCartQty(cart[cartKey], qty, mode === 'maxi' ? p.maxiVariant : p)) return false;
+    if (!addCartQty(cart[cartKey], qty, mode === 'maxi' ? p.maxiVariant : p, false, decorAdd)) return false;
   } else { cart[cartKey] = { qty, mode }; }
   cart[cartKey].fill = fillName; cart[cartKey].decor = decorName;
   // [r31] Доплата за декор и выбранный бисквит живут в строке корзины:
   // иначе корзина и сообщение считают одну базовую цену, а калькулятор
   // показывает другую (см. updateCartUI/buildMessage).
-  const decorPriceEl = document.querySelector('#calcDecor .selected');
-  const decorAdd = calcDecorSurcharge(_cakeType, decorPriceEl);
   cart[cartKey].decorAdd = Number.isFinite(decorAdd) && decorAdd > 0 ? decorAdd : 0;
   if (biscuit) cart[cartKey].biscuit = biscuit;
   updateCartUI();

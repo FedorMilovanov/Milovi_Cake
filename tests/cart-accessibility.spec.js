@@ -751,6 +751,45 @@ test('cart restores legacy conflicts without merging types or dropping valid qua
     .toHaveAttribute('style', /background:var\(--gold\)/);
 });
 
+test('cart refuses incompatible decor charges without losing saved quantities', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const key = '1:regular:Микс ягод:Авторский декор';
+  const legacy = '1:regular:Микс ягод 🍓:Авторский декор';
+  const entry = (qty, fill, decorAdd) => ({ qty, fill, decor: 'Авторский декор', decorAdd, mode: 'regular' });
+  const entries = { [key]: entry(2, 'Микс ягод', 1500), [legacy]: entry(3, 'Микс ягод 🍓', 1000) };
+  await page.evaluate(value => localStorage.setItem('milovicake_cart', JSON.stringify(value)), entries);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openCartByUser(page, testInfo);
+  const items = page.locator('#cartDrawer .cart-item');
+  await expect(items.locator('.qty-val')).toHaveText(['2 кг', '3 кг']);
+  await expect(page.locator('.cart-inline-total')).toContainText(/16\s?500\s*₽/);
+  const readStored = () => page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
+  const before = await readStored();
+  expect(Object.values(before).map(x => x.decorAdd)).toEqual([1500, 1000]);
+  const select = items.last().locator('select');
+  await select.selectOption({ label: 'Ванильная вишня' });
+  const changed = await readStored();
+  await items.last().locator('select').selectOption({ label: 'Микс ягод' });
+  await expect(page.locator('#toast')).toContainText('Разная стоимость декора');
+  await expect(items.last().locator('select')).toHaveValue('Ванильная вишня');
+  expect(await readStored()).toEqual(changed);
+  await page.locator('#cartDrawer .cart-close').click();
+  const added = await page.evaluate(() => {
+    const decor = document.querySelector('#calcDecor .calc-opt[data-price="1000"]');
+    if (!decor) throw new Error('Missing author decor option');
+    document.querySelectorAll('#calcDecor .calc-opt').forEach(el => el.classList.toggle('selected', el === decor));
+    return addCalcToCart();
+  });
+  expect(added).toBe(false);
+  expect(await readStored()).toEqual(changed);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openCartByUser(page, testInfo);
+  await expect(items.locator('.qty-val')).toHaveText(['2 кг', '3 кг']);
+  await expect(page.locator('.cart-inline-total')).toContainText(/16\s?500\s*₽/);
+  expect(await readStored()).toEqual(changed);
+});
+
 test('cart keeps the total honest when several safe item prices overflow the precise range', async ({ page }, testInfo) => {
   const entries = {
     '5:regular': { qty: 25734855007186, fill: '' },
