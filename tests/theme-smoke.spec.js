@@ -370,6 +370,13 @@ test.describe('cart and consent visual acceptance matrix', () => {
         const pavlovaQty = pavlova.getByRole('spinbutton', { name: 'Количество, шт.' });
 
         await expect(drawer).toBeVisible();
+        await expect(drawer).toHaveClass(/open/);
+        await expect(page.locator('#cartOverlay')).toHaveClass(/open/);
+        // Measure the settled panel, not its 350–360 ms opening transform.
+        await drawer.evaluate(async el => {
+          await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})));
+        });
+        await expect(drawer).toHaveAttribute('aria-hidden', 'false');
         await cupcakeQty.fill('150');
         await pavlovaQty.fill('40');
         await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
