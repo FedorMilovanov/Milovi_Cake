@@ -1393,8 +1393,28 @@ function cbFaq(el){
     } else if (header) { header.classList.remove('header-hidden'); }
     lastScrollY = currentY; ticking = false;
   }
+  // History restoration completes before the next rendering frame; sample there.
+  var headerSyncPending = false;
+  function applyHeaderPositionSync() {
+    headerSyncPending = false;
+    var currentY = window.scrollY;
+    lastScrollY = currentY;
+    scrollDelta = 0;
+    ticking = false;
+    if (header) {
+      header.classList.toggle('scrolled', currentY > 60);
+      header.classList.remove('header-hidden');
+    }
+  }
+  function scheduleHeaderPositionSync() {
+    if (headerSyncPending) return;
+    headerSyncPending = true;
+    requestAnimationFrame(applyHeaderPositionSync);
+  }
   window.addEventListener('scroll', function() { if (!ticking) { requestAnimationFrame(updateHeader); ticking = true; } }, { passive: true });
-  if (header && window.scrollY > 60) header.classList.add('scrolled');
+  window.addEventListener('pageshow', scheduleHeaderPositionSync);
+  window.addEventListener('popstate', scheduleHeaderPositionSync);
+  window.addEventListener('hashchange', scheduleHeaderPositionSync);
 })();
 </script>
 

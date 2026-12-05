@@ -71,3 +71,156 @@ test('mobile 390 keeps the burger instead of the desktop menu', async ({ page })
   await expect(page.locator('#burgerBtn')).toBeVisible();
   await expect(page.locator('.header-nav')).toBeHidden();
 });
+
+
+// A restored position is a new baseline, not a synthetic downward gesture.
+// Instrument only the header controller; unrelated page code keeps native scrollY.
+async function installHeaderScrollProbe(page, initialY = 1200) {
+  await page.addInitScript((startY) => {
+    let owner = window;
+    let native;
+    while (owner && !(native = Object.getOwnPropertyDescriptor(owner, 'scrollY'))) {
+      owner = Object.getPrototypeOf(owner);
+    }
+    if (!native?.get) throw new Error('Missing native scrollY getter');
+    let syntheticY = startY;
+    window.__headerScrollProbe = { reads: [] };
+    Object.defineProperty(window, 'scrollY', {
+      configurable: true,
+      get() {
+        const stack = new Error().stack || '';
+        const phase = stack.includes('applyHeaderPositionSync')
+          ? 'history-sync'
+          : stack.includes('updateHeader')
+            ? 'scroll-update'
+            : document.readyState === 'loading'
+              ? 'parser'
+              : null;
+        if (phase) {
+          window.__headerScrollProbe.reads.push({
+            phase, readyState: document.readyState, y: syntheticY,
+          });
+          return syntheticY;
+        }
+        return native.get.call(window);
+      },
+    });
+    window.__setHeaderSyntheticScrollY = (value) => { syntheticY = value; };
+  }, initialY);
+}
+
+async function advanceHeaderFrame(page) {
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+}
+
+async function setHeaderScrollAndDispatch(page, y) {
+  await page.evaluate((value) => {
+    window.__setHeaderSyntheticScrollY(value);
+    window.dispatchEvent(new Event('scroll'));
+  }, y);
+  await advanceHeaderFrame(page);
+}
+
+test('header restored scroll baseline is not counted as mobile movement', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installHeaderScrollProbe(page, 1200);
+
+  for (const route of ['/', '/prigorody/gatchina/']) {
+    await page.goto(route, { waitUntil: 'load' });
+    await expect.poll(() => page.evaluate(() =>
+      window.__headerScrollProbe.reads.some((read) => read.phase === 'history-sync')
+    )).toBe(true);
+
+    const initial = await page.evaluate(() => ({
+      parserReads: window.__headerScrollProbe.reads.filter((read) => read.phase === 'parser'),
+      syncRead: window.__headerScrollProbe.reads.find((read) => read.phase === 'history-sync'),
+    }));
+    expect(initial.parserReads, 'no synchronous parser-time scrollY read').toEqual([]);
+    expect(initial.syncRead.readyState).not.toBe('loading');
+    expect(initial.syncRead.y).toBe(1200);
+
+    const header = page.locator('#siteHeader');
+    await expect(header).toHaveClass(/scrolled/);
+    await expect(header).not.toHaveClass(/header-hidden/);
+
+    await setHeaderScrollAndDispatch(page, 1220);
+    await expect(header).not.toHaveClass(/header-hidden/);
+    await setHeaderScrollAndDispatch(page, 1250);
+    await expect(header).not.toHaveClass(/header-hidden/);
+    await setHeaderScrollAndDispatch(page, 1281);
+    await expect(header).toHaveClass(/header-hidden/);
+    await setHeaderScrollAndDispatch(page, 1277);
+    await expect(header).not.toHaveClass(/header-hidden/);
+
+    // BFCache pageshow and same-document history restore must re-seed the baseline.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      window.__setHeaderSyntheticScrollY(1800);
+    });
+    await advanceHeaderFrame(page);
+    await expect(header).not.toHaveClass(/header-hidden/);
+    await setHeaderScrollAndDispatch(page, 1820);
+    await expect(header).not.toHaveClass(/header-hidden/);
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new PopStateEvent('popstate', { state: null }));
+      window.__setHeaderSyntheticScrollY(2400);
+    });
+    await advanceHeaderFrame(page);
+    await expect(header).not.toHaveClass(/header-hidden/);
+    await setHeaderScrollAndDispatch(page, 2420);
+    await expect(header).not.toHaveClass(/header-hidden/);
+  }
+});
+
+test('header restored scroll keeps desktop header visible', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await installHeaderScrollProbe(page, 1200);
+  await page.goto('/', { waitUntil: 'load' });
+
+  await expect.poll(() => page.evaluate(() =>
+    window.__headerScrollProbe.reads.some((read) => read.phase === 'history-sync')
+  )).toBe(true);
+  const parserReads = await page.evaluate(() =>
+    window.__headerScrollProbe.reads.filter((read) => read.phase === 'parser')
+  );
+  expect(parserReads, 'no synchronous parser-time scrollY read').toEqual([]);
+
+  const header = page.locator('#siteHeader');
+  await expect(header).toHaveClass(/scrolled/);
+  await expect(header).not.toHaveClass(/header-hidden/);
+  await setHeaderScrollAndDispatch(page, 1320);
+  await expect(header).not.toHaveClass(/header-hidden/);
+});
+
+test('homepage header restores visibility after browser Back and reload', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/', { waitUntil: 'load' });
+  await page.evaluate(() => {
+    history.scrollRestoration = 'auto';
+    window.scrollTo({ top: 1400, behavior: 'instant' });
+  });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+  const header = page.locator('#siteHeader');
+  await expect(header).toHaveClass(/header-hidden/);
+
+  await page.goto('/prigorody/gatchina/', { waitUntil: 'load' });
+  await page.goBack({ waitUntil: 'commit' });
+  await expect(page).toHaveURL('http://127.0.0.1:4173/');
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+  await expect(header).toHaveClass(/scrolled/);
+  await expect(header).not.toHaveClass(/header-hidden/);
+  const beforeBackScroll = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 20);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeBackScroll);
+  await expect(header).not.toHaveClass(/header-hidden/);
+
+  await page.reload({ waitUntil: 'load' });
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(600);
+  await expect(header).toHaveClass(/scrolled/);
+  await expect(header).not.toHaveClass(/header-hidden/);
+  const beforeReloadScroll = await page.evaluate(() => window.scrollY);
+  await page.mouse.wheel(0, 20);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeReloadScroll);
+  await expect(header).not.toHaveClass(/header-hidden/);
+});
