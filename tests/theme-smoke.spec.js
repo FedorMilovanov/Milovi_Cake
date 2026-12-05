@@ -194,7 +194,8 @@ test.describe('light/dark UI smoke', () => {
 });
 
 test.describe('privacy stylesheet failure', () => {
-  test.use({ serviceWorkers: 'block' });
+  // This scenario must start without the shared suite's pre-seeded denied choice.
+  test.use({ serviceWorkers: 'block', storageState: { cookies: [], origins: [] } });
 
   for (const theme of ['light', 'dark']) {
     test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails (' + theme + ')', async ({ page, browser }) => {
@@ -256,12 +257,9 @@ test.describe('privacy stylesheet failure', () => {
         await expect(targetPage.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
       };
 
-      // The shared Playwright storageState deliberately seeds "denied". Remove
-      // it after the first document is created, then reload to exercise a true
-      // first visit instead of accidentally testing an already-decided visitor.
+      // This describe uses an explicitly empty storageState, so the baseline
+      // navigation is a genuine first visit rather than the suite-wide denied state.
       await page.goto('/', { waitUntil: 'domcontentloaded' });
-      await page.evaluate(() => localStorage.removeItem('milovi_analytics_consent_v1'));
-      await page.reload({ waitUntil: 'domcontentloaded' });
       await verifyDialog(page, false);
 
       // Each route gets a fresh browser context so a successful stylesheet
