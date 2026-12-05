@@ -1667,11 +1667,31 @@ test.describe('production-measured contrast regressions', () => {
     await assertContrast(page, '.info-btn-primary');
   });
 
-  test('Gatchina measured contrast pairs remain WCAG AA', async ({ page }) => {
-    await useLightTheme(page);
+  test('Gatchina measured contrast and suburb stories remain WCAG AA in both themes', async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('mc_theme')) localStorage.setItem('mc_theme', 'light');
+    });
     await page.goto('/prigorody/gatchina/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await assertContrast(page, '.hero .btn-primary.btn-primary--hero');
     await assertContrast(page, '.prigorody-page .calc-options:not(#calcDecor) .calc-opt.selected .opt-label');
+    const cities = testInfo.project.name === 'chromium-desktop'
+      ? ['gatchina', 'kolpino', 'krasnoe-selo', 'kronshtadt', 'kudrovo', 'lomonosov',
+        'murino', 'pavlovsk', 'peterhof', 'pushkin', 'sestroretsk', 'shushary', 'tosno', 'vsevolozhsk']
+      : ['gatchina', 'pushkin'];
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => localStorage.setItem('mc_theme', value), theme);
+      for (const city of cities) {
+        await page.goto('/prigorody/' + city + '/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.locator('.city-story').scrollIntoViewIfNeeded();
+        await expect(page.locator('.city-story__text')).toHaveCSS('opacity', '1');
+        await expect(page.locator('.city-story__text p')).toHaveCount(3);
+        await assertContrast(page, '.city-story__text p');
+      }
+    }
   });
 });
 
