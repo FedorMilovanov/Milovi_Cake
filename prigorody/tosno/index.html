@@ -1,8 +1,42 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8" />
-  <script>(function(){try{var t=localStorage.getItem("mc_theme");if(t)document.documentElement.setAttribute("data-theme",t);else document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+  <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#3d2b1f" />
+  <style id="theme-canvas">
+    html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
+    </style>
+  <script id="mc-theme-bootstrap">
+    (function(){
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
+    })();
+  </script>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
   <meta name="format-detection" content="telephone=no" />
@@ -33,8 +67,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Milovi Cake" />
-  <meta name="theme-color" content="#c9934a" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#3d2b1f" media="(prefers-color-scheme: dark)" />
+
+
   <link rel="apple-touch-icon" href="/icon-apple.png" />
   <meta name="view-transition" content="same-origin" />
   <link rel="canonical" href="https://milovicake.ru/prigorody/tosno/" />
@@ -1006,7 +1040,7 @@
 </section>
 
 <script>var IMG_BASE = '../../img';</script>
-<script src="../../js/main.js?v=20261204r01" defer></script>
+<script src="../../js/main.js?v=20261205r02" defer></script>
 <script src="../../js/nav.js?v=20261116r27" defer></script>
 <script src="../../js/mc-2026.js?v=20261116r45" defer></script>
 

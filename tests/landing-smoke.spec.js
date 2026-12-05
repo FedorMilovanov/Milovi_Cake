@@ -48,6 +48,56 @@ async function contrastOnBackground(locator, backgroundSelector, overlaySelector
   }, { background: backgroundSelector, overlay: overlaySelector });
 }
 
+test('theme choice keeps browser chrome, controls and navigation synchronized', async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  const assertTheme = async (theme) => {
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', theme);
+    await expect(html).toHaveCSS('color-scheme', theme);
+    const meta = page.locator('meta[name="theme-color"]');
+    await expect(meta).toHaveCount(1);
+    expect(await meta.getAttribute('media')).toBeNull();
+    await expect(meta).toHaveAttribute('content', await meta.getAttribute('data-' + theme));
+    for (const button of await page.locator('#themeToggleBtn, .lp-theme-toggle').all()) {
+      await expect(button).toHaveAttribute('aria-label',
+        theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+    }
+    for (const button of await page.locator('[data-theme-set]').all()) {
+      await expect(button).toHaveAttribute('aria-pressed',
+        String(await button.getAttribute('data-theme-set') === theme));
+    }
+  };
+  await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('dark');
+  expect(await page.evaluate(() => localStorage.getItem('mc_theme'))).toBeNull();
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  if (await page.locator('#themeToggleBtn').isVisible()) {
+    await page.locator('#themeToggleBtn').click();
+  } else {
+    await page.locator('#burgerBtn').click();
+    await page.locator('#mobileMenu [data-theme-set="dark"]').click();
+  }
+  await assertTheme('dark');
+  expect(await page.evaluate(() => localStorage.getItem('mc_theme'))).toBe('dark');
+  await page.goto('/prigorody/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('dark');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(14, 9, 5)');
+  await page.locator('#themeToggleBtn').click();
+  await assertTheme('light');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  await page.locator('.lp-theme-toggle').click();
+  await assertTheme('dark');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await assertTheme('dark');
+});
+
 test.describe('homepage mobile poster format selection', () => {
   test.use({serviceWorkers:'block'});
   test('homepage mobile LCP poster selects AVIF and preserves WebP and JPEG fallbacks', async ({page, request, browserName}) => {

@@ -84,10 +84,18 @@ def main() -> int:
         ':root:not([data-theme="dark"]) .prigorody-page .nearby-city-card__info{color:#725f50}',
     )))
 
+    # Preserve the hub's working theme control without requiring its retired
+    # independent toggle implementation. The shared prepaint authority must
+    # expose the action, update the root, and keep the accessible label current.
     errors.extend(require_text('prigorody/index.html', (
         'id="themeToggleBtn"',
-        'window.toggleTheme = function ()',
-        "document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light')",
+        'onclick="toggleTheme()"',
+        'id="mc-theme-bootstrap"',
+        "window.toggleTheme = function(){ window.setTheme(",
+        "window.setTheme = function(theme){ applyTheme(theme, true); }",
+        "root.setAttribute('data-theme', next)",
+        "button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему')",
+        "meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light)",
     )))
     # /certificates/: палитра проходила по контрасту только на тёмном фоне.
     # Золото #c9934a на кремовом #f5f0e8 давало 2.39:1, приглушённый #9a7a62 — 3.47:1.

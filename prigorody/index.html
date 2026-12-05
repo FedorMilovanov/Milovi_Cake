@@ -1,30 +1,46 @@
 <!DOCTYPE html>
-<html lang="ru" style="background:#f5f0e8;color-scheme:light">
+<html lang="ru" data-theme="light">
 <head>
+  <meta charset="UTF-8" />
 
   <!-- ANTI-FOUC v1: instant background match, no document-wide paint gate -->
+  <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#3d2b1f" />
   <style id="anti-fouc">
-    html{background:#f5f0e8;color-scheme:light}
-    html[data-theme="dark"]{background:#1a1108;color-scheme:dark}
+    html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
     body{background:inherit}
   </style>
-  <script>
+  <script id="mc-theme-bootstrap">
     (function(){
-      try{var t=localStorage.getItem('mc_theme');
-        document.documentElement.setAttribute('data-theme',t==='dark'?'dark':'light');
-      }catch(e){document.documentElement.setAttribute('data-theme','light')}
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
     })();
   </script>
-  <script>
-    window.toggleTheme = function () {
-      var root = document.documentElement;
-      var next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      try { localStorage.setItem("mc_theme", next); } catch (e) {}
-    };
-  </script>
 
-  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Торты на заказ с доставкой по пригородам СПб — Milovi Cake</title>
   <meta name="description" content="Торты и десерты Milovi Cake с доставкой в Пушкин, Петергоф, Гатчину, Всеволожск, Колпино и другие направления Санкт-Петербурга и Ленобласти." />
@@ -49,8 +65,8 @@
   <meta name="twitter:title" content="Доставка тортов по пригородам СПб — Milovi Cake" />
   <meta name="twitter:description" content="Авторские торты ручной работы с доставкой в Пушкин, Петергоф, Гатчину, Всеволожск, Колпино и другие пригороды СПб." />
   <meta name="twitter:image" content="https://milovicake.ru/img/og-cover.jpg" />
-  <meta name="theme-color" content="#c9934a" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#3d2b1f" media="(prefers-color-scheme: dark)" />
+
+
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
