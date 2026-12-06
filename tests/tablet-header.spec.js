@@ -84,7 +84,8 @@ async function installHeaderScrollProbe(page, initialY = 1200) {
     }
     if (!native?.get) throw new Error('Missing native scrollY getter');
     let syntheticY = startY;
-    window.__headerScrollProbe = { reads: [] };
+    window.__headerScrollProbe = { reads: [], pageshows: 0 };
+    window.addEventListener('pageshow', () => { window.__headerScrollProbe.pageshows++; });
     Object.defineProperty(window, 'scrollY', {
       configurable: true,
       get() {
@@ -113,6 +114,13 @@ async function advanceHeaderFrame(page) {
   await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
 }
 
+async function awaitInitialHeaderPageshow(page) {
+  // Wait for the real pageshow and its queued frame before asserting absence of sync.
+  await expect.poll(() => page.evaluate(() => window.__headerScrollProbe.pageshows)).toBeGreaterThan(0);
+  await page.evaluate(() => new Promise(resolve =>
+    requestAnimationFrame(() => requestAnimationFrame(resolve))));
+}
+
 async function setHeaderScrollAndDispatch(page, y) {
   await page.evaluate((value) => {
     window.__setHeaderSyntheticScrollY(value);
@@ -127,10 +135,8 @@ test('header restored scroll baseline is not counted as mobile movement', async 
 
   for (const route of ['/', '/prigorody/gatchina/']) {
     await page.goto(route, { waitUntil: 'load' });
+    await awaitInitialHeaderPageshow(page);
     const shouldSyncAtFreshTop = route !== '/';
-    await expect.poll(() => page.evaluate(() =>
-      window.__headerScrollProbe.reads.some((read) => read.phase === 'history-sync')
-    )).toBe(shouldSyncAtFreshTop);
 
     const initial = await page.evaluate(() => ({
       parserReads: window.__headerScrollProbe.reads.filter((read) => read.phase === 'parser'),
@@ -222,9 +228,19 @@ test('header restored scroll baseline is not counted as mobile movement', async 
 
 test('header restored scroll keeps desktop header visible', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
-  await installHeaderScrollProbe(page, 1200);
+  await installHeaderScrollProbe(page, 0);
   await page.goto('/', { waitUntil: 'load' });
+  await awaitInitialHeaderPageshow(page);
+  expect(await page.evaluate(() =>
+    window.__headerScrollProbe.reads.filter(read => read.phase === 'history-sync')
+  ), 'fresh top navigation does not schedule restoration').toEqual([]);
 
+  // A synthetic scroll value alone does not make a fresh navigation a restore.
+  // Exercise the real restoration event contract explicitly.
+  await page.evaluate(() => {
+    window.__setHeaderSyntheticScrollY(1200);
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
   await expect.poll(() => page.evaluate(() =>
     window.__headerScrollProbe.reads.some((read) => read.phase === 'history-sync')
   )).toBe(true);
