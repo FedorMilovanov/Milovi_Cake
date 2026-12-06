@@ -1,6 +1,40 @@
 # Performance: текущее состояние и критерии завершения
 
-## Production 28 ноября 2026 — #190
+## Current production — 6 December 2026 · main `359b2454` · PR #213
+
+PR #213 is merged. Exact published release: `359b2454a4b2c4f82f287278fde147584bde103d`. [Canonical Pages deploy #47593751649](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47593751649) completed successfully; exact live release proof before and after deployment, transport/content smoke, privacy and true-404 checks all passed.
+
+The post-deploy [live Lighthouse #47596418287](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47596418287) proved the exact release SHA before and after measurement. It contains 27 original LHRs (9 routes × 3). The separate [immutable Pages artifact #47596418269](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47596418269) also proves the exact published payload and contains 27 original LHRs. Both ZIP SHA-256 values match GitHub artifact metadata.
+
+### Production live — median / maximum, milliseconds
+
+| URL | LCP median / max | TBT median / max |
+| --- | ---: | ---: |
+| / | 2338 / 3094 | 72 / 1478 |
+| /gallery/ | 1856 / 2442 | 23 / 24 |
+| /svadebnye-torty/ | 2107 / 2185 | 14 / 31 |
+| /meringue-roll/ | 2425 / 2442 | 14 / 25 |
+| /bento-torty/ | 1823 / 1975 | 0 / 0 |
+| /zakazat-tort-spb/ | 1819 / 1820 | 0 / 0 |
+| /o-konditere/ | 2001 / 2005 | 0 / 2 |
+| /prigorody/gatchina/ | 2329 / 2781 | 81 / 108 |
+| /privacy/ | 1052 / 1080 | 0 / 0 |
+
+All nine production live route medians meet LCP ≤2500 ms and TBT ≤300 ms. The Pages artifact medians also pass 9/9; homepage 2258/124 ms and Gatchina 2315/137 ms (LCP/TBT). Retain the live homepage and Gatchina tails above; do not hide them behind median-only summaries.
+
+**Issue #100 remains OPEN.** Production Lighthouse medians pass in this laboratory run, but field CrUX p75 is not established. LCP/TBT assertions remain WARN; a green workflow is not proof that every individual sample passes or that field Core Web Vitals pass.
+
+## Integrated candidate #214 — HOLD · 6 December 2026
+
+Exact candidate HEAD: `1aee06784c21606725c43a2f813f48a0ba0b9503`, based on current main `359b2454a4b2c4f82f287278fde147584bde103d`. All five integrated CI workflows pass.
+
+[Exact-source Lighthouse artifact #47594201456](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47594201456) completed successfully, but its WARN assertions are not a budget gate. All 27 original reports (9 routes × 3) were independently parsed; the ZIP SHA-256 matches GitHub metadata. Eight route medians meet both limits. Homepage median LCP is **2535.3 ms** (35.3 ms above 2500); median TBT is **103 ms**. Worst homepage sample is 2664 ms LCP / 764 ms TBT. The LCP element is the hero AVIF; legacy LCP render delay is 1814–2022 ms. In the worst sample, long tasks include 718 ms attributed to the document and 336 ms to `main.js`. This does not establish that the header-restoration change caused the delay.
+
+**Disposition:** #214 remains Draft / HOLD. Do not merge on green CI alone, do not relax LCP/TBT thresholds, and do not claim a causal regression without evidence. Reassess the homepage render-delay signal before release. No #214 production deployment.
+
+---
+
+## Historical production 28 November 2026 — #190
 
 Точный опубликованный SHA \`624b00d7e8f4ff2717151bdce3fcb67b952794ef\`, [Pages deploy 46132843905](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/46132843905), smoke 46/46, IndexNow 29 URL. [Live 46135505556](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/46135505556) и [artifact 46135505530](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/46135505530): по 27 валидных независимых LHR, 9 URL × 3. Полнота подтверждена новым валидатором.
 
