@@ -1642,7 +1642,11 @@
   window.addEventListener('scroll', function() { if (!ticking) { requestAnimationFrame(updateHeader); ticking = true; } }, { passive: true });
   window.addEventListener('pageshow', function(event) {
     if (event && event.persisted) restoredNavigationPending = true;
-    scheduleHeaderPositionSync();
+    // A fresh load at the top already has the correct visible-header baseline.
+    // Keep the frame for restored, anchored, or otherwise nonzero positions.
+    if (restoredNavigationPending || window.scrollY > 0 || window.location.hash) {
+      scheduleHeaderPositionSync();
+    }
   });
   // Real user intent cancels the restoration guard before the next scroll event.
   window.addEventListener('wheel', clearRestoredNavigationPending, { passive: true });

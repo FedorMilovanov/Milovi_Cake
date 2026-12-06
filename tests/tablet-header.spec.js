@@ -127,28 +127,39 @@ test('header restored scroll baseline is not counted as mobile movement', async 
 
   for (const route of ['/', '/prigorody/gatchina/']) {
     await page.goto(route, { waitUntil: 'load' });
+    const shouldSyncAtFreshTop = route !== '/';
     await expect.poll(() => page.evaluate(() =>
       window.__headerScrollProbe.reads.some((read) => read.phase === 'history-sync')
-    )).toBe(true);
+    )).toBe(shouldSyncAtFreshTop);
 
     const initial = await page.evaluate(() => ({
       parserReads: window.__headerScrollProbe.reads.filter((read) => read.phase === 'parser'),
       syncRead: window.__headerScrollProbe.reads.find((read) => read.phase === 'history-sync'),
     }));
     expect(initial.parserReads, 'no synchronous parser-time scrollY read').toEqual([]);
-    expect(initial.syncRead.readyState).not.toBe('loading');
-    expect(initial.syncRead.y).toBe(0);
+    if (shouldSyncAtFreshTop) {
+      expect(initial.syncRead.readyState).not.toBe('loading');
+      expect(initial.syncRead.y).toBe(0);
+    } else {
+      expect(initial.syncRead).toBeUndefined();
+    }
 
     const header = page.locator('#siteHeader');
     await expect(header).not.toHaveClass(/scrolled/);
 
     // Re-arm the same guard used by reload and BFCache restoration. A tap
     // must not cancel it before WebKit's delayed restored-scroll event.
+    const syncCountBeforeRestore = await page.evaluate(() =>
+      window.__headerScrollProbe.reads.filter((read) => read.phase === 'history-sync').length
+    );
     await page.evaluate(() => {
       window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
       window.__setHeaderSyntheticScrollY(0);
     });
     await advanceHeaderFrame(page);
+    await expect.poll(() => page.evaluate(() =>
+      window.__headerScrollProbe.reads.filter((read) => read.phase === 'history-sync').length
+    )).toBeGreaterThan(syncCountBeforeRestore);
     await page.evaluate(() => {
       const touchStart = new Event('touchstart');
       Object.defineProperty(touchStart, 'touches', { value: [{ clientY: 600 }] });
