@@ -24,13 +24,48 @@ All nine production live route medians meet LCP ≤2500 ms and TBT ≤300 ms. Th
 
 **Issue #100 remains OPEN.** Production Lighthouse medians pass in this laboratory run, but field CrUX p75 is not established. LCP/TBT assertions remain WARN; a green workflow is not proof that every individual sample passes or that field Core Web Vitals pass.
 
-## Integrated candidate #214 — HOLD · 6 December 2026
+## Integrated candidate #214 — W434 · 6 December 2026 · HOLD
 
-Exact candidate HEAD: `1aee06784c21606725c43a2f813f48a0ba0b9503`, based on current main `359b2454a4b2c4f82f287278fde147584bde103d`. All five integrated CI workflows pass.
+Measured runtime source SHA: `ba578e24654f38000ee783448fea5fecf5f08e37`, based on production main `359b2454a4b2c4f82f287278fde147584bde103d`. The W434 runtime change is limited to the homepage header-restoration script and its regression test. The following metadata/documentation sync does not change runtime HTML, CSS, JS, images, or generated suburb pages.
 
-[Exact-source Lighthouse artifact #47594201456](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47594201456) completed successfully, but its WARN assertions are not a budget gate. All 27 original reports (9 routes × 3) were independently parsed; the ZIP SHA-256 matches GitHub metadata. Eight route medians meet both limits. Homepage median LCP is **2535.3 ms** (35.3 ms above 2500); median TBT is **103 ms**. Worst homepage sample is 2664 ms LCP / 764 ms TBT. The LCP element is the hero AVIF; legacy LCP render delay is 1814–2022 ms. In the worst sample, long tasks include 718 ms attributed to the document and 336 ms to `main.js`. This does not establish that the header-restoration change caused the delay.
+[Exact-source Lighthouse artifact #47654106913](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47654106913) completed SUCCESS. Artifact `15989359395`, SHA-256 `87d5c1883b57d6fac951512b4356bc01dbf7093e4295d1a48e54d580eeae05c0`, verified against GitHub artifact metadata. The archive contains 27 original LHRs (9 routes × 3), built from the exact source SHA and served over the production-like HTTPS/HTTP2 audit server. This is a candidate artifact audit, not a production deployment.
 
-**Disposition:** #214 remains Draft / HOLD. Do not merge on green CI alone, do not relax LCP/TBT thresholds, and do not claim a causal regression without evidence. Reassess the homepage render-delay signal before release. No #214 production deployment.
+### Route-level Lighthouse — median / maximum
+
+| URL | LCP ms | TBT ms | CLS max |
+| --- | ---: | ---: | ---: |
+| / | 2432 / 2510 | 24 / 505 | 0.000000 |
+| /gallery/ | 1853 / 1860 | 0.5 / 27 | 0.068818 |
+| /svadebnye-torty/ | 2077 / 2081 | 2.5 / 9 | 0.000000 |
+| /meringue-roll/ | 2402 / 2702 | 0 / 0 | 0.001881 |
+| /bento-torty/ | 1999 / 1999 | 0 / 0 | 0.000000 |
+| /zakazat-tort-spb/ | 1817 / 1818 | 0 / 0 | 0.000000 |
+| /o-konditere/ | 1983 / 1987 | 0 / 0 | 0.000000 |
+| /prigorody/gatchina/ | 2327 / 2328 | 24 / 26 | 0.000021 |
+| /privacy/ | 1053 / 1057 | 0 / 0 | 0.000000 |
+
+All nine route medians meet LCP ≤2500 ms and TBT ≤300 ms. Do not hide tails: homepage LCP max 2509.9 ms and TBT max 505 ms; meringue-roll LCP max 2702.4 ms. CLS remains below 0.1 on every route.
+
+### Homepage controlled comparison
+
+| Metric | Production Pages `359b2454` | #214 before W434 `1aee0678` | W434 `ba578e24` |
+|---|---:|---:|---:|
+| LCP median | 2258 ms | 2535 ms | **2432 ms** |
+| TBT median | 124 ms | 103 ms | **24 ms** |
+| FCP median | 1656 ms | 1657 ms | 1653 ms |
+| LCP render-delay median | 1650 ms | 1832 ms | **1708 ms** |
+
+W434 versus the previous candidate: LCP improved by 103.5 ms, render delay by 123.6 ms, and TBT median by 78.5 ms. The candidate is now below the 2500 ms LCP median budget, but remains 174 ms slower than the production Pages artifact median. One of three homepage LCP samples remains just above 2500 ms, and a 505 ms TBT outlier remains.
+
+The LCP element is `section#home > div.hero-art > picture > img` (`hero-poster-cake.avif`), 790×1087 displayed at 412×567. It is discoverable in the initial document, fetchpriority=high, and not lazy-loaded. In the retained original LHR, image load delay is 0 ms and load time 36–148 ms; render delay is 1689–1758 ms. The remaining signal is predominantly element rendering, not late discovery.
+
+One run estimates ~496 ms of savings from render-blocking `style.css` and `v20-dark-and-fixes.css`; the image-delivery audit estimates 27 KiB of potential savings from responsive sizing. These are Lighthouse opportunities, not measured improvements. No CSS deferral, image replacement, or asset change is authorized by those estimates alone; they require a separate controlled experiment.
+
+### W434 change and disposition
+
+The homepage now skips the redundant `pageshow` animation frame only on a fresh top-of-page navigation. Reload, back/forward, BFCache, hash and nonzero-scroll synchronization remain covered by the focused regression contract. The measurable improvement supports retaining this narrow change for now.
+
+**#214 remains Draft / HOLD.** The exact-source Lighthouse workflow passed, but the full Cake Sanity and Deep Polish runs on this source SHA stopped at `audit:sitemap-lastmod`: the root HTML fingerprint was stale after the homepage edit. The root fingerprint is synchronized in the metadata-only follow-up; full exact-HEAD CI must pass before release. Browser compatibility checks are also required. Issue #100 remains OPEN because field CrUX p75 is not established. No merge or production deployment is approved.
 
 ---
 
