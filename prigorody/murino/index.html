@@ -1380,8 +1380,29 @@ function cbFaq(el){
   else document.addEventListener('DOMContentLoaded', _mcPageLoaded);
   var header = document.getElementById('siteHeader');
   var lastScrollY = 0, ticking = false, scrollDelta = 0;
+  var navigationEntry = window.performance && typeof window.performance.getEntriesByType === 'function'
+    ? window.performance.getEntriesByType('navigation')[0] : null;
+  var legacyNavigation = window.performance && window.performance.navigation;
+  var restoredNavigationPending = !!(
+    (navigationEntry && (navigationEntry.type === 'reload' || navigationEntry.type === 'back_forward')) ||
+    (!navigationEntry && legacyNavigation && (legacyNavigation.type === 1 || legacyNavigation.type === 2))
+  );
+  function clearRestoredNavigationPending() { restoredNavigationPending = false; }
   function updateHeader() {
     var currentY = window.scrollY;
+    // The first scroll after reload/history traversal may be browser restoration,
+    // not user input. Re-seed the baseline without hiding the mobile header.
+    if (restoredNavigationPending) {
+      restoredNavigationPending = false;
+      lastScrollY = currentY;
+      scrollDelta = 0;
+      ticking = false;
+      if (header) {
+        header.classList.toggle('scrolled', currentY > 60);
+        header.classList.remove('header-hidden');
+      }
+      return;
+    }
     if (header) header.classList.toggle('scrolled', currentY > 60);
     if (window.innerWidth <= 768 && header) {
       if (currentY < 60) { header.classList.remove('header-hidden'); scrollDelta = 0; }
@@ -1390,8 +1411,50 @@ function cbFaq(el){
     } else if (header) { header.classList.remove('header-hidden'); }
     lastScrollY = currentY; ticking = false;
   }
+  // History restoration completes before the next rendering frame; sample there.
+  var headerSyncPending = false;
+  function applyHeaderPositionSync() {
+    headerSyncPending = false;
+    var currentY = window.scrollY;
+    lastScrollY = currentY;
+    scrollDelta = 0;
+    ticking = false;
+    if (header) {
+      header.classList.toggle('scrolled', currentY > 60);
+      header.classList.remove('header-hidden');
+    }
+  }
+  function scheduleHeaderPositionSync() {
+    if (headerSyncPending) return;
+    headerSyncPending = true;
+    requestAnimationFrame(applyHeaderPositionSync);
+  }
   window.addEventListener('scroll', function() { if (!ticking) { requestAnimationFrame(updateHeader); ticking = true; } }, { passive: true });
-  if (header && window.scrollY > 60) header.classList.add('scrolled');
+  window.addEventListener('pageshow', function(event) {
+    if (event && event.persisted) restoredNavigationPending = true;
+    scheduleHeaderPositionSync();
+  });
+  // Real user intent cancels the restoration guard before the next scroll event.
+  window.addEventListener('wheel', clearRestoredNavigationPending, { passive: true });
+  // A tap is not a scroll gesture: keep the restoration guard until vertical touch movement.
+  var touchStartY = null;
+  window.addEventListener('touchstart', function(event) {
+    var touch = event.touches && event.touches[0];
+    touchStartY = touch ? touch.clientY : null;
+  }, { passive: true });
+  window.addEventListener('touchmove', function(event) {
+    var touch = event.touches && event.touches[0];
+    if (touch && touchStartY !== null && Math.abs(touch.clientY - touchStartY) > 3) {
+      clearRestoredNavigationPending();
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', function() { touchStartY = null; }, { passive: true });
+  window.addEventListener('touchcancel', function() { touchStartY = null; }, { passive: true });
+  window.addEventListener('keydown', function(event) {
+    if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key)) clearRestoredNavigationPending();
+  });
+  window.addEventListener('popstate', scheduleHeaderPositionSync);
+  window.addEventListener('hashchange', scheduleHeaderPositionSync);
 })();
 </script>
 
