@@ -123,7 +123,7 @@ async function setHeaderScrollAndDispatch(page, y) {
 
 test('header restored scroll baseline is not counted as mobile movement', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await installHeaderScrollProbe(page, 1200);
+  await installHeaderScrollProbe(page, 0);
 
   for (const route of ['/', '/prigorody/gatchina/']) {
     await page.goto(route, { waitUntil: 'load' });
@@ -137,9 +137,25 @@ test('header restored scroll baseline is not counted as mobile movement', async 
     }));
     expect(initial.parserReads, 'no synchronous parser-time scrollY read').toEqual([]);
     expect(initial.syncRead.readyState).not.toBe('loading');
-    expect(initial.syncRead.y).toBe(1200);
+    expect(initial.syncRead.y).toBe(0);
 
     const header = page.locator('#siteHeader');
+    await expect(header).not.toHaveClass(/scrolled/);
+
+    // Re-arm the same guard used by reload and BFCache restoration. A tap
+    // must not cancel it before WebKit's delayed restored-scroll event.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      window.__setHeaderSyntheticScrollY(0);
+    });
+    await advanceHeaderFrame(page);
+    await page.evaluate(() => {
+      const touchStart = new Event('touchstart');
+      Object.defineProperty(touchStart, 'touches', { value: [{ clientY: 600 }] });
+      window.dispatchEvent(touchStart);
+      window.dispatchEvent(new Event('touchend'));
+    });
+    await setHeaderScrollAndDispatch(page, 1200);
     await expect(header).toHaveClass(/scrolled/);
     await expect(header).not.toHaveClass(/header-hidden/);
 
@@ -170,6 +186,26 @@ test('header restored scroll baseline is not counted as mobile movement', async 
     await expect(header).not.toHaveClass(/header-hidden/);
     await setHeaderScrollAndDispatch(page, 2420);
     await expect(header).not.toHaveClass(/header-hidden/);
+
+    // A real vertical touch movement still cancels the guard before scrolling.
+    await page.evaluate(() => {
+      window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+      window.__setHeaderSyntheticScrollY(0);
+    });
+    await advanceHeaderFrame(page);
+    await page.evaluate(() => {
+      const touchStart = new Event('touchstart');
+      Object.defineProperty(touchStart, 'touches', { value: [{ clientY: 600 }] });
+      window.dispatchEvent(touchStart);
+      const touchMove = new Event('touchmove');
+      Object.defineProperty(touchMove, 'touches', { value: [{ clientY: 580 }] });
+      window.dispatchEvent(touchMove);
+      window.dispatchEvent(new Event('touchend'));
+      window.__setHeaderSyntheticScrollY(81);
+      window.dispatchEvent(new Event('scroll'));
+    });
+    await advanceHeaderFrame(page);
+    await expect(header).toHaveClass(/header-hidden/);
   }
 });
 

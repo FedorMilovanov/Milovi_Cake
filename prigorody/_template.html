@@ -1421,7 +1421,20 @@ function cbFaq(el){
   });
   // Real user intent cancels the restoration guard before the next scroll event.
   window.addEventListener('wheel', clearRestoredNavigationPending, { passive: true });
-  window.addEventListener('touchstart', clearRestoredNavigationPending, { passive: true });
+  // A tap is not a scroll gesture: keep the restoration guard until vertical touch movement.
+  var touchStartY = null;
+  window.addEventListener('touchstart', function(event) {
+    var touch = event.touches && event.touches[0];
+    touchStartY = touch ? touch.clientY : null;
+  }, { passive: true });
+  window.addEventListener('touchmove', function(event) {
+    var touch = event.touches && event.touches[0];
+    if (touch && touchStartY !== null && Math.abs(touch.clientY - touchStartY) > 3) {
+      clearRestoredNavigationPending();
+    }
+  }, { passive: true });
+  window.addEventListener('touchend', function() { touchStartY = null; }, { passive: true });
+  window.addEventListener('touchcancel', function() { touchStartY = null; }, { passive: true });
   window.addEventListener('keydown', function(event) {
     if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key)) clearRestoredNavigationPending();
   });
