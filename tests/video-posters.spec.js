@@ -180,7 +180,7 @@ async function enlargeCaptionText(page) {
 test.describe('gallery lightbox with missing or late CDN assets', () => {
   test.use({ serviceWorkers: 'block' });
 
-  test('fallback supports buttons, thumbnails, keyboard and focus return without CDN', async ({ page }) => {
+  test('fallback supports buttons, thumbnails, keyboard and focus return without CDN', { tag: '@pages-artifact' }, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/swiper-bundle.min.{js,css}', (route) => route.abort());

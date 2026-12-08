@@ -3,6 +3,8 @@
 const { defineConfig, devices } = require('@playwright/test');
 
 const compatibility = process.env.MILOVI_BROWSER_COMPAT === '1';
+const artifact = process.env.MILOVI_PAGES_ARTIFACT === '1';
+if (artifact && compatibility) throw new Error('Artifact and compatibility lanes are mutually exclusive');
 
 module.exports = defineConfig({
   testDir: './tests',
@@ -12,11 +14,17 @@ module.exports = defineConfig({
   // Match the ordinary CI lane instead of scaling with every local CPU core.
   workers: 2,
   retries: 1,
+  forbidOnly: artifact || !!process.env.CI,
+  failOnFlakyTests: artifact || !!process.env.CI,
+  ...(artifact ? { outputDir: 'test-results/pages-artifact' } : {}),
   /* На GitHub Actions добавляем reporter github: каждый упавший тест
      превращается в аннотацию к PR. Без него шаги qa и deep-polish пишут в
      проверку только «Process completed with exit code 1», и по логам нельзя
      понять, какой тест и на каком движке упал. */
-  reporter: process.env.GITHUB_ACTIONS === 'true'
+  reporter: artifact
+    ? [['list'], ['json', { outputFile: 'test-results/pages-artifact/report.json' }],
+       ...(process.env.GITHUB_ACTIONS === 'true' ? [['github']] : [])]
+    : process.env.GITHUB_ACTIONS === 'true'
     ? [['list'], ['github'], ['html', { open: 'never' }]]
     : [['list'], ['html', { open: 'never' }]],
   use: {
@@ -27,7 +35,9 @@ module.exports = defineConfig({
     video: 'retain-on-failure',
   },
   webServer: {
-    command: 'python3 scripts/serve_pages_artifact.py --port 4173 --root .',
+    command: artifact
+      ? 'python3 scripts/serve_pages_artifact.py --port 4173 --root _site'
+      : 'python3 scripts/serve_pages_artifact.py --port 4173 --root .',
     url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
     timeout: 20_000,
@@ -47,17 +57,19 @@ module.exports = defineConfig({
     {
       name: 'chromium-desktop',
       grepInvert: /@layout-matrix/,
+      grep: artifact ? /(?:^|\s)@pages-artifact(?:-desktop)?(?:\s|$)/ : undefined,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1100 } },
     },
     {
       name: 'chromium-mobile',
       grepInvert: /@layout-matrix/,
+      grep: artifact ? /(?:^|\s)@pages-artifact(?:-mobile)?(?:\s|$)/ : undefined,
       use: { ...devices['Pixel 7'] },
     },
-    {
+    ...(!artifact ? [{
       name: 'layout-matrix',
       grep: /@layout-matrix/,
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 1100 } },
-    },
+    }] : []),
   ],
 });

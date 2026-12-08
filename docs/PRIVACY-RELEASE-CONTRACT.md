@@ -67,11 +67,12 @@ source QA + Playwright
 → GitHub Pages deploy
 → live `release.json` proof
 → production smoke
-→ IndexNow submission
-→ Lighthouse observation
+→ successful canonical Deploy workflow
+  ├─ Lighthouse observation (live and immutable artifact)
+  └─ independent IndexNow notification, after re-proving the live SHA
 ```
 
-IndexNow must never run from a raw push before a successful live smoke.
+IndexNow must never run from a raw push before a successful live smoke. Its delivery failure is visible in the separate notification workflow and must not redefine publication or suppress Lighthouse. Manual retry resolves the latest proven canonical deploy and verifies its live SHA before submitting; it does not redeploy the site.
 
 ## Rollback
 

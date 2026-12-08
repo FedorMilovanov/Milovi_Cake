@@ -276,7 +276,7 @@ async function scrollAfterRestore(page, browserName) {
     requestAnimationFrame(() => requestAnimationFrame(resolve))));
 }
 
-test('homepage header restores visibility after browser Back and reload', async ({ page, browserName }, testInfo) => {
+test('homepage header restores visibility after browser Back and reload', { tag: '@pages-artifact-mobile' }, async ({ page, browserName }, testInfo) => {
   test.skip(!testInfo.project.name.endsWith('mobile'), 'native history restoration is exercised in the mobile browser project');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/', { waitUntil: 'load' });
@@ -307,7 +307,7 @@ test('homepage header restores visibility after browser Back and reload', async 
   await expect(header).not.toHaveClass(/header-hidden/);
 });
 
-test('homepage header restores visibility after browser Back and reload at desktop width', async ({ page }, testInfo) => {
+test('homepage header restores visibility after browser Back and reload at desktop width', { tag: '@pages-artifact-desktop' }, async ({ page }, testInfo) => {
   test.skip(!testInfo.project.name.endsWith('desktop'), 'native history restoration is exercised in the desktop browser project');
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/', { waitUntil: 'load' });
