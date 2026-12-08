@@ -194,7 +194,7 @@ test.describe('protected homepage interactions', () => {
 });
 
 test.describe('premium baseline consolidation contracts', () => {
-  test('privacy prompts once on first visit, fails closed, and remains user-configurable', async ({ page }) => {
+  test('privacy prompts once on first visit, fails closed, and remains user-configurable', { tag: '@pages-artifact' }, async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => localStorage.removeItem('milovi_analytics_consent_v1'));
     await page.reload({ waitUntil: 'domcontentloaded' });
@@ -334,7 +334,7 @@ test.describe('premium baseline consolidation contracts', () => {
     expect(shape).toEqual({ radius: '13px', background: 'rgb(59, 40, 29)', width: 46, border: '0px' });
   });
 
-  test('mobile app bar and sheet preserve closed/open visibility contract', async ({ page }) => {
+  test('mobile app bar and sheet preserve closed/open visibility contract', { tag: '@pages-artifact' }, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 800 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
 

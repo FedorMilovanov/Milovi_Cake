@@ -7,7 +7,8 @@
      - skipWaiting + clients.claim → обновления подхватываются мгновенно
    ═══════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'milovi-cake-v2026.11.16-r208';
+const CACHE_NAME = 'milovi-cake-v2026.11.16-r209';
+const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
   '/',
@@ -61,10 +62,55 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith(CACHE_PREFIX) && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });
+
+// Match only the active release, including the full request URL and query.
+function matchCurrent(req) {
+  return caches.match(req, { cacheName: CACHE_NAME }).catch((error) => {
+    console.warn('SW cache lookup failed:', error);
+    return undefined;
+  });
+}
+
+function forbidsStorage(res) {
+  // Match a directive, not text inside an unrelated quoted extension value.
+  const directives = (res.headers.get('cache-control') || '').match(/(?:[^",]|"(?:\\.|[^"\\])*")+/g) || [];
+  return directives.some((directive) => directive.trim().toLowerCase() === 'no-store');
+}
+
+// Serialize mutations for the exact URL in response-observation order.
+// A pending earlier put must not undo a subsequently observed eviction.
+const cacheMutations = new Map();
+function queueCacheMutation(req, operation) {
+  const key = req.url;
+  const previous = cacheMutations.get(key) || Promise.resolve();
+  const pending = previous.catch(() => {}).then(() => caches.open(CACHE_NAME)).then(operation);
+  cacheMutations.set(key, pending);
+  return pending.finally(() => {
+    if (cacheMutations.get(key) === pending) cacheMutations.delete(key);
+  });
+}
+
+// Register the complete background write while the fetch event is dispatching.
+// Return the network response independently of CacheStorage latency or failure.
+function trackCacheWrite(event, req, network) {
+  event.waitUntil(network.then((res) => {
+    if (!res || res.type !== 'basic') return;
+    if (res.status === 404 || res.status === 410 || (res.status === 200 && forbidsStorage(res))) {
+      return queueCacheMutation(req, (cache) => cache.delete(req));
+    }
+    if (res.status === 200) {
+      const copy = res.clone();
+      return queueCacheMutation(req, (cache) => cache.put(req, copy));
+    }
+  }, () => { /* Network failure is handled by the response strategy. */ }).catch((error) => {
+    console.warn('SW cache write failed:', error);
+  }));
+  return network;
+}
 
 self.addEventListener('fetch', (event) => {
   const req = event.request;
@@ -74,23 +120,6 @@ self.addEventListener('fetch', (event) => {
 
   if (url.pathname.startsWith('/api/') || url.pathname.includes('/mc.yandex.ru')) return;
 
-  // Released UI files must not be served from an obsolete browser/SW cache.
-  if (
-    url.pathname === '/css/v20-fixes.css' ||
-    url.pathname === '/js/consent-analytics.js'
-  ) {
-    event.respondWith(
-      fetch(req, { cache: 'reload' }).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      }).catch(() => caches.match(req))
-    );
-    return;
-  }
-
   // Large media and Range requests are intentionally not stored in Cache Storage.
   if (
     req.headers.has('range') ||
@@ -98,18 +127,23 @@ self.addEventListener('fetch', (event) => {
     /\.(?:webm|mp4|mov|m4v)$/i.test(url.pathname)
   ) return;
 
+  // Released UI files must not be served from an obsolete browser/SW cache.
+  if (
+    url.pathname === '/css/v20-fixes.css' ||
+    url.pathname === '/js/consent-analytics.js'
+  ) {
+    const network = trackCacheWrite(event, req, fetch(req, { cache: 'reload' }));
+    event.respondWith(network.catch(() => matchCurrent(req).then((cached) => cached || Response.error())));
+    return;
+  }
+
   const acceptHeader = req.headers.get('accept') || '';
 
   // HTML — network-first → exact cached route → explicit offline response
   if (req.mode === 'navigate' || acceptHeader.indexOf('text/html') !== -1){
+    const network = trackCacheWrite(event, req, fetch(req));
     event.respondWith(
-      fetch(req).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic'){
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => caches.match(req).then((cached) => cached || new Response(
+      network.catch(() => matchCurrent(req).then((cached) => cached || new Response(
         '<!doctype html><html lang="ru"><head><meta charset="utf-8">' +
         '<meta name="viewport" content="width=device-width, initial-scale=1">' +
         '<title>Страница недоступна — Milovi Cake</title></head><body><main>' +
@@ -122,19 +156,11 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static — stale-while-revalidate
-  event.respondWith(
-    caches.match(req).then((cached) => {
-      const fetched = fetch(req).then((res) => {
-        if (res && res.status === 200 && res.type === 'basic'){
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || fetched;
-    })
-  );
+  // Static — stale-while-revalidate. The cached response need not wait for
+  // refresh, but waitUntil keeps both network and cache write alive.
+  const cached = matchCurrent(req);
+  const network = trackCacheWrite(event, req, cached.then(() => fetch(req)));
+  event.respondWith(cached.then((hit) => hit || network.catch(() => Response.error())));
 });
 
 self.addEventListener('message', (event) => {

@@ -55,6 +55,20 @@ jobs:
       - name: Audit exact Pages candidate
         run: npm run audit:pages
 
+      - name: Run critical browser contracts on exact Pages artifact
+        id: pages_browser
+        run: npm run test:pages
+
+      - name: Upload Pages browser evidence
+        if: always() && steps.pages_browser.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/pages-artifact/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
+
       - name: Upload Playwright report on failure
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -67,80 +81,79 @@ jobs:
           retention-days: 7
           include-hidden-files: false
 
-  inspect-native-artifact:
-    name: Inspect previous native investigation artifact
-    # Informational only: it never replaces the exact-HEAD PR checks.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
-    steps:
-      - name: Checkout exact inspection code
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Upload browser proof
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - name: Read selected thread stacks from previous artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_BRANCH: ${{ github.event.pull_request.head.ref }}
-        shell: bash
-        run: |
-          set -euo pipefail
-          artifact=$(gh api "repos/$GH_REPO/actions/artifacts?per_page=100" | jq -r '
-            [.artifacts[] | select(.expired == false and (.name | startswith("webkit-native-"))
-              and .workflow_run.head_branch == env.PR_BRANCH)]
-            | sort_by(.created_at) | reverse | .[0] // empty | [.workflow_run.id, .name] | @tsv')
-          if [[ -z "$artifact" ]]; then
-            echo 'No previous native investigation artifact on this branch.'
-            exit 0
-          fi
-          IFS=$'\t' read -r run_id name <<< "$artifact"
-          [[ "$run_id" =~ ^[0-9]+$ && "$name" =~ ^webkit-native-[0-9]+-[0-9]+$ ]]
-          echo "::notice title=Historical diagnostic::Reading artifact $name from run $run_id; not an exact-HEAD result."
-          gh run download "$run_id" --name "$name" --dir "$RUNNER_TEMP/native-artifact"
-          # An earlier browser launch failure can produce an artifact without native logs.
-          # Historical evidence is optional; the exact-HEAD browser and QA jobs remain strict.
-          if [[ -z "$(find "$RUNNER_TEMP/native-artifact" -type f -name 'wpe-*.log' -print -quit)" ]]; then
-            echo '::warning title=Historical native evidence unavailable::Artifact has no debugger logs; no historical inference made.'
-            exit 0
-          fi
-          python3 scripts/webkit_trace_excerpt.py "$RUNNER_TEMP/native-artifact"
+          name: deep-polish-ui-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/ui-audit/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
 
-  compare-lighthouse-artifacts:
-    name: Inspect historical Lighthouse transfer changes
-    # Failure investigation only. These two completed runs are fixed so the
-    # report compares the same artifact metric on main and the PR candidate.
-    # It cannot change the independent Lighthouse result or browser checks.
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+  audit:
+    # Preserve the required check context; only the distinct contract runs here.
+    name: Source, browser and Pages candidate audit
+    needs: qa
+    if: ${{ always() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      actions: read
-      contents: read
     steps:
-      - name: Checkout comparison code
+      - name: Require successful upstream QA
+        shell: bash
+        env:
+          QA_RESULT: ${{ needs.qa.result }}
+        run: |
+          if [[ "$QA_RESULT" != success ]]; then
+            echo "::error::Upstream QA did not succeed: $QA_RESULT"
+            exit 1
+          fi
+
+      - name: Checkout the same exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
-      - name: Compare saved main and PR Lighthouse requests
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+
+      - name: Verify released mobile app-shell contract
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/lh-main" "$RUNNER_TEMP/lh-candidate"
-          if ! gh run download 40936774252 --name lighthouse-results --dir "$RUNNER_TEMP/lh-main"; then
-            echo '::warning title=Lighthouse comparison unavailable::Historical main artifact could not be downloaded; no comparison was made.'
-            exit 0
+
+          # `npm run qa` already proves exact asset→revision equality through
+          # scripts/release_contract.py. This layer proves the required app-shell
+          # assets/contracts still exist without freezing a volatile rXX label here.
+          grep -Eq "^const CACHE_NAME = 'milovi-cake-v[^']+';" sw.js
+          grep -Eq "'/css/final-fixes\.css\?v=[^']+'" sw.js
+          grep -Eq "'/js/mc-2026\.js\?v=[^']+'" sw.js
+          grep -Eq "'/js/consent-analytics\.js\?v=[^']+'" sw.js
+          grep -Eq 'href="/css/final-fixes\.css\?v=[^"]+"' index.html
+          grep -Eq 'src="js/mc-2026\.js\?v=[^"]+"' index.html
+          grep -Eq 'src="/js/consent-analytics\.js\?v=[^"]+"' index.html
+          grep -Eq "'/css/v20-fixes\.css\?v=[^']+'" sw.js
+
+          # Existing app-shell/privacy contracts remain explicit and regression-tested.
+          grep -F "#mcPrivacyRow" tests/theme-smoke.spec.js
+          grep -F "visibleNavs" tests/theme-smoke.spec.js
+          grep -F "CONTACTS + PRIVACY RELEASE R75" css/v20-fixes.css
+
+          # Superseded runtime sidecars and temporary extraction artifacts must not return.
+          test ! -e css/milovi-premium-r3.css
+          test ! -e js/ui-polish-r3.js
+          test ! -e css/contact-polish.css
+          test ! -e css/contact-polish-base.css
+          test ! -e css/mobile-app-shell.css
+          test ! -e tests/contact-privacy-regression.spec.js
+          test ! -e scripts/audit_core.py
+
+          # grep returns 1 for no matches and >1 for errors. Do not invert a
+          # standalone command with !: Bash errexit ignores inverted commands.
+          if grep -nE 'milovi-premium-r3\.css|ui-polish-r3\.js' index.html sw.js; then
+            echo '::error::Superseded app-shell asset reference returned' >&2
+            exit 1
+          else
+            status=$?
+            if [[ "$status" -ne 1 ]]; then
+              exit "$status"
+            fi
           fi
-          if ! gh run download 40941227909 --name lighthouse-results --dir "$RUNNER_TEMP/lh-candidate"; then
-            echo '::warning title=Lighthouse comparison unavailable::Historical PR artifact could not be downloaded; no comparison was made.'
-            exit 0
-          fi
-          python3 scripts/lighthouse_network_comparison.py "$RUNNER_TEMP/lh-main" "$RUNNER_TEMP/lh-candidate"

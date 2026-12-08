@@ -165,22 +165,58 @@ jobs:
           INPUT_TARGET: ${{ github.event.inputs.target }}
         run: |
           set -euo pipefail
-          # По умолчанию одна страница и несколько повторов: вопрос не «сколько
-          # на разных страницах», а «насколько устойчиво число на одной».
+          # A measured release is not necessarily the diagnostic checkout (arena/*).
           target="${INPUT_TARGET:-production}"
-          if [[ "$target" == "artifact" ]]; then
-            default_urls="https://127.0.0.1:4300/ https://127.0.0.1:4300/meringue-roll/"
-          else
-            default_urls="https://milovicake.ru/ https://milovicake.ru/meringue-roll/"
-          fi
-          urls="${INPUT_URLS:-$default_urls}"
+          case "$target" in
+            production) origin='https://milovicake.ru' ;;
+            artifact) origin='https://127.0.0.1:4300' ;;
+            *) echo "Unknown trace target: $target" >&2; exit 2 ;;
+          esac
+          [[ "$AUDIT_SHA" =~ ^[0-9a-f]{40}$ ]]
+          default_urls="$origin/ $origin/meringue-roll/"
+          raw_urls="${INPUT_URLS:-$default_urls}"
+          read -r -a urls <<< "${raw_urls//$'\n'/ }"
           repeats="${INPUT_REPEATS:-5}"
+          [[ "$repeats" =~ ^[1-9][0-9]*$ ]]
+          [[ ${#urls[@]} -gt 0 ]]
+          # Reject a foreign origin before recording an identity or starting Chrome.
+          for url in "${urls[@]}"; do
+            if [[ "$url" != "$origin" && "$url" != "$origin/"* ]]; then
+              echo "Trace URL outside target origin: $url" >&2
+              exit 2
+            fi
+          done
           chrome_flags="--headless=new --no-sandbox --disable-dev-shm-usage"
-          if [[ "$target" == "artifact" ]]; then
+          curl_tls=()
+          if [[ "$target" == 'artifact' ]]; then
             chrome_flags="$chrome_flags --ignore-certificate-errors"
+            curl_tls=(--cacert "$RUNNER_TEMP/pages-local.crt")
+          fi
+          mkdir -p /tmp/analysis
+          release_witness() {
+            local phase="$1" raw="/tmp/analysis/release-$1.raw.json" status
+            status="$(curl --fail --silent --show-error --max-time 20 --max-filesize 65536 "${curl_tls[@]}" \
+              -H 'Cache-Control: no-cache' --output "$raw" --write-out '%{http_code}' \
+              "$origin/release.json?trace=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$phase")" || return 1
+            if [[ "$status" != 200 ]]; then
+              echo "Trace release witness returned HTTP $status" >&2
+              return 1
+            fi
+            jq -cse --arg repo "$GITHUB_REPOSITORY" '
+              if length == 1 and (.[0] | type == "object" and .repository == $repo and
+                (.sha | type == "string" and test("^[0-9a-f]{40}$")))
+              then .[0] | {repository, sha} else error("Invalid trace release witness") end' "$raw"
+          }
+          release_witness before > /tmp/analysis/release-before.json
+          measured_sha="$(jq -er .sha /tmp/analysis/release-before.json)"
+          if [[ "$target" == 'artifact' || "$GITHUB_REF" == 'refs/heads/main' ]]; then
+            if [[ "$measured_sha" != "$AUDIT_SHA" ]]; then
+              echo "Measured release $measured_sha does not match expected $AUDIT_SHA" >&2
+              exit 1
+            fi
           fi
           index=0
-          for url in $urls; do
+          for url in "${urls[@]}"; do
             for repeat in $(seq 1 "$repeats"); do
               index=$((index + 1))
               echo "::group::трасса $index: $url (повтор $repeat из $repeats)"
@@ -196,14 +232,27 @@ jobs:
               echo "::endgroup::"
             done
           done
+          release_witness after > /tmp/analysis/release-after.json
+          if ! cmp -s /tmp/analysis/release-before.json /tmp/analysis/release-after.json; then
+            echo 'Measured release changed during capture; raw evidence retained, analysis refused' >&2
+            exit 1
+          fi
+          jq -n --arg audit "$AUDIT_SHA" --arg measured "$measured_sha" --arg target "$target" \
+            --argjson count "$index" \
+            '{audit_sha:$audit,measured_sha:$measured,target:$target,capture_count:$count}' \
+            > /tmp/analysis/release-identity.json
 
       - name: Analyze first-paint gap
         run: |
           set -euo pipefail
           mkdir -p /tmp/analysis
-          index=0
-          for dir in /tmp/trace-*; do
-            index=$((index + 1))
+          count="$(jq -er '.capture_count | select(type == "number" and . > 0 and floor == .)' /tmp/analysis/release-identity.json)"
+          shopt -s nullglob
+          dirs=(/tmp/trace-*/)
+          [[ ${#dirs[@]} -eq "$count" ]]
+          for index in $(seq 1 "$count"); do
+            dir="/tmp/trace-$index"
+            [[ -d "$dir" ]]
             python3 scripts/analyze_first_paint_gap.py "$dir" \
               --out "/tmp/analysis/gap-$index.json" >/dev/null
             echo "::group::разбор $dir"
@@ -212,10 +261,16 @@ jobs:
           done
           python3 - <<'PY'
           import glob, json, os
+          identity = json.load(open('/tmp/analysis/release-identity.json'))
+          count = identity['capture_count']
+          if identity['audit_sha'] != os.environ['GITHUB_SHA'] or len(glob.glob('/tmp/analysis/gap-*.json')) != count:
+              raise SystemExit('Trace analysis inventory or checkout identity mismatch')
           payload = {'run_id': os.environ['GITHUB_RUN_ID'],
                      'sha': os.environ['GITHUB_SHA'],
-                     'reports': [json.load(open(path))
-                                 for path in sorted(glob.glob('/tmp/analysis/gap-*.json'))]}
+                     **identity,
+                     'pairing': 'legacy_unverified',
+                     'reports': [json.load(open(f'/tmp/analysis/gap-{index}.json'))
+                                 for index in range(1, count + 1)]}
           out = f"docs/data/trace-{os.environ['GITHUB_RUN_ID']}.json"
           os.makedirs('docs/data', exist_ok=True)
           with open(out, 'w', encoding='utf-8') as handle:

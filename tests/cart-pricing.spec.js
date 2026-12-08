@@ -191,7 +191,7 @@ test('weight-based types keep the preview, cart and line totals in agreement', a
   expect(errors).toEqual([]);
 });
 
-test('maxi bento quotes author decor separately in the preview, cart and message', async ({ page }, testInfo) => {
+test('maxi bento quotes author decor separately in the preview, cart and message', { tag: '@pages-artifact' }, async ({ page }, testInfo) => {
   await prepare(page, testInfo);
   await resetCart(page);
   await selectType(page, 'bentomaxi', testInfo);
@@ -212,7 +212,7 @@ test('maxi bento quotes author decor separately in the preview, cart and message
   expect(message).toMatch(/Итого \(предварительно\):\s*3\s?000\s*₽/);
 });
 
-test('cart line keeps type, filling, decor, biscuit and quantity of every position', async ({ page }, testInfo) => {
+test('cart line keeps type, filling, decor, biscuit and quantity of every position', { tag: '@pages-artifact' }, async ({ page }, testInfo) => {
   await prepare(page, testInfo);
   await resetCart(page);
   await selectType(page, 'biscuit', testInfo);
@@ -243,7 +243,7 @@ test('cart line keeps type, filling, decor, biscuit and quantity of every positi
   expect(message).toContain('Виктория');
 });
 
-test('author decor surcharge is charged once and survives quantity changes and reload', async ({ page }, testInfo) => {
+test('author decor surcharge is charged once and survives quantity changes and reload', { tag: '@pages-artifact' }, async ({ page }, testInfo) => {
   await prepare(page, testInfo);
   await resetCart(page);
   await selectType(page, 'biscuit', testInfo);

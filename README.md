@@ -94,11 +94,10 @@
 │   └── layout-matrix.spec.js
 │
 └── .github/workflows/
-    ├── cake-sanity.yml           # npm run qa on PR/manual
-    ├── deep-polish-audit.yml      # PR-only deep source/browser/Pages contract
+    ├── cake-sanity.yml           # one full PR/manual QA + dependent app-shell contract
     ├── repository-hygiene.yml    # PR + main supply-chain/repository guard
-    ├── branch-cleanup.yml         # cleanup temporary/merged PR branches
-    ├── deploy.yml                 # main → QA → sanitized Pages → exact-SHA witness/smoke → IndexNow
+    ├── deploy.yml                 # main → QA → exact Pages browser checks → live witness/smoke
+    ├── indexnow.yml               # independent post-proof notification
     ├── production-smoke.yml      # scheduled live smoke + exact release semantics
     └── lighthouse.yml            # post-deploy performance/accessibility telemetry
 ```
@@ -255,7 +254,7 @@ npm run indexnow:dry-run
 npm run indexnow:submit
 ```
 
-IndexNow встроен в `.github/workflows/deploy.yml`: URL отправляются **только после** успешного deploy, exact-SHA live witness и production smoke. Отдельного `indexnow.yml` в текущей архитектуре нет.
+IndexNow выполняется отдельным `.github/workflows/indexnow.yml` после успешного Deploy и повторной проверки live SHA. Отказ уведомления не отменяет доказанную публикацию; повторный запуск доступен без redeploy.
 
 ## CSS / JS budget
 

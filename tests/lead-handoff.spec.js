@@ -37,7 +37,7 @@ async function leads(page) {
     .map(([, , params]) => params));
 }
 
-test('a contact click is not a lead; only validated, opened homepage/suburb forms count', async ({ page }) => {
+test('a contact click is not a lead; only validated, opened homepage/suburb forms count', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
@@ -71,7 +71,7 @@ test('a contact click is not a lead; only validated, opened homepage/suburb form
   }
 });
 
-test('wedding date form counts a lead only for a valid WhatsApp handoff', async ({ page }) => {
+test('wedding date form counts a lead only for a valid WhatsApp handoff', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page);
   await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
   const form = page.locator('.wed-date-form');
@@ -92,7 +92,7 @@ test('wedding date form counts a lead only for a valid WhatsApp handoff', async 
   expect(await page.evaluate(() => window.__opened.at(-1))).toContain('wa.me/');
 });
 
-test('cart records each validated WhatsApp/Telegram handoff only when the tab opens', async ({ page }, testInfo) => {
+test('cart records each validated WhatsApp/Telegram handoff only when the tab opens', { tag: '@pages-artifact' }, async ({ page }, testInfo) => {
   await watchHandoffs(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => addToCart(2));
@@ -120,7 +120,7 @@ test('cart records each validated WhatsApp/Telegram handoff only when the tab op
   ]);
 });
 
-test('denied consent suppresses lead events even for a real validated handoff', async ({ page }) => {
+test('denied consent suppresses lead events even for a real validated handoff', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page, 'denied');
   await page.goto('/prigorody/pushkin/', { waitUntil: 'domcontentloaded' });
   const form = page.locator('form:has(#fphone)');

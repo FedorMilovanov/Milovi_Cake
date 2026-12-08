@@ -48,7 +48,7 @@ async function contrastOnBackground(locator, backgroundSelector, overlaySelector
   }, { background: backgroundSelector, overlay: overlaySelector });
 }
 
-test('theme choice keeps browser chrome, controls and navigation synchronized', async ({ page }) => {
+test('theme choice keeps browser chrome, controls and navigation synchronized', { tag: '@pages-artifact' }, async ({ page }) => {
   test.setTimeout(120000);
   await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
   const assertTheme = async (theme) => {

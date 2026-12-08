@@ -9,7 +9,7 @@ const { test, expect } = require('@playwright/test');
 // Keep screenshot/trace diagnostics and all actual content/layout assertions.
 test.use({ javaScriptEnabled: false, serviceWorkers: 'block', video: 'off', storageState: { cookies: [], origins: [] } });
 
-test('catalog remains actionable with JavaScript disabled and real source prices', async ({ page }) => {
+test('catalog remains actionable with JavaScript disabled and real source prices', { tag: '@pages-artifact' }, async ({ page }) => {
   // The no-JS fallback is visible from HTML before stylesheets finish loading.
   // DOMContentLoaded alone can see the intrinsic 1440px hero-image width on
   // slower Linux WebKit runners. Assess final, fully-styled responsive layout.
