@@ -53,10 +53,10 @@
   ],
   "license": "UNLICENSED",
   "devDependencies": {
-    "@playwright/test": "1.65.1",
+    "@playwright/test": "1.65.2",
     "esbuild": "0.28.2",
     "html-validate": "^11.21.1",
-    "playwright": "1.65.1",
+    "playwright": "1.65.2",
     "terser": "5.51.4"
   }
 }
