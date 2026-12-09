@@ -1892,7 +1892,8 @@ input[type='range']::-moz-range-thumb {
   .specs__item:nth-child(even) { padding-left: 12px; }
   .section-head h2 { font-size: 30px; }
   .manifesto__lede { font-size: 24px; }
-  .format__head { grid-template-columns: 28px minmax(0, 1fr) 34px; gap: 10px; padding: 18px 0; }
+  .format__head { grid-template-columns: 28px minmax(0, 1fr) 44px; gap: 10px; padding: 16px 0; }
+  .format__toggle { width: 44px; height: 44px; }
   .format__price { grid-column: 2; text-align: left; margin-top: 6px; font-size: 13px; }
   .format__toggle { grid-column: 3; grid-row: 1 / span 2; }
   .format__name { font-size: 20px; }
@@ -1920,6 +1921,61 @@ input[type='range']::-moz-range-thumb {
   .brand__sub { font-size: 8.5px; }
 }
 
+/* ── мобильная эргономика ─────────────────────────────────────
+   Тап-зоны, читаемость мелких подписей и iOS-зум на фокус полей. */
+@media (pointer: coarse) {
+  /* iOS Safari зумит страницу при фокусе, если кегль поля меньше 16px */
+  .input, .textarea { font-size: 16px; }
+}
+
+@media (max-width: 700px) {
+  /* высота 44 px без сдвига подчёркивания: линия рисуется текстом, а не border */
+  .link-arrow {
+    min-height: 44px;
+    padding-block: 11px;
+    border-bottom: 0;
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+  }
+  .link-arrow:hover { gap: 10px; }
+  .shape-switch__btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding-inline: 15px;
+  }
+  .logo-tabs button { display: inline-flex; align-items: center; min-height: 44px; }
+  a.mono-note { display: inline-flex; align-items: center; min-height: 40px; }
+  .drawing__head, .scale-result dt { font-size: 10.5px; }
+  .slider-scale { font-size: 10.5px; }
+  .brand { padding-block: 6px; }
+  /* списки ссылок в подвале: попадать пальцем, не раздувая блок */
+  .footer__list { gap: 2px; }
+  .footer__list a { display: inline-block; padding-block: 6px; }
+}
+
+/* слайдер: сам трек тонкий, но палец должен попадать */
+@media (pointer: coarse) {
+  input[type='range'] { height: 44px; }
+  .slider-wrap { margin-top: 14px; }
+}
+
+@media (max-width: 560px) {
+  .specs dt { font-size: 10.5px; }
+  .work__tag { font-size: 10px; }
+  .work__caption span { font-size: 10.5px; }
+  .brand__sub { letter-spacing: 0.12em; }
+}
+
+/* iPhone с домашней полосой: не заезжать под системный индикатор */
+@supports (padding: env(safe-area-inset-bottom)) {
+  @media (max-width: 860px) {
+    .mobile-cta { bottom: calc(12px + env(safe-area-inset-bottom)); }
+    body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+  }
+}
+
 /* ── ruble sign ─────────────────────────────────────────────── */
 .rub {
   display: inline-block;
@@ -1939,6 +1995,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 /* ── very narrow phones (320–380) ───────────────────────────── */
 .hero__title-line + .hero__title-line::before { content: '\00a0'; }
 @media (max-width: 400px) {
+  /* тип заказа повторяет H1 — на узких экранах оставляем город */
   .eyebrow__kind, .eyebrow__sep { display: none; }
 }
 @media (max-width: 380px) {
@@ -1964,4 +2021,15 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   .hero__actions { margin-top: 16px; }
   .hero__actions .btn { min-height: 44px; padding-block: 10px; }
   .eyebrow { margin-bottom: 14px; }
+}
+
+/* очень узкие экраны: карточка веса компактнее, город в подписи не переносится */
+@media (max-width: 420px) {
+  /* фокусное фото на телефоне: выше кадр, больше торта */
+  .hero__plate { aspect-ratio: 4 / 3; }
+  .hero__caption { display: block; }
+  .hero__caption span:last-child { display: none; }
+  .measure-card { min-width: 0; max-width: 210px; padding: 11px 13px 10px; }
+  .measure-card dd { font-size: 22px; }
+  .measure-card__more { margin-top: 5px; }
 }
