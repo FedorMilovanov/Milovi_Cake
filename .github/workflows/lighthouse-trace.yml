@@ -255,7 +255,7 @@ jobs:
           for index in $(seq 1 "$count"); do
             dir="/tmp/trace-$index"
             [[ -d "$dir" ]]
-            python3 scripts/analyze_first_paint_gap.py "$dir" \
+            python3 scripts/analyze_first_paint_gap.py "$dir" --strict-lhr \
               --out "/tmp/analysis/gap-$index.json" >/dev/null
             echo "::group::разбор $dir"
             cat "/tmp/analysis/gap-$index.json"
@@ -267,12 +267,18 @@ jobs:
           count = identity['capture_count']
           if identity['audit_sha'] != os.environ['GITHUB_SHA'] or len(glob.glob('/tmp/analysis/gap-*.json')) != count:
               raise SystemExit('Trace analysis inventory or checkout identity mismatch')
+          reports = [json.load(open(f'/tmp/analysis/gap-{index}.json'))
+                     for index in range(1, count + 1)]
+          if any(report.get('measurement_identity') != 'verified_anchors'
+                 or report.get('analysis_window_end') != 'FCP'
+                 or report.get('causal_lcp_attribution') is not False
+                 for report in reports):
+              raise SystemExit('Strict trace pairing evidence missing')
           payload = {'run_id': os.environ['GITHUB_RUN_ID'],
                      'sha': os.environ['GITHUB_SHA'],
                      **identity,
-                     'pairing': 'legacy_unverified',
-                     'reports': [json.load(open(f'/tmp/analysis/gap-{index}.json'))
-                                 for index in range(1, count + 1)]}
+                     'pairing': 'verified_anchors',
+                     'reports': reports}
           out = f"/tmp/analysis/trace-{os.environ['GITHUB_RUN_ID']}.json"
           with open(out, 'w', encoding='utf-8') as handle:
               json.dump(payload, handle, ensure_ascii=True, indent=1, sort_keys=True)

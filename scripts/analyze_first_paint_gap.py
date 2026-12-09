@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 from pathlib import Path
 
@@ -73,6 +74,75 @@ def load_events(path: Path) -> list[dict]:
     if isinstance(payload, list):
         return payload
     raise ValueError(f'не похоже на трассу Chrome: {path}')
+
+
+def require(condition, label):
+    if not condition:
+        raise ValueError(f'Strict LHR/trace: {label}')
+
+
+def only(items, label):
+    require(len(items) == 1, f'{label}: expected exactly one, found {len(items)}')
+    return items[0]
+
+
+def timestamp(value, label):
+    require(type(value) in (int, float) and math.isfinite(value) and value >= 0, label)
+    return value
+
+
+def select_anchors(events, lhr):
+    require(lhr.get('lighthouseVersion') == '12.6.1', 'unsupported Lighthouse version')
+    require(lhr.get('gatherMode') == 'navigation' and not lhr.get('runtimeError'), 'not successful navigation')
+    url = lhr.get('finalDisplayedUrl')
+    require(isinstance(url, str) and url.startswith(('http://', 'https://')), 'invalid final URL')
+    require(lhr.get('mainDocumentUrl') == url and lhr.get('finalUrl') == url, 'inconsistent final URL')
+    metrics = lhr['audits']['metrics']['details']['items']
+    row = only([r for r in metrics if 'observedNavigationStartTs' in r], 'observed metrics row')
+    flags = only([r for r in metrics if 'lcpInvalidated' in r], 'LCP validity row')
+    require(flags['lcpInvalidated'] is False, 'LHR LCP invalidated')
+    nav = timestamp(row.get('observedNavigationStartTs'), 'navigation timestamp')
+    fcp = timestamp(row.get('observedFirstContentfulPaintTs'), 'FCP timestamp')
+    lcp = timestamp(row.get('observedLargestContentfulPaintTs'), 'LCP timestamp')
+    end = timestamp(row.get('observedTraceEndTs'), 'trace end timestamp')
+    require(nav < fcp <= lcp <= end, 'invalid timestamp order')
+    require(row.get('observedTimeOriginTs') == nav, 'time origin mismatch')
+    for key, ts in [('observedNavigationStart', nav), ('observedFirstContentfulPaint', fcp), ('observedLargestContentfulPaint', lcp)]:
+        value = timestamp(row.get(key), key)
+        require(abs(value - (ts-nav)/1000) <= .501, f'{key} relative timestamp mismatch')
+    started = only([e for e in events if e.get('name') == 'TracingStartedInBrowser'], 'TracingStartedInBrowser')
+    frames = started['args']['data']['frames']
+    root = only([f for f in frames if f.get('isOutermostMainFrame') is True], 'outermost root frame')
+    frame = root.get('frame')
+    require(isinstance(frame,str) and bool(frame), 'missing root frame')
+    def data(e): return e.get('args', {}).get('data', {})
+    def matching(e): return e.get('args', {}).get('frame') == frame
+    n = only([e for e in events if e.get('name') == 'navigationStart' and e.get('ts') == nav and matching(e) and data(e).get('documentLoaderURL') == url and data(e).get('isOutermostMainFrame') is True and data(e).get('isLoadingMainFrame') is True], 'root navigation')
+    nid = data(n).get('navigationId')
+    require(isinstance(nid,str) and bool(nid), 'missing navigation identity')
+    thread = (n.get('pid'),n.get('tid'))
+    require(all(type(x) is int for x in thread), 'missing renderer identity')
+    require(any(e.get('ph') == 'M' and e.get('name') == 'thread_name' and (e.get('pid'),e.get('tid')) == thread and e.get('args',{}).get('name') == 'CrRendererMain' for e in events), 'renderer is not CrRendererMain')
+    def same_nav(e): return matching(e) and data(e).get('navigationId') == nid and (e.get('pid'),e.get('tid')) == thread
+    f = only([e for e in events if e.get('name') == 'firstContentfulPaint' and same_nav(e)], 'root FCP')
+    require(f.get('ts') == fcp, 'FCP mismatch')
+    candidates = [e for e in events if e.get('name') == 'largestContentfulPaint::Candidate' and same_nav(e) and data(e).get('isOutermostMainFrame') is True and nav <= e.get('ts',-1) <= end]
+    require(bool(candidates), 'missing root LCP candidate')
+    require(not any(e.get('name') == 'largestContentfulPaint::Invalidate' and same_nav(e) and nav <= e.get('ts',-1) <= end for e in events), 'LCP invalidation unsupported')
+    last = max(e['ts'] for e in candidates)
+    require(last == lcp, 'final LCP candidate mismatch')
+    only([e for e in candidates if e['ts']==lcp], 'final LCP candidate')
+    return {'nav_us':nav,'fcp_us':fcp,'lcp_us':lcp,'thread':thread,'frame':frame,'navigation_id':nid,'url':url,'observed_fcp_ms':(fcp-nav)/1000,'observed_lcp_ms':(lcp-nav)/1000}
+
+
+def load_strict_pair(target):
+    target=Path(target)
+    directory=target if target.is_dir() else target.parent
+    trace=directory/'report-0.trace.json'
+    require(target.is_dir() or target == trace, 'strict mode requires report-0.trace.json')
+    events=json.loads(trace.read_text('utf-8'))['traceEvents']
+    lhr=json.loads((directory/'report.json').read_text('utf-8'))
+    return trace, events, select_anchors(events,lhr)
 
 
 def find_trace_file(target: Path) -> Path:
@@ -439,26 +509,30 @@ def lhr_observed(target: Path) -> dict:
 
 
 def analyze(trace_events: list[dict], fcp_ms: float | None = None,
-            expected_last_ms: float | None = None) -> dict:
+            expected_last_ms: float | None = None, anchors: dict | None = None) -> dict:
     """Полный разбор: окно, длинные задачи, self-time по категориям.
 
     Все времена в результате — относительно начала навигации, чтобы их
     можно было сравнивать с observed-метриками из LHR.
     """
-    thread = main_thread(trace_events)
+    if anchors is not None and (fcp_ms is not None or expected_last_ms is not None):
+        raise ValueError("Manual overrides forbidden with verified anchors")
+    thread = anchors["thread"] if anchors is not None else main_thread(trace_events)
     if thread is None:
         raise ValueError('в трассе нет ни одной задачи главного потока')
 
-    nav_us = navigation_start(trace_events)
+    nav_us = anchors["nav_us"] if anchors is not None else navigation_start(trace_events)
     urls = request_urls(trace_events)
 
-    fcp_us = find_marker(trace_events, PAINT_MARKERS)
+    fcp_us = anchors["fcp_us"] if anchors is not None else find_marker(trace_events, PAINT_MARKERS)
     if fcp_us is None:
         if fcp_ms is None:
             raise ValueError('в трассе нет метки первого кадра и не задан --fcp-ms')
         fcp_us = nav_us + fcp_ms * 1000.0
 
     finish_us, finish_url = last_resource_finish(trace_events, fcp_us, urls)
+    if anchors is not None and finish_us < nav_us:
+        finish_us, finish_url = 0.0, ""
     if expected_last_ms is not None:
         finish_us = nav_us + expected_last_ms * 1000.0
 
@@ -590,6 +664,7 @@ def main(argv: list[str]) -> int:
     parser.add_argument('--fcp-ms', type=float, help='FCP из LHR, если метки нет в трассе')
     parser.add_argument('--last-resource-ms', type=float,
                         help='момент последнего байта, если в трассе его не найти')
+    parser.add_argument('--strict-lhr', action='store_true', help='Require exact verified LHR and trace navigation anchors')
     parser.add_argument('--out', help='куда записать разбор')
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args(argv)
@@ -599,13 +674,33 @@ def main(argv: list[str]) -> int:
     if not args.target:
         parser.error('нужна трасса или --self-test')
 
-    trace_file = find_trace_file(Path(args.target))
-    events = load_events(trace_file)
+    if args.strict_lhr and (args.fcp_ms is not None or args.last_resource_ms is not None):
+        parser.error('manual overrides forbidden in --strict-lhr mode')
+    anchors = None
+    if args.strict_lhr:
+        try:
+            trace_file, events, anchors = load_strict_pair(Path(args.target))
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            print(f'Strict LHR/trace rejected: {error}', file=sys.stderr)
+            return 2
+    else:
+        trace_file = find_trace_file(Path(args.target))
+        events = load_events(trace_file)
     print(f'трасса: {trace_file} ({len(events)} событий)', file=sys.stderr)
 
-    result = analyze(events, fcp_ms=args.fcp_ms, expected_last_ms=args.last_resource_ms)
+    result = analyze(events, fcp_ms=args.fcp_ms, expected_last_ms=args.last_resource_ms, anchors=anchors)
     result['trace_file'] = str(trace_file)
-    recorded = lhr_observed(Path(args.target))
+    result['measurement_identity'] = 'verified_anchors' if anchors is not None else 'legacy_unverified'
+    if anchors is not None:
+        result['verified_anchors'] = anchors
+        result['analysis_window_end'] = 'FCP'
+        result['causal_lcp_attribution'] = False
+        recorded = {
+            'observed_fcp_ms': round(anchors['observed_fcp_ms'], 1),
+            'observed_lcp_ms': round(anchors['observed_lcp_ms'], 1),
+        }
+    else:
+        recorded = lhr_observed(Path(args.target))
     if recorded:
         result['lhr'] = recorded
         marker = result['window']['first_paint_ms']
