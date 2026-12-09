@@ -169,3 +169,55 @@ test('decor without a filling no longer leaks into the filling slot', async ({ p
   const select = page.locator('.cart-item select').first();
   if (await select.count()) await expect(select).toHaveValue('');
 });
+
+test('all optional identity slots round trip through real storage migration without inventing legacy biscuits', async ({ page }) => {
+  const seed = {};
+  const expected = {};
+  const encode = value => value.replace(/%/g, '%25').replace(/:/g, '%3A');
+  let i = 0;
+  for (const mode of ['regular', 'maxi']) {
+    for (const fill of ['', 'Малина', 'А:%']) {
+      for (const decor of ['', 'Бант', 'choco', 'Д:%']) {
+        for (const biscuit of ['', 'vanilla', 'choco']) {
+          const entry = { qty: 1, mode, fill, decor, ...(biscuit ? { biscuit } : {}) };
+          seed['2:' + mode + ':legacy-' + i++] = entry;
+          const suffix = (fill || decor || biscuit ? ':' + encode(fill) : '') +
+            (decor || biscuit ? ':' + encode(decor) : '') + (biscuit ? ':' + biscuit : '');
+          expected['2:' + mode + suffix] = entry;
+        }
+      }
+    }
+  }
+  expect(Object.keys(expected)).toHaveLength(72);
+  seed['1:regular'] = { qty: 2, mode: 'regular', biscuit: 'choco' };
+  await seedAndOpen(page, seed);
+  const check = async () => {
+    const actual = await storedCart(page);
+    expect(Object.keys(actual).sort()).toEqual([...Object.keys(expected), '1:regular'].sort());
+    for (const [key, entry] of Object.entries(expected)) {
+      expect(actual[key], key).toMatchObject(entry);
+      if (!entry.biscuit) expect(actual[key].biscuit, key).toBeUndefined();
+    }
+    expect(actual['1:regular'].biscuit).toBeUndefined();
+  };
+  await check();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(async () => Object.keys(await storedCart(page)).length).toBe(73);
+  await check();
+});
+
+test('restore and edit bento with known biscuit and no decor without collision', async ({ page }) => {
+  await seedAndOpen(page, {
+    '2:regular:Малина:choco': { qty: 2, mode: 'regular', fill: 'Малина', decor: '', biscuit: 'choco' },
+    '2:regular:Малина:choco:vanilla': { qty: 1, mode: 'regular', fill: 'Малина', decor: 'choco', biscuit: 'vanilla' },
+  });
+  const before = await storedCart(page);
+  expect(Object.keys(before).sort()).toEqual(['2:regular:Малина::choco', '2:regular:Малина:choco:vanilla']);
+  const item = page.locator('.cart-item').filter({ hasText: 'бисквит: шоколадный' });
+  await expect(item).toHaveCount(1);
+  await item.locator('select').selectOption('Микс ягод');
+  const after = await storedCart(page);
+  expect(after['2:regular:Микс ягод::choco']).toMatchObject({ qty: 2, biscuit: 'choco', decor: '' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(async () => Object.keys(await storedCart(page)).sort()).toEqual(['2:regular:Малина:choco:vanilla', '2:regular:Микс ягод::choco']);
+});

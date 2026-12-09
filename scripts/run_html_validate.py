@@ -15,6 +15,11 @@ import subprocess
 import sys
 from pathlib import Path
 
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
+
 ROOT = Path(__file__).resolve().parents[1]
 # Run the pinned package's CLI with Node, rather than npm's platform-specific
 # shell shim (.bin/html-validate is not an executable on Windows).
@@ -28,7 +33,8 @@ def main() -> int:
     files = sorted(
         str(path.relative_to(ROOT))
         for path in ROOT.rglob("*.html")
-        if "node_modules" not in path.parts and ".git" not in path.parts
+        if not is_lab_source(path.relative_to(ROOT))
+        and "node_modules" not in path.parts and ".git" not in path.parts
     )
     if not files:
         print("HTML-файлы не найдены", file=sys.stderr)

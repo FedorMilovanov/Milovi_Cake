@@ -1526,5 +1526,23 @@ test('cart quantity keyboard focus survives rerender and maximum is explicit', a
   await page.keyboard.press('Space');
   await expect(plus).toBeFocused();
   await expect(card.locator('.qty-val')).toHaveText(quantity);
-  await expect(card.locator('.qty-ctrl .qty-btn').last()).toHaveAttribute('title','Максимум: 20 шт.');
+  await expect(card.locator('.qty-ctrl .qty-btn').last()).toHaveAttribute('title','Максимум: 20 шт. при изменении кнопками');
+});
+
+test('catalog additions preserve large compatible orders independently of the stepper range', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('milovicake_cart', JSON.stringify({
+      '1:regular': { qty: 20, mode: 'regular' },
+      '2:regular': { qty: 20, mode: 'regular' },
+      '6:regular': { qty: 149, mode: 'regular' },
+    }));
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { window.addToCart(1); window.addToCart(2); window.addToCart(6); window.openCart(); });
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
+  expect(stored['1:regular'].qty).toBe(20.5);
+  expect(stored['2:regular'].qty).toBe(21);
+  expect(stored['6:regular'].qty).toBe(150);
+  await expect(page.locator('#cartDrawer .cart-item')).toHaveCount(3);
+  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/143\s?500\s*₽/);
 });

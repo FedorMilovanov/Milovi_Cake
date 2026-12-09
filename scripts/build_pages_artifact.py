@@ -14,6 +14,11 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
+
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
 from release_identity import release_sha
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -109,6 +114,8 @@ def main() -> int:
             copy_file(source, OUT / source.name)
             copied += 1
 
+    if LAB_ROOT in RUNTIME_DIRS:
+        raise ValueError('Development lab must never enter the public runtime allowlist')
     for directory in sorted(RUNTIME_DIRS):
         copied += copy_runtime_dir(directory)
 

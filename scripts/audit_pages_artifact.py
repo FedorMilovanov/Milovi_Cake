@@ -9,6 +9,11 @@ import sys
 import subprocess
 from html.parser import HTMLParser
 from pathlib import Path
+
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
 from urllib.parse import unquote, urljoin, urlparse
 from xml.etree import ElementTree as ET
 from release_identity import release_sha
@@ -19,7 +24,7 @@ ORIGIN = 'https://milovicake.ru'
 FORBIDDEN_PUBLIC_PATHS = {
     '.github', 'node_modules', 'scripts', 'tests', 'audit', '_mockups',
     '_review_screens', 'playwright-report', 'test-results', 'package.json',
-    'package-lock.json', 'playwright.config.js', 'prigorody/_template.html',
+    LAB_ROOT, 'package-lock.json', 'playwright.config.js', 'prigorody/_template.html',
     'prigorody/_cities.csv', 'prigorody/build.py',
 }
 NON_RUNTIME_SOURCE_PARTS = {
@@ -60,6 +65,17 @@ class RefParser(HTMLParser):
 def is_verification_html(path: Path) -> bool:
     name = path.name.lower()
     return name.startswith('yandex_') or name.startswith('google') or 'verification' in name
+
+
+def runtime_source_html(root: Path) -> list[str]:
+    return sorted(
+        path.relative_to(root).as_posix()
+        for path in root.rglob('*.html')
+        if not is_lab_source(path.relative_to(root))
+        and not any(part in NON_RUNTIME_SOURCE_PARTS for part in path.relative_to(root).parts)
+        and path.name != '_template.html'
+        and not is_verification_html(path)
+    )
 
 
 def local_target_exists(page: Path, raw: str) -> bool:
@@ -172,13 +188,7 @@ def main() -> int:
     except Exception as error:
         errors.append(f'invalid sitemap.xml: {error}')
 
-    source_runtime_html = sorted(
-        path.relative_to(ROOT).as_posix()
-        for path in ROOT.rglob('*.html')
-        if not any(part in NON_RUNTIME_SOURCE_PARTS for part in path.parts)
-        and path.name != '_template.html'
-        and not is_verification_html(path)
-    )
+    source_runtime_html = runtime_source_html(ROOT)
     artifact_runtime_html = sorted(
         path.relative_to(SITE).as_posix()
         for path in html_files

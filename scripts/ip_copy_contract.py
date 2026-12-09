@@ -11,6 +11,11 @@ import re
 import sys
 from pathlib import Path
 
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
+
 ROOT = Path(__file__).resolve().parents[1]
 SKIP_PARTS = {".git", "node_modules", "_site", "playwright-report", "test-results"}
 PUBLIC_SUFFIXES = {".html", ".js", ".csv"}
@@ -30,7 +35,7 @@ def is_public_source(path: Path) -> bool:
     if path.suffix.lower() not in PUBLIC_SUFFIXES:
         return False
     rel = path.relative_to(ROOT)
-    if any(part in SKIP_PARTS for part in rel.parts):
+    if is_lab_source(rel) or any(part in SKIP_PARTS for part in rel.parts):
         return False
     # Tooling/tests may mention the forbidden literals as guard data or fixtures.
     if rel.parts and rel.parts[0] in {"scripts", "tests"}:
