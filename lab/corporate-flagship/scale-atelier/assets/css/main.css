@@ -419,9 +419,14 @@ p { text-wrap: pretty; }
 .rail a[aria-current='true']::before { width: 22px; }
 [data-theme='dark'] .rail a { color: var(--on-dark-muted); }
 [data-theme='dark'] .rail a:hover { color: var(--on-dark); }
+/* индекс поверх тёмной секции в светлой теме */
+.rail-on-dark .rail a { color: var(--on-dark-muted); }
+.rail-on-dark .rail a:hover { color: var(--on-dark); }
+.rail-on-dark .rail a[aria-current='true'] { color: var(--gold); }
 
 @media (min-width: 1420px) {
-  .rail { display: flex; }
+  /* на широких экранах держим индекс у колонки контента, а не у края окна */
+  .rail { display: flex; left: max(22px, calc(50vw - var(--container) / 2 - 96px)); }
 }
 
 /* 05b. MASTHEAD ----------------------------------------------------------- */
@@ -1793,6 +1798,11 @@ input[type='range']::-moz-range-thumb {
   .section-head h2 { max-width: 20ch; }
   .manifesto { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .scale-grid, .logo-grid, .brief-grid, .faq-grid, .reference-grid { grid-template-columns: minmax(0, 1fr); }
+  /* одна колонка: sticky-схема наезжала на табы и текст ниже */
+  .logo-scheme { position: static; }
+  /* схема во всю ширину колонки выглядела огромной — держим её размер */
+  .drawing svg { max-width: 640px; margin-inline: auto; }
+  .logo-scheme svg { max-width: 560px; margin-inline: auto; }
   .process-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .process-intro { position: static; }
   .process-intro h2 { max-width: 20ch; }
@@ -1923,6 +1933,12 @@ input[type='range']::-moz-range-thumb {
   .brand__sub { font-size: 8.5px; }
 }
 
+/* на телефонах подписи внутри схем масштабируются вместе с viewBox — поднимаем кегль в юнитах */
+@media (max-width: 560px) {
+  .drawing .dw-text, .logo-scheme .dw-text { font-size: 14px; }
+  .drawing .dw-text-strong, .logo-scheme .dw-text-strong { font-size: 15px; }
+}
+
 /* ── мобильная эргономика ─────────────────────────────────────
    Тап-зоны, читаемость мелких подписей и iOS-зум на фокус полей. */
 @media (pointer: coarse) {
@@ -2016,6 +2032,12 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 
 /* ── short landscape viewports (phones turned sideways) ──────── */
 @media (max-height: 440px) and (orientation: landscape) {
+  /* в горизонтальной ориентации в меню помещается больше, если ссылки компактнее */
+  .mobile-menu { padding-top: 70px; padding-bottom: 18px; }
+  .mobile-menu nav a { padding: 9px 0; font-size: 19px; }
+  .mobile-menu__cta { margin-top: 16px; }
+  .mobile-menu__contact { padding-top: 14px; }
+  .mobile-menu__tel { margin-top: 6px; font-size: 21px; }
   .hero { padding-top: 76px; padding-bottom: 26px; }
   .hero__title { font-size: 30px; line-height: 1.1; }
   .hero__title-tail { margin-top: 6px; font-size: 0.68em; }

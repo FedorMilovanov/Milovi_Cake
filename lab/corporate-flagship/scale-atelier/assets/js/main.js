@@ -109,6 +109,8 @@
   var navLinks = $$('.nav a');
 
   function setCurrent(id) {
+    /* тёмная секция «Юрлицам»: индекс на ней перекрашивается, иначе 10 px текст едва виден */
+    document.documentElement.classList.toggle('rail-on-dark', id === 'legal');
     railLinks.forEach(function (a) {
       if (a.dataset.rail === id) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
@@ -236,6 +238,7 @@
   }
 
   function drawTiered(data) {
+    var textPad = window.innerWidth <= 560 ? 36 : 0;
     var tiers = Math.min(data.tiers, 4);
     var avg = (data.weightMin + data.weightMax) / 2;
     var tierH = 8.5;                       // cm
@@ -300,7 +303,7 @@
 
     return {
       parts: parts,
-      bounds: { l: Math.min(dimX - 84, cx - w0 / 2 - 18), r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
+      bounds: { l: Math.min(dimX - 84, cx - w0 / 2 - 18) - textPad, r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
       title: 'Схема ярусного торта для ' + data.g + ' гостей',
       desc: 'Условная схема многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.',
       label: 'Схема <b>ярусности</b>'
@@ -308,6 +311,8 @@
   }
 
   function drawSheet(data, narrow) {
+    /* на телефонах подписи внутри схемы крупнее (CSS) — нужен запас слева под «H ≈ …» */
+    var textPad = window.innerWidth <= 560 ? 36 : 0;
     var spec = sheetSpec(data.g);
     var n = spec.n, L = spec.l, W = spec.w;
     var x0 = 56;
@@ -381,7 +386,7 @@
 
     return {
       parts: parts,
-      bounds: { l: x0 - 78, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
+      bounds: { l: x0 - 78 - textPad, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
       title: 'Схема прямоугольного торта для ' + data.g + ' гостей',
       desc: 'Условная схема прямоугольного торта: ' + sheetLabel(data.g).toLowerCase() + ', высота около ' + spec.h + ' см, нарезка 5 × 5 см. Схема, не фотография.',
       label: 'Схема <b>нарезки</b>'

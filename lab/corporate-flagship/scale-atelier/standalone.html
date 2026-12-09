@@ -443,9 +443,14 @@ p { text-wrap: pretty; }
 .rail a[aria-current='true']::before { width: 22px; }
 [data-theme='dark'] .rail a { color: var(--on-dark-muted); }
 [data-theme='dark'] .rail a:hover { color: var(--on-dark); }
+/* индекс поверх тёмной секции в светлой теме */
+.rail-on-dark .rail a { color: var(--on-dark-muted); }
+.rail-on-dark .rail a:hover { color: var(--on-dark); }
+.rail-on-dark .rail a[aria-current='true'] { color: var(--gold); }
 
 @media (min-width: 1420px) {
-  .rail { display: flex; }
+  /* на широких экранах держим индекс у колонки контента, а не у края окна */
+  .rail { display: flex; left: max(22px, calc(50vw - var(--container) / 2 - 96px)); }
 }
 
 /* 05b. MASTHEAD ----------------------------------------------------------- */
@@ -1817,6 +1822,11 @@ input[type='range']::-moz-range-thumb {
   .section-head h2 { max-width: 20ch; }
   .manifesto { grid-template-columns: minmax(0, 1fr); gap: 26px; }
   .scale-grid, .logo-grid, .brief-grid, .faq-grid, .reference-grid { grid-template-columns: minmax(0, 1fr); }
+  /* одна колонка: sticky-схема наезжала на табы и текст ниже */
+  .logo-scheme { position: static; }
+  /* схема во всю ширину колонки выглядела огромной — держим её размер */
+  .drawing svg { max-width: 640px; margin-inline: auto; }
+  .logo-scheme svg { max-width: 560px; margin-inline: auto; }
   .process-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .process-intro { position: static; }
   .process-intro h2 { max-width: 20ch; }
@@ -1947,6 +1957,12 @@ input[type='range']::-moz-range-thumb {
   .brand__sub { font-size: 8.5px; }
 }
 
+/* на телефонах подписи внутри схем масштабируются вместе с viewBox — поднимаем кегль в юнитах */
+@media (max-width: 560px) {
+  .drawing .dw-text, .logo-scheme .dw-text { font-size: 14px; }
+  .drawing .dw-text-strong, .logo-scheme .dw-text-strong { font-size: 15px; }
+}
+
 /* ── мобильная эргономика ─────────────────────────────────────
    Тап-зоны, читаемость мелких подписей и iOS-зум на фокус полей. */
 @media (pointer: coarse) {
@@ -2040,6 +2056,12 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 
 /* ── short landscape viewports (phones turned sideways) ──────── */
 @media (max-height: 440px) and (orientation: landscape) {
+  /* в горизонтальной ориентации в меню помещается больше, если ссылки компактнее */
+  .mobile-menu { padding-top: 70px; padding-bottom: 18px; }
+  .mobile-menu nav a { padding: 9px 0; font-size: 19px; }
+  .mobile-menu__cta { margin-top: 16px; }
+  .mobile-menu__contact { padding-top: 14px; }
+  .mobile-menu__tel { margin-top: 6px; font-size: 21px; }
   .hero { padding-top: 76px; padding-bottom: 26px; }
   .hero__title { font-size: 30px; line-height: 1.1; }
   .hero__title-tail { margin-top: 6px; font-size: 0.68em; }
@@ -2626,9 +2648,8 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 
       <div class="logo-grid">
         <div class="logo-scheme">
-          <svg id="schemePrint" viewBox="0 0 560 340" role="img" aria-label="Схема: печать логотипа на пищевой бумаге, деталь крупным планом">
+          <svg id="schemePrint" viewBox="56 26 466 244" role="img" aria-label="Схема: печать логотипа на пищевой бумаге, деталь крупным планом">
             <g aria-hidden="true">
-              <line class="dw-line-soft" x1="34" y1="296" x2="526" y2="296"/>
               <ellipse class="dw-line-soft" cx="200" cy="240" rx="146" ry="9"/>
               <rect class="dw-line-soft" x="76" y="232" width="178" height="3" rx="1.5"/>
               <path class="dw-cake-side" d="M250 196 L320 150 L320 186 L250 232 Z"/>
@@ -2646,9 +2667,8 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
             </g>
           </svg>
 
-          <svg id="schemePaint" viewBox="0 0 560 340" role="img" aria-label="Схема: ручная роспись логотипа по крему, деталь крупным планом" hidden>
+          <svg id="schemePaint" viewBox="56 26 466 244" role="img" aria-label="Схема: ручная роспись логотипа по крему, деталь крупным планом" hidden>
             <g aria-hidden="true">
-              <line class="dw-line-soft" x1="34" y1="296" x2="526" y2="296"/>
               <ellipse class="dw-line-soft" cx="200" cy="240" rx="146" ry="9"/>
               <rect class="dw-line-soft" x="76" y="232" width="178" height="3" rx="1.5"/>
               <path class="dw-cake-side" d="M250 196 L320 150 L320 186 L250 232 Z"/>
@@ -2666,9 +2686,8 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
             </g>
           </svg>
 
-          <svg id="schemeVolume" viewBox="0 0 560 340" role="img" aria-label="Схема: объёмный логотип-объект на торте, деталь крупным планом" hidden>
+          <svg id="schemeVolume" viewBox="56 26 466 244" role="img" aria-label="Схема: объёмный логотип-объект на торте, деталь крупным планом" hidden>
             <g aria-hidden="true">
-              <line class="dw-line-soft" x1="34" y1="296" x2="526" y2="296"/>
               <ellipse class="dw-line-soft" cx="200" cy="240" rx="146" ry="9"/>
               <rect class="dw-line-soft" x="76" y="232" width="178" height="3" rx="1.5"/>
               <path class="dw-cake-side" d="M250 196 L320 150 L320 186 L250 232 Z"/>
@@ -3281,6 +3300,8 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   var navLinks = $$('.nav a');
 
   function setCurrent(id) {
+    /* тёмная секция «Юрлицам»: индекс на ней перекрашивается, иначе 10 px текст едва виден */
+    document.documentElement.classList.toggle('rail-on-dark', id === 'legal');
     railLinks.forEach(function (a) {
       if (a.dataset.rail === id) a.setAttribute('aria-current', 'true');
       else a.removeAttribute('aria-current');
@@ -3408,6 +3429,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   }
 
   function drawTiered(data) {
+    var textPad = window.innerWidth <= 560 ? 36 : 0;
     var tiers = Math.min(data.tiers, 4);
     var avg = (data.weightMin + data.weightMax) / 2;
     var tierH = 8.5;                       // cm
@@ -3472,7 +3494,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 
     return {
       parts: parts,
-      bounds: { l: Math.min(dimX - 84, cx - w0 / 2 - 18), r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
+      bounds: { l: Math.min(dimX - 84, cx - w0 / 2 - 18) - textPad, r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
       title: 'Схема ярусного торта для ' + data.g + ' гостей',
       desc: 'Условная схема многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.',
       label: 'Схема <b>ярусности</b>'
@@ -3480,6 +3502,8 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   }
 
   function drawSheet(data, narrow) {
+    /* на телефонах подписи внутри схемы крупнее (CSS) — нужен запас слева под «H ≈ …» */
+    var textPad = window.innerWidth <= 560 ? 36 : 0;
     var spec = sheetSpec(data.g);
     var n = spec.n, L = spec.l, W = spec.w;
     var x0 = 56;
@@ -3553,7 +3577,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 
     return {
       parts: parts,
-      bounds: { l: x0 - 78, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
+      bounds: { l: x0 - 78 - textPad, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
       title: 'Схема прямоугольного торта для ' + data.g + ' гостей',
       desc: 'Условная схема прямоугольного торта: ' + sheetLabel(data.g).toLowerCase() + ', высота около ' + spec.h + ' см, нарезка 5 × 5 см. Схема, не фотография.',
       label: 'Схема <b>нарезки</b>'
