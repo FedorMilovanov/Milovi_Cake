@@ -6,6 +6,11 @@ import html.parser
 import sys
 from pathlib import Path
 
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
+
 ROOT = Path(__file__).resolve().parents[1]
 # _mockups/: dev-only prototypes (gitignored, not deployed) — same convention as scripts/audit.py
 EXCLUDED = {'.git', 'node_modules', '_site', '_mockups', 'playwright-report', 'test-results', 'audit'}
@@ -62,7 +67,7 @@ def main() -> int:
     pages: list[Path] = []
     for path in ROOT.rglob('*.html'):
         rel_parts = path.relative_to(ROOT).parts
-        if any(part in EXCLUDED for part in rel_parts):
+        if is_lab_source(path.relative_to(ROOT)) or any(part in EXCLUDED for part in rel_parts):
             continue
         pages.append(path)
         parser = GuardParser(path.relative_to(ROOT).as_posix())

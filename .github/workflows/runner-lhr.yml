@@ -1,24 +1,16 @@
 name: Runner LHR extract
 
-# Зачем: песочница расследования не открывает прод и не скачивает артефакты
-# Actions (блоб-хост вне egress). Раннер открывает и то, и другое, поэтому
-# разбор чисел раннера идёт здесь, а результат коммитится в ветку.
-# Запускается сам при правке скрипта/воркфлоу, либо вручную с нужным run_id.
-
+# Manual, artifact-only diagnosis. Never mutates the source revision.
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'ID прогона Actions с артефактом lighthouse-results (пусто = последний Lighthouse)'
-        required: false
-  push:
-    branches: ['arena/**']
-    paths:
-      - 'scripts/runner_lhr_extract.py'
-      - '.github/workflows/runner-lhr.yml'
+        description: 'Exact Lighthouse workflow run ID'
+        required: true
+        type: string
 
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 concurrency:
@@ -32,6 +24,8 @@ jobs:
     steps:
       - name: Checkout branch
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - name: Resolve lighthouse run
         id: resolve
@@ -41,12 +35,8 @@ jobs:
         run: |
           set -euo pipefail
           run_id="${INPUT_RUN_ID:-}"
-          if [ -z "$run_id" ]; then
-            run_id=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/lighthouse.yml/runs?per_page=1" \
-              --jq '.workflow_runs[0].id')
-          fi
-          if [ -z "$run_id" ] || [ "$run_id" = "null" ]; then
-            echo "не нашёл прогон Lighthouse" >&2
+          if [[ ! "$run_id" =~ ^[0-9]+$ ]]; then
+            echo "An exact numeric Lighthouse run ID is required" >&2
             exit 1
           fi
           echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
@@ -96,25 +86,10 @@ jobs:
               )
           PY
 
-      - name: Commit extraction to branch
-        env:
-          RUN_ID: ${{ steps.resolve.outputs.run_id }}
-        run: |
-          set -euo pipefail
-          if [ "${GITHUB_REF_NAME}" = "main" ]; then
-            echo "на main не коммитим — это инструмент расследования"
-            exit 0
-          fi
-          git config user.name 'arena-agent'
-          git config user.email 'arena-agent@users.noreply.github.com'
-          git checkout -B "$GITHUB_REF_NAME"
-          git add docs/data
-          if git diff --cached --quiet; then
-            echo "данные не изменились"
-            exit 0
-          fi
-          git commit \
-            -m "chore(perf): числа раннера из артефакта прогона $RUN_ID" \
-            -m "Извлечено scripts/runner_lhr_extract.py из lighthouse-results; полные LHR остаются в артефакте." \
-            -m "Co-authored-by: arena-agent"
-          git push origin "HEAD:$GITHUB_REF_NAME"
+      - name: Upload extracted numbers
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runner-lhr-${{ steps.resolve.outputs.run_id }}
+          path: docs/data/runner-lhr-${{ steps.resolve.outputs.run_id }}.json
+          if-no-files-found: error
+          retention-days: 14
