@@ -936,6 +936,12 @@
             </div>
           </div>
 
+          <div class="field-group">
+            <label class="field-label" for="briefWeight">Вес, кг <em>если уже согласован</em></label>
+            <input class="input" type="number" id="briefWeight" name="weight" min="0.5" max="200" step="0.1" inputmode="decimal" placeholder="например, 15">
+            <p class="field-hint" id="weightHint">Если вес известен, стоимость считаем от него, а не от числа гостей.</p>
+          </div>
+
           <p class="brief-inline" id="briefInline" aria-live="polite">Ориентир: 15–18 кг · от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span></p>
 
           <fieldset class="field-group" style="border:0;padding:0;margin:0 0 24px">

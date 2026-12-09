@@ -597,6 +597,7 @@
     contact: '',
     comment: '',
     qty: '',
+    weight: '',
     shape: ''            // снимок формы на момент переноса из калькулятора
   };
 
@@ -681,6 +682,25 @@
     }
 
     var cfg = fmtName === '3D-торт' ? PRICE.cake3d : PRICE.biscuit;
+
+    /* известный вес: считаем от него, гости остаются в тексте заявки */
+    var knownKg = parseFloat(brief.weight);
+    if (knownKg > 0) {
+      var kg = Math.max(cfg.minKg, ceilTo(knownKg, 0.1));
+      var kgText2 = (kg === cfg.minKg && knownKg < cfg.minKg ? kgText(kg) + ' кг (минимум)' : kgText(kg) + ' кг');
+      if (fmtName === 'Многоярусный торт' || kg > 45) {
+        return individual('индивидуальный расчёт',
+          'Вес ' + kgText(kg) + ' кг — конструкцию и декор считаем индивидуально', kgText2);
+      }
+      var priceKnown = Math.ceil((kg * cfg.perKg) / 100) * 100;
+      return {
+        total: 'от ' + fmt(priceKnown) + ' ₽',
+        html: 'от ' + fmt(priceKnown) + RUB,
+        weight: kgText2,
+        note: 'Вес из заявки, ' + fmt(cfg.perKg) + ' ₽/кг'
+      };
+    }
+
     if (!guests) {
       return individual('уточним по числу гостей', 'Число гостей не указано — вес и стоимость назовём после уточнения', '');
     }
@@ -719,6 +739,7 @@
       lines.push('Форма торта: ' + (brief.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(guests).toLowerCase() : 'ярусами'));
     }
     lines.push('Формат: ' + brief.format);
+    if (brief.weight) lines.push('Вес: ' + String(brief.weight).replace('.', ',') + ' кг');
     var qty = qtyValue();
     if (qty && (brief.format === 'Капкейки' || brief.format === 'Десерты и наборы')) {
       lines.push('Количество: ' + qty + ' шт');
@@ -803,6 +824,15 @@
     guestsInput.addEventListener('input', function () {
       var v = parseInt(guestsInput.value, 10);
       brief.guests = isNaN(v) ? '' : Math.max(0, Math.min(2000, v));
+      updateBrief();
+    });
+  }
+
+  var weightInput = $('#briefWeight');
+  if (weightInput) {
+    weightInput.addEventListener('input', function () {
+      var v = parseFloat(weightInput.value.replace(',', '.'));
+      brief.weight = isNaN(v) || v <= 0 ? '' : Math.min(200, v);
       updateBrief();
     });
   }
