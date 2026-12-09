@@ -920,7 +920,7 @@
 
           <div class="field-group field-qty" id="briefQtyGroup" hidden>
             <label class="field-label" for="briefQty">Количество, шт <em>если знаете</em></label>
-            <input class="input" type="number" id="briefQty" name="qty" min="2" max="5000" step="1" inputmode="numeric" placeholder="например, 150" aria-describedby="qtyWarn">
+            <input class="input" type="number" id="briefQty" name="qty" min="1" max="100000" step="1" inputmode="numeric" placeholder="например, 150" aria-describedby="qtyWarn">
             <p class="field-error" id="qtyWarn" role="alert" hidden></p>
           </div>
 
@@ -932,7 +932,7 @@
             </div>
             <div class="field-group">
               <label class="field-label" for="briefGuests">Гостей</label>
-              <input class="input" type="number" id="briefGuests" name="guests" min="1" max="2000" step="1" value="100" inputmode="numeric" aria-describedby="guestsHint guestsWarn">
+              <input class="input" type="number" id="briefGuests" name="guests" min="1" max="20000" step="1" value="100" inputmode="numeric" aria-describedby="guestsHint guestsWarn">
               <p class="field-hint" id="guestsHint">Число гостей — для ориентира; точный вес или количество обсудим в переписке.</p>
               <p class="field-error" id="guestsWarn" role="alert" hidden></p>
             </div>
@@ -940,7 +940,7 @@
 
           <div class="field-group" id="briefWeightGroup">
             <label class="field-label" for="briefWeight">Вес, кг <em>если уже согласован</em></label>
-            <input class="input" type="number" id="briefWeight" name="weight" min="0.5" max="200" step="0.1" inputmode="decimal" placeholder="например, 15" aria-describedby="weightHint weightWarn">
+            <input class="input" type="number" id="briefWeight" name="weight" min="0.1" max="1000" step="0.1" inputmode="decimal" placeholder="например, 15" aria-describedby="weightHint weightWarn">
             <p class="field-hint" id="weightHint">Если вес известен, стоимость считаем от него, а не от числа гостей.</p>
             <p class="field-error" id="weightWarn" role="alert" hidden></p>
           </div>
@@ -1159,7 +1159,7 @@
 </div>
 
 <!-- ── Print brief ─────────────────────────────────────────────────────── -->
-<div class="print-brief" id="printBriefBlock" aria-hidden="true">
+<div class="print-brief" id="printBriefBlock" aria-hidden="true" ym-hide-content>
   <p class="print-brief__title">Milovi Cake — бриф корпоративного заказа</p>
   <p class="p-sub">Санкт-Петербург · корпоративные торты и десерты · milovicake.ru</p>
   <pre id="printBriefText"></pre>

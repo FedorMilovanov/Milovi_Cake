@@ -225,6 +225,14 @@
   };
   var GUESTS_MIN = 20;
   var GUESTS_MAX = 250;
+  /* домен онлайн-заявки: шире слайдера, потому что крупные заказы принимаем
+     с индивидуальным согласованием, но не бесконечно */
+  var GUESTS_DOMAIN = 20000;
+  var QTY_DOMAIN = 100000;
+  var WEIGHT_DOMAIN = 1000;
+  var GUESTS_INDIVIDUAL = 2000;
+  /* верхняя граница порции: выше — уже не «на гостя», а избыток */
+  var PORTION_MAX_HARD = 0.35;
   var PORTION_MIN = 0.15;
   var PORTION_MAX = 0.18;
 
@@ -649,15 +657,27 @@
 
   /* ввод, из которого нельзя считать: дробные гости, дробные штуки */
   function guestsBad() {
-    var g = parseNum(brief.guests);
     if (brief.guests === '' || brief.guests == null) return false;
-    return !isFinite(g) || g < 1 || Math.round(g) !== g;
+    var g = parseNum(brief.guests);
+    return !Number.isSafeInteger(g) || g < 1 || g > GUESTS_DOMAIN;
   }
 
   function qtyBad() {
-    var q = parseNum(brief.qty);
     if (brief.qty === '' || brief.qty == null) return false;
-    return !isFinite(q) || q < 1 || Math.round(q) !== q;
+    var q = parseNum(brief.qty);
+    return !Number.isSafeInteger(q) || q < 1 || q > QTY_DOMAIN;
+  }
+
+  function weightBad() {
+    if (brief.weight === '' || brief.weight == null) return false;
+    var w = parseNum(brief.weight);
+    return !isFinite(w) || w <= 0 || w > WEIGHT_DOMAIN;
+  }
+
+  /* исходный текст пользователя — без молчаливого округления */
+  function rawText(value) {
+    var s = String(value == null ? '' : value).trim();
+    return s.replace('.', ',');
   }
 
   function guestsValue() {
@@ -676,9 +696,10 @@
   }
 
   /* вес и число гостей не сходятся: 8 г или 400 г на гостя — это не 150–180 г */
-  function guestWeightConflict() {
-    var g = guestsValue(), kg = weightValue();
-    if (!g || !kg || isUnitFormat(brief.format)) return null;
+  function guestWeightConflict(kgOverride) {
+    var g = guestsValue();
+    var kg = kgOverride != null ? kgOverride : weightValue();
+    if (!g || !kg || !isFinite(kg) || !isFinite(g) || isUnitFormat(brief.format)) return null;
     var per = kg / g;
     if (per < 0.09 || per > 0.35) return { per: per, grams: Math.round(per * 1000) };
     return null;
@@ -724,7 +745,7 @@
       var minQ = PRICE.cupcakes.minQty;
       var q = qtyNumber();
       if (!q || qtyBad()) {
-        return individual('по количеству', 'Капкейки — ' + fmt(PRICE.cupcakes.perUnit) + ' ₽/шт, минимум ' + minQ + ' шт одного вкуса. Укажите число штук', '');
+        return individual('уточним по количеству', 'Капкейки — ' + fmt(PRICE.cupcakes.perUnit) + ' ₽/шт, минимум ' + minQ + ' шт одного вкуса. Укажите количество целым числом', '');
       }
       var qty = Math.round(q);
       var sumMin = minQ * PRICE.cupcakes.perUnit;
@@ -742,7 +763,8 @@
           total: 'математический ориентир: ' + fmt(sum) + ' ₽',
           html: 'математический ориентир: ' + fmt(sum) + RUB,
           weight: qty + '\u00a0' + plural(qty, 'штука', 'штуки', 'штук'),
-          note: 'Больше 500 шт — производство и сроки подтверждаем отдельно'
+          note: 'Арифметика по каталогу: ' + fmt(PRICE.cupcakes.perUnit) + ' ₽/шт',
+          caution: 'больше 500 шт — производство и сроки подтверждаем отдельно, это не подтверждённая мощность'
         };
       }
       return {
@@ -763,7 +785,12 @@
     var tiered = fmtName === 'Многоярусный торт' || (fmtName === 'Торт' && brief.shape === 'tiered');
 
     if (guestsBad()) {
-      return individual('уточним по числу гостей', 'Число гостей нужно поправить: считаем целыми гостями — от 1 до 2 000', '');
+      return individual('уточним по числу гостей',
+        'Число гостей нужно поправить: принимаем целое число от 1 до ' + fmt(GUESTS_DOMAIN), '');
+    }
+    if (weightBad()) {
+      return individual('уточним по весу',
+        'Вес нужно поправить: указываем число больше нуля — или уберите его, и посчитаем по гостям', '');
     }
     if (!guests && !knownKg) {
       return individual('уточним по числу гостей', 'Число гостей и вес не указаны — назовём вес и стоимость после уточнения', '');
@@ -773,16 +800,25 @@
     if (knownKg) {
       var kgW = Math.max(cfg.minKg, ceilTo(knownKg, 0.1));
       var weightKnown = (knownKg < cfg.minKg ? kgText(kgW) + ' кг (минимум)' : kgText(kgW) + ' кг');
-      if (tiered || knownKg > 45 || guests > GUESTS_MAX) {
-        var why = tiered ? 'Многоярусная конструкция' : (knownKg > 45 ? 'Вес больше 45 кг' : 'Объём больше ' + GUESTS_MAX + ' гостей');
-        return individual('индивидуальный расчёт', why + ' — считаем по конструкции, декору и производству; вес — ориентир', weightKnown);
+      if (tiered || knownKg > 45 || guests > GUESTS_INDIVIDUAL) {
+        var why = tiered ? 'Многоярусная конструкция'
+          : (knownKg > 45 ? 'Вес больше 45 кг' : 'Объём больше ' + fmt(GUESTS_INDIVIDUAL) + ' гостей');
+        return individual('индивидуальный расчёт',
+          why + ' — считаем по конструкции, декору и производству; вес — ориентир', weightKnown);
       }
-      /* вес и гости расходятся — предупреждаем и не показываем цену */
-      var conflict = knownKg >= cfg.minKg ? guestWeightConflict() : null;
+      /* конфликт считаем по фактическому весу, но не ниже минимума заказа:
+         один и тот же торт на 100 гостей не становится «нормой» из-за minKg.
+         Если минимальный заказ сам по себе даёт больше 350 г на гостя
+         (камерный заказ на 1–2 человека), это не ошибка — не предупреждаем. */
+      var conflictKg = Math.max(knownKg, cfg.minKg);
+      var minDominates = guests > 0 && cfg.minKg / guests >= PORTION_MAX_HARD;
+      var conflict = minDominates ? null : guestWeightConflict(conflictKg);
       if (conflict) {
-        var conflictNote = 'Вес ' + kgText(knownKg) + ' кг на ' + Math.round(guests) + ' гостей — это ' + conflict.grams +
-          ' г на гостя. Обычно 150–180 г: проверьте вес или число гостей';
-        var conflictEst = individual('уточним по весу или числу гостей', conflictNote, kgText(knownKg) + ' кг');
+        conflict.kg = conflictKg;
+        var conflictNote = 'Вес ' + kgText(conflictKg) + ' кг' + (knownKg < cfg.minKg ? ' (минимум заказа)' : '') +
+          ' на ' + Math.round(guests) + ' ' + plural(guests, 'гостя', 'гостей', 'гостей') + ' — это ' + conflict.grams +
+          ' г на гостя. Обычно 150–180 г: проверьте вес или число гостей. Меньше нормы тоже можно — согласуем индивидуально';
+        var conflictEst = individual('индивидуальное согласование', conflictNote, kgText(conflictKg) + ' кг');
         conflictEst.conflict = conflict;
         return conflictEst;
       }
@@ -807,9 +843,9 @@
       return individual('индивидуальный расчёт',
         'Многоярусная конструкция — считаем по составу и декору; вес — ориентир', weightText);
     }
-    if (guests > GUESTS_MAX) {
+    if (guests > GUESTS_INDIVIDUAL) {
       return individual('индивидуальный расчёт',
-        'Объёмы больше ' + GUESTS_MAX + ' гостей считаем индивидуально; вес — ориентир', weightText);
+        'Объёмы больше ' + fmt(GUESTS_INDIVIDUAL) + ' гостей считаем индивидуально; вес — ориентир', weightText);
     }
 
     var price = Math.ceil((w.min * cfg.perKg) / 100) * 100;
@@ -832,17 +868,23 @@
     var guests = guestsValue();
     var unit = isUnitFormat(brief.format);
     var knownKg = unit ? 0 : weightValue();
-    lines.push('Гостей: ' + (guests > 0 ? String(brief.guests).replace('.', ',') : 'уточним'));
-    var constructionOk = brief.format === 'Торт' && brief.shape && !knownKg &&
-      guests >= GUESTS_MIN && guests <= GUESTS_MAX && !guestWeightConflict();
+    lines.push('Гостей: ' + (guestsBad() ? rawText(brief.guests) + ' (уточним — нужно целое число гостей)'
+      : (guests > 0 ? rawText(brief.guests) : 'уточним')));
+    var constructionOk = brief.format === 'Торт' && brief.shape && !knownKg && !weightBad() && !guestsBad() &&
+      guests >= GUESTS_MIN && guests <= GUESTS_INDIVIDUAL && !guestWeightConflict();
+
     if (constructionOk) {
       lines.push('Форма торта: ' + (brief.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(guests).toLowerCase() : 'ярусами'));
     }
     lines.push('Формат: ' + brief.format);
-    if (knownKg) lines.push('Вес: ' + String(brief.weight).replace('.', ',') + ' кг');
-    var qty = qtyValue();
-    if (qty && (brief.format === 'Капкейки' || brief.format === 'Десерты и наборы')) {
-      lines.push('Количество: ' + qty + ' шт');
+    if (!unit && brief.weight) {
+      lines.push('Вес: ' + rawText(brief.weight) + ' кг' +
+        (weightBad() ? ' (уточним — вес должен быть больше нуля)' : ''));
+    }
+    if (brief.format === 'Капкейки' || brief.format === 'Десерты и наборы') {
+      var qty = qtyValue();
+      if (qtyBad()) lines.push('Количество: ' + rawText(brief.qty) + ' шт (уточним — нужно целое число)');
+      else if (qty) lines.push('Количество: ' + qty + ' шт');
     }
     lines.push('Логотип: ' + brief.logo);
     if (brief.company) lines.push('Компания: ' + brief.company);
@@ -851,6 +893,7 @@
     var est = briefEstimate();
     lines.push('Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total +
       (est.hypothetical ? ' (если бисквит)' : ''));
+    if (est.caution) lines.push('Условия: ' + est.caution);
     lines.push('');
     lines.push('Отправлено со страницы «Корпоративным клиентам» — milovicake.ru');
     return lines.join('\n');
@@ -867,13 +910,15 @@
       /* длинные формулировки («уточним по весу или числу гостей») не должны
          ломаться в две строки крупным кеглем */
       briefTotal.classList.toggle('is-long', String(est.total).length > 16);
-      setNote($('#briefTotalNote'),
-        est.hypothetical ? 'Формат ещё не выбран — ориентир для бисквитного торта' : '');
+      var totalNotes = [];
+      if (est.hypothetical) totalNotes.push('Формат ещё не выбран — ориентир для бисквитного торта');
+      if (est.caution) totalNotes.push(est.caution.charAt(0).toUpperCase() + est.caution.slice(1));
+      setNote($('#briefTotalNote'), totalNotes.join('. '));
     }
     if (briefInline) {
       briefInline.textContent = 'Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total +
         (est.hypothetical ? ' (если бисквит)' : '') +
-        (est.conflict ? ' · проверьте вес и число гостей' : '');
+        (est.caution ? ' · ' + est.caution : '');
     }
     /* расхождение веса и гостей объясняем прямо под полями */
     setNote($('#briefConflict'), est.conflict ? est.note : '');
@@ -937,35 +982,59 @@
 
   /* значения сохраняем как ввёл пользователь: ничего не обрезаем молча,
      а показываем, что именно не так */
+  /* ошибка блокирует расчёт и подсвечивает поле, уведомление — только поясняет:
+     крупные значения и пороги производства допустимы, это не «неверный ввод» */
+  function noteField(el, text, isError) {
+    setNote(el, text);
+    if (!el) return;
+    el.classList.toggle('is-note', !!text && !isError);
+    /* уведомление не должно перебивать чтение, как это делает alert */
+    el.setAttribute('role', text && !isError ? 'status' : 'alert');
+  }
+
   function validateBriefFields() {
     var g = parseNum(brief.guests);
-    var gw = '';
+    var gw = '', gErr = false;
     if (brief.guests !== '' && brief.guests != null) {
-      if (!isFinite(g)) gw = 'Гостей нужно указать числом.';
-      else if (g < 1) gw = 'Гостей должно быть хотя бы 1.';
-      else if (Math.round(g) !== g) gw = 'Гостей считаем целым числом — уточните количество.';
-      else if (g > 2000) gw = 'Больше 2 000 гостей — объём согласуем индивидуально, значение оставили как есть.';
+      if (!Number.isSafeInteger(g) || g < 1) {
+        gw = 'Гостей нужно указать целым числом — не меньше 1.'; gErr = true;
+      } else if (g > GUESTS_DOMAIN) {
+        gw = 'Онлайн-заявка принимает до ' + fmt(GUESTS_DOMAIN) + ' гостей — напишите или позвоните, обсудим отдельно.';
+        gErr = true;
+      } else if (g > GUESTS_INDIVIDUAL) {
+        gw = 'Больше ' + fmt(GUESTS_INDIVIDUAL) + ' гостей — объём согласуем индивидуально, значение оставили как есть.';
+      }
     }
-    setNote(guestsWarn, gw);
-    if (guestsInput) guestsInput.setAttribute('aria-invalid', gw ? 'true' : 'false');
+    noteField(guestsWarn, gw, gErr);
+    if (guestsInput) guestsInput.setAttribute('aria-invalid', gErr ? 'true' : 'false');
 
     var kg = parseNum(brief.weight);
-    var ww = '';
+    var ww = '', wErr = false;
     if (brief.weight !== '' && brief.weight != null) {
-      if (!isFinite(kg) || kg <= 0) ww = 'Вес нужно указать числом больше нуля.';
-      else if (kg > 45) ww = 'Больше 45 кг — производство и сроки подтверждаем отдельно.';
+      if (!isFinite(kg) || kg <= 0) {
+        ww = 'Вес нужно указать числом больше нуля — или уберите значение.'; wErr = true;
+      } else if (kg > WEIGHT_DOMAIN) {
+        ww = 'Онлайн-заявка принимает вес до ' + fmt(WEIGHT_DOMAIN) + ' кг — обсудим по телефону.'; wErr = true;
+      } else if (kg > 45) {
+        ww = 'Больше 45 кг — производство и сроки подтверждаем отдельно.';
+      }
     }
-    setNote(weightWarn, ww);
-    if (weightInput) weightInput.setAttribute('aria-invalid', ww ? 'true' : 'false');
+    noteField(weightWarn, ww, wErr);
+    if (weightInput) weightInput.setAttribute('aria-invalid', wErr ? 'true' : 'false');
 
     var q = parseNum(brief.qty);
-    var qw = '';
+    var qw = '', qErr = false;
     if (brief.qty !== '' && brief.qty != null) {
-      if (!isFinite(q) || q <= 0) qw = 'Количество нужно указать числом.';
-      else if (Math.round(q) !== q) qw = 'Количество штук — целое число.';
+      if (!Number.isSafeInteger(q) || q < 1) {
+        qw = 'Количество штук — целое число, не меньше 1.'; qErr = true;
+      } else if (q > QTY_DOMAIN) {
+        qw = 'Онлайн-заявка принимает до ' + fmt(QTY_DOMAIN) + ' штук — обсудим по телефону.'; qErr = true;
+      } else if (q > 500) {
+        qw = 'Больше 500 шт — производство и сроки подтверждаем отдельно.';
+      }
     }
-    setNote(qtyWarn, qw);
-    if (qtyInput) qtyInput.setAttribute('aria-invalid', qw ? 'true' : 'false');
+    noteField(qtyWarn, qw, qErr);
+    if (qtyInput) qtyInput.setAttribute('aria-invalid', qErr ? 'true' : 'false');
   }
 
   var guestsInput = $('#briefGuests');
@@ -1204,7 +1273,9 @@
         ctaVisible = show;
         mobileCta.classList.toggle('is-visible', show);
         mobileCta.setAttribute('aria-hidden', show ? 'false' : 'true');
-        if (show) mobileCta.removeAttribute('inert');
+        /* пока открыто меню, CTA остаётся в замороженном фоне: иначе фокус
+           уходит на кнопку за оверлеем */
+        if (show && !root.classList.contains('menu-open')) mobileCta.removeAttribute('inert');
         else mobileCta.setAttribute('inert', '');
       }
     };
