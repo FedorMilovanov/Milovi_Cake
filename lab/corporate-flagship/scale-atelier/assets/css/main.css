@@ -120,7 +120,7 @@
 
   --ink: #f1e6d5;
   --ink-2: #d3c0a9;
-  --ink-3: #ab9681;
+  --ink-3: #b3a28b;
   --ink-4: #98846d;
 
   --gold: #d3a869;
@@ -1085,6 +1085,28 @@ input[type='range']::-moz-range-thumb {
 }
 .drawing__head b { font-weight: 500; color: var(--ink-2); }
 .drawing svg { width: 100%; height: auto; overflow: visible; min-width: 0; }
+/* переключатель формы торта в карточке схемы */
+.shape-switch {
+  display: inline-flex;
+  padding: 3px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--paper-raised);
+}
+.shape-switch__btn {
+  padding: 6px 13px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  transition: background 0.22s var(--ease), color 0.22s var(--ease);
+}
+.shape-switch__btn:hover { color: var(--ink); }
+.shape-switch__btn[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+[data-theme='dark'] .shape-switch__btn[aria-pressed='true'] { background: var(--on-dark); color: var(--espresso); }
+
 .drawing__foot {
   display: flex;
   justify-content: space-between;
@@ -1102,6 +1124,7 @@ input[type='range']::-moz-range-thumb {
 .dw-line-soft { stroke: var(--line-mid); stroke-width: 1; fill: none; }
 .dw-cake { fill: color-mix(in srgb, var(--gold) 12%, var(--paper-raised)); stroke: var(--ink-2); stroke-width: 1.15; }
 .dw-cake-top { fill: color-mix(in srgb, var(--gold) 24%, var(--paper-raised)); stroke: var(--ink-2); stroke-width: 1.15; }
+.dw-cake-side { fill: color-mix(in srgb, var(--gold) 17%, var(--paper-sunk)); stroke: var(--ink-2); stroke-width: 1.15; }
 .dw-gold { stroke: var(--gold); stroke-width: 1; fill: none; }
 .dw-text { font-family: var(--sans); font-size: 10.5px; letter-spacing: 0.08em; fill: var(--ink-3); }
 .dw-text-strong { font-family: var(--sans); font-size: 11px; font-weight: 500; letter-spacing: 0.06em; fill: var(--ink-2); }

@@ -164,7 +164,7 @@
   });
 
   /* ── Scale instrument ─────────────────────────────────────────────── */
-  var state = { guests: 100, weightMin: 15, weightMax: 18 };
+  var state = { guests: 100, weightMin: 15, weightMax: 18, shape: 'sheet' };
 
   var range = $('#guestsRange');
   var guestsOut = $('#guestsOut');
@@ -174,9 +174,8 @@
   var resPrice = $('#resPrice');
   var resTiers = $('#resTiers');
   var drawingSvg = $('#scaleDrawing');
+  var drawingLabel = $('#drawingLabel');
   var drawingTotal = $('#drawingTotal');
-  var drawingTitle = $('#drawingTitle');
-  var drawingDesc = $('#drawingDesc');
 
   var PRICE_PER_KG = 2800;
   var MIN_KG = 2;
@@ -212,10 +211,31 @@
     };
   }
 
-  function renderDrawing(data) {
-    if (!drawingSvg) return;
-    /* на узких экранах не тратим место на пустые поля viewBox */
-    var narrow = drawingSvg.clientWidth > 0 && drawingSvg.clientWidth < 430;
+  /* ── Схема: два формата — ярусами и прямоугольной плитой ─────────────── */
+  var CELL_CM = 5;        // сторона порционного квадрата, см
+  var SHEET_H = 8;        // высота плиты, см
+  var SHEET_AREA = 2400;  // площадь одной плиты 60 × 40 см, см²
+
+  function round5(v) { return Math.max(5, Math.round(v / 5) * 5); }
+
+  /* плита: 5 × 5 см на порцию, лист 60 × 40 — предел одной плиты */
+  function sheetSpec(g) {
+    var area = g * CELL_CM * CELL_CM;
+    var n = Math.max(1, Math.ceil(area / SHEET_AREA));
+    var per = area / n;
+    var w = Math.sqrt(per / 1.45);
+    var l = round5(per / w);
+    w = round5(per / l);
+    return { n: n, l: l, w: w, h: SHEET_H, area: per };
+  }
+
+  function sheetLabel(g) {
+    var s = sheetSpec(g);
+    var word = s.n === 1 ? 'Плита' : (s.n < 5 ? s.n + ' плиты' : s.n + ' плит');
+    return word + ' ' + s.l + '\u00a0×\u00a0' + s.w + '\u00a0см';
+  }
+
+  function drawTiered(data) {
     var tiers = Math.min(data.tiers, 4);
     var avg = (data.weightMin + data.weightMax) / 2;
     var tierH = 8.5;                       // cm
@@ -240,8 +260,8 @@
     var plateW = w0 + Math.max(14, 2.4 * scale);
 
     var parts = [];
-    var lineX1 = narrow ? cx - w0 / 2 - 26 : 34;
-    var lineX2 = narrow ? cx + w0 / 2 + 18 : svgW - 20;
+    var lineX1 = 34;
+    var lineX2 = svgW - 20;
     parts.push('<line class="dw-line-soft" x1="' + lineX1 + '" y1="' + tableY + '" x2="' + lineX2 + '" y2="' + tableY + '"/>');
 
     // plate
@@ -278,23 +298,117 @@
     parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY + 5) + '"/>');
     parts.push('<text class="dw-text-strong" x="' + cx + '" y="' + (dimY + 18) + '" text-anchor="middle">Ø ≈ ' + baseDcm + ' см</text>');
 
-    parts.unshift('<title id="drawingTitle">Схема торта для ' + data.g + ' гостей</title>', '<desc id="drawingDesc">Условный разрез многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.</desc>');
-    if (narrow) {
-      var vLeft = Math.max(-30, Math.min(dimX - 84, cx - w0 / 2 - 18));
-      var vRight = cx + w0 / 2 + 22;
-      var vTop = Math.max(4, topY - 28);
-      var vBottom = dimY + 32;
+    return {
+      parts: parts,
+      bounds: { l: Math.min(dimX - 84, cx - w0 / 2 - 18), r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
+      title: 'Схема ярусного торта для ' + data.g + ' гостей',
+      desc: 'Условная схема многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.',
+      label: 'Схема <b>ярусности</b>'
+    };
+  }
+
+  function drawSheet(data, narrow) {
+    var spec = sheetSpec(data.g);
+    var n = spec.n, L = spec.l, W = spec.w;
+    var x0 = 56;
+
+    /* схема показывает одну плиту: количество плит подписано под размером */
+    var slabW = narrow ? 240 : 300;
+    var scale = slabW / L;
+    var bh = Math.max(22, spec.h * scale);
+    var dx = Math.min(slabW * 0.5, W * scale * 0.62);
+    var dy = dx * 0.55;
+    var capH = 10;
+
+    var contentH = dy + capH + bh + 52;
+    var frontTop = (300 - contentH) / 2 + dy + capH;
+
+    var parts = [];
+    var cols = Math.round(L / CELL_CM);
+    var rows = Math.round(W / CELL_CM);
+    var sx = x0, topY = frontTop;
+
+    // верхняя грань
+    parts.push('<path class="dw-cake-top" d="M' + sx + ' ' + topY + ' L' + (sx + slabW) + ' ' + topY +
+      ' L' + (sx + slabW + dx) + ' ' + (topY - dy) + ' L' + (sx + dx) + ' ' + (topY - dy) + ' Z"/>');
+
+    // сетка нарезки 5 × 5 см
+    for (var c = 1; c < cols; c++) {
+      var tx = sx + slabW * (c / cols);
+      parts.push('<line class="dw-line-soft" opacity="0.6" x1="' + tx + '" y1="' + topY + '" x2="' + (tx + dx) + '" y2="' + (topY - dy) + '"/>');
+    }
+    for (var r = 1; r < rows; r++) {
+      var ty = topY - dy * (r / rows);
+      parts.push('<line class="dw-line-soft" opacity="0.6" x1="' + (sx + dx * (r / rows)) + '" y1="' + ty + '" x2="' + (sx + slabW + dx * (r / rows)) + '" y2="' + ty + '"/>');
+    }
+
+    // боковая грань
+    parts.push('<path class="dw-cake-side" d="M' + (sx + slabW) + ' ' + topY + ' L' + (sx + slabW + dx) + ' ' + (topY - dy) +
+      ' L' + (sx + slabW + dx) + ' ' + (topY - dy + bh) + ' L' + (sx + slabW) + ' ' + (topY + bh) + ' Z"/>');
+
+    // лицевая грань
+    parts.push('<rect class="dw-cake" x="' + sx + '" y="' + topY + '" width="' + slabW + '" height="' + bh + '" rx="1.5"/>');
+
+    // подложка
+    parts.push('<rect class="dw-line-soft" x="' + (sx - 4) + '" y="' + (topY + bh) + '" width="' + (slabW + 8) + '" height="2.6" rx="1.3"/>');
+
+    // размер: высота
+    var dimX = x0 - 30;
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + frontTop + '" x2="' + dimX + '" y2="' + (frontTop + bh) + '"/>');
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + frontTop + '" x2="' + (dimX + 5) + '" y2="' + (frontTop + 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + (frontTop + bh) + '" x2="' + (dimX + 5) + '" y2="' + (frontTop + bh - 5) + '"/>');
+    parts.push('<text class="dw-text-strong" x="' + (dimX - 9) + '" y="' + (frontTop + bh / 2 + 4) + '" text-anchor="end">H ≈ ' + spec.h + ' см</text>');
+
+    // размер: длина
+    var dimY = frontTop + bh + 28;
+    parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + slabW) + '" y2="' + dimY + '"/>');
+    parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + 5) + '" y2="' + (dimY - 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + 5) + '" y2="' + (dimY + 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + (x0 + slabW) + '" y1="' + dimY + '" x2="' + (x0 + slabW - 5) + '" y2="' + (dimY - 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + (x0 + slabW) + '" y1="' + dimY + '" x2="' + (x0 + slabW - 5) + '" y2="' + (dimY + 5) + '"/>');
+    parts.push('<text class="dw-text-strong" x="' + (x0 + slabW / 2) + '" y="' + (dimY + 18) + '" text-anchor="middle">L ≈ ' + L + ' см</text>');
+
+    // глубина: выноска от дальнего угла — линия не пересекает торт (на узких экранах не дублируем)
+    var fx = x0 + slabW + dx, fy = frontTop - dy;
+    if (!narrow) {
+      parts.push('<line class="dw-line" x1="' + fx + '" y1="' + fy + '" x2="' + (fx + 26) + '" y2="' + (fy - 14) + '"/>');
+      parts.push('<text class="dw-text" x="' + (fx + 31) + '" y="' + (fy - 15) + '">W ≈ ' + W + ' см</text>');
+    }
+
+    // количество плит и шаг нарезки
+    parts.push('<text class="dw-text" x="' + x0 + '" y="' + (dimY + 44) + '">' +
+      (n > 1 ? n + ' плиты по ' + L + '\u00a0×\u00a0' + W + '\u00a0см' : '1 плита · нарезка 5\u00a0×\u00a05\u00a0см') + '</text>');
+
+    return {
+      parts: parts,
+      bounds: { l: x0 - 78, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
+      title: 'Схема прямоугольного торта для ' + data.g + ' гостей',
+      desc: 'Условная схема прямоугольного торта: ' + sheetLabel(data.g).toLowerCase() + ', высота около ' + spec.h + ' см, нарезка 5 × 5 см. Схема, не фотография.',
+      label: 'Схема <b>нарезки</b>'
+    };
+  }
+
+  function renderDrawing(data) {
+    if (!drawingSvg) return;
+    /* на узких экранах не тратим место на пустые поля viewBox */
+    var narrow = drawingSvg.clientWidth > 0 && drawingSvg.clientWidth < 430;
+    var res = state.shape === 'sheet' ? drawSheet(data, narrow) : drawTiered(data);
+    var b = res.bounds;
+
+    if (narrow || state.shape === 'sheet') {
+      var vLeft = Math.max(-30, b.l);
+      var vRight = b.r;
+      var vTop = b.t;
+      var vBottom = b.b;
       if (vRight - vLeft < 300) { var mid = (vRight + vLeft) / 2; vLeft = mid - 150; vRight = mid + 150; }
       drawingSvg.setAttribute('viewBox', vLeft + ' ' + vTop + ' ' + (vRight - vLeft) + ' ' + (vBottom - vTop));
     } else {
       drawingSvg.setAttribute('viewBox', '0 0 560 400');
     }
-    drawingSvg.innerHTML = parts.join('');
+
+    drawingSvg.innerHTML = '<title id="drawingTitle">' + res.title + '</title><desc id="drawingDesc">' + res.desc + '</desc>' + res.parts.join('');
+    if (drawingLabel) drawingLabel.innerHTML = res.label;
     if (drawingTotal) drawingTotal.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
-    if (drawingTitle) drawingTitle.textContent = 'Схема торта для ' + data.g + ' гостей';
-    if (drawingDesc) {
-      drawingDesc.textContent = 'Условный разрез многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.';
-    }
   }
 
   function updateScale(g, source) {
@@ -306,7 +420,6 @@
     if (resWeight) resWeight.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
     if (resPortions) resPortions.innerHTML = g + ' <small>по 150–180 г</small>';
     if (resPrice) resPrice.innerHTML = 'от ' + fmt(data.price) + RUB;
-    if (resTiers) resTiers.textContent = data.tiersLabel;
 
     if (range && source !== 'range') range.value = String(g);
     presets.forEach(function (b) {
@@ -317,7 +430,19 @@
     state.weightMin = data.weightMin;
     state.weightMax = data.weightMax;
     state.tiers = data.tiers;
+    if (resTiers) resTiers.textContent = state.shape === 'sheet' ? sheetLabel(g) : data.tiersLabel;
   }
+
+  $$('[data-shape]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      if (state.shape === btn.dataset.shape) return;
+      state.shape = btn.dataset.shape;
+      $$('[data-shape]').forEach(function (b) {
+        b.setAttribute('aria-pressed', b.dataset.shape === state.shape ? 'true' : 'false');
+      });
+      updateScale(state.guests);
+    });
+  });
 
   if (range) {
     range.addEventListener('input', function () { updateScale(Number(range.value), 'range'); });
@@ -418,6 +543,7 @@
     lines.push('Повод: ' + (brief.event || 'уточним при обсуждении'));
     lines.push('Дата: ' + (brief.date ? ruDate(brief.date) : 'уточняется'));
     if (brief.guests) lines.push('Гостей: ' + brief.guests);
+    if (brief.guests) lines.push('Форма торта: ' + (state.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(brief.guests).toLowerCase() : 'ярусами'));
     lines.push('Формат: ' + brief.format);
     lines.push('Логотип: ' + brief.logo);
     if (brief.company) lines.push('Компания: ' + brief.company);
