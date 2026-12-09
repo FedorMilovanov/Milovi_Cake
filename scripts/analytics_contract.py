@@ -454,6 +454,9 @@ def check() -> list[str]:
     loader = (ROOT / 'js' / 'consent-analytics.js').read_text('utf-8')
     for required in (
         'milovi_analytics_consent_v1',
+        "location.origin === 'https://milovicake.ru'",
+        "!productionOrigin || loaded || state !== 'granted'",
+        "!productionOrigin || state !== 'granted'",
         'googletagmanager.com/gtag/js',
         'mc.yandex.ru/metrika/tag.js',
         'window.MiloviConsent',

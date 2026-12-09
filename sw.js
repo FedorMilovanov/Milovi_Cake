@@ -7,7 +7,7 @@
      - skipWaiting + clients.claim → обновления подхватываются мгновенно
    ═══════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'milovi-cake-v2026.11.16-r211';
+const CACHE_NAME = 'milovi-cake-v2026.12.09-r212';
 const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
@@ -27,7 +27,7 @@ const PRECACHE = [
   '/js/v20-faq-fix.js?v=20260728r27',
   '/js/gallery/main.js?v=20261205r01',
   '/js/gallery/data.js?v=20261120r03',
-  '/js/consent-analytics.js?v=20261205r04',
+  '/js/consent-analytics.js?v=20261209r01',
   '/img/head_mobile.avif',
   '/img/head_desktop.avif',
   '/img/head_mobile.webp',
