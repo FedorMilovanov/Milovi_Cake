@@ -190,6 +190,21 @@
     return '4 яруса или несколько тортов';
   }
 
+  /* русские склонения: 1 плита, 2 плиты, 5 плит, 21 плита */
+  function plural(n, one, few, many) {
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return one;
+    if (n10 >= 2 && n10 <= 4 && (n100 < 12 || n100 > 14)) return few;
+    return many;
+  }
+
+  /* в брифе гостей может быть меньше, чем позволяет минимальный заказ — 2 кг (≈20 гостей) */
+  function clampGuests(v) {
+    var g = parseInt(v, 10);
+    if (!g || g < 1) return 0;
+    return Math.min(2000, Math.max(20, g));
+  }
+
   function tierCount(weight) {
     if (weight <= 3) return 1;
     if (weight <= 6) return 2;
@@ -233,7 +248,7 @@
 
   function sheetLabel(g) {
     var s = sheetSpec(g);
-    var word = s.n === 1 ? 'Плита' : (s.n < 5 ? s.n + ' плиты' : s.n + ' плит');
+    var word = s.n === 1 ? 'Плита' : s.n + '\u00a0' + plural(s.n, 'плита', 'плиты', 'плит');
     return word + ' ' + s.l + '\u00a0×\u00a0' + s.w + '\u00a0см';
   }
 
@@ -382,7 +397,7 @@
 
     // количество плит и шаг нарезки
     parts.push('<text class="dw-text" x="' + x0 + '" y="' + (dimY + 44) + '">' +
-      (n > 1 ? n + ' плиты по ' + L + '\u00a0×\u00a0' + W + '\u00a0см' : '1 плита · нарезка 5\u00a0×\u00a05\u00a0см') + '</text>');
+      (n > 1 ? n + ' ' + plural(n, 'плита', 'плиты', 'плит') + ' по ' + L + '\u00a0×\u00a0' + W + '\u00a0см' : '1 плита · нарезка 5\u00a0×\u00a05\u00a0см') + '</text>');
 
     return {
       parts: parts,
@@ -517,13 +532,20 @@
 
   var dateInput = $('#briefDate');
   var dateError = $('#dateError');
-  var isValidDate = function (value) {
+  /* 0 — всё в порядке, 1 — такой даты нет, 2 — дата уже прошла */
+  var dateProblem = function (value) {
     var m = String(value || '').match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-    if (!m) return false;
+    if (!m) return 1;
     var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
     var probe = new Date(y, mo - 1, d);
-    return probe.getFullYear() === y && probe.getMonth() === mo - 1 && probe.getDate() === d && y > 2020;
+    if (!(probe.getFullYear() === y && probe.getMonth() === mo - 1 && probe.getDate() === d)) return 1;
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    if (probe.getTime() < today.getTime()) return 2;
+    return 0;
   };
+
+  var isValidDate = function (value) { return dateProblem(value) === 0; };
 
   function ruDate(value) {
     if (!value) return '';
@@ -540,13 +562,15 @@
     if (brief.format === 'Десерты и наборы') {
       return { total: 'по составу', html: 'по составу', weight: '', note: '«Павлова» от 350 ₽/шт., рулет 2 500 ₽ за 1 100 г' };
     }
-    var g = brief.guests || 0;
+    var g = clampGuests(brief.guests);
     var min = Math.max(MIN_KG, g * PORTION_MIN);
     var max = Math.max(MIN_KG, g * PORTION_MAX);
+    var weight = Math.abs(max - min) < 0.05 ? num(min, 1).replace(',0', '') + ' кг'
+      : num(min, 1).replace(',0', '') + '–' + num(max, 1).replace(',0', '') + ' кг';
     return {
       total: 'от ' + fmt(Math.round((min * PRICE_PER_KG) / 100) * 100) + ' ₽',
       html: 'от ' + fmt(Math.round((min * PRICE_PER_KG) / 100) * 100) + RUB,
-      weight: num(min, 1).replace(',0', '') + '–' + num(max, 1).replace(',0', '') + ' кг',
+      weight: weight,
       note: 'При 150–180 г на гостя и цене от 2 800 ₽/кг'
     };
   }
@@ -556,7 +580,8 @@
     lines.push('Повод: ' + (brief.event || 'уточним при обсуждении'));
     lines.push('Дата: ' + (isValidDate(brief.date) ? ruDate(brief.date) : 'уточняется'));
     if (brief.guests) lines.push('Гостей: ' + brief.guests);
-    if (brief.guests) lines.push('Форма торта: ' + (state.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(brief.guests).toLowerCase() : 'ярусами'));
+    var bg = clampGuests(brief.guests);
+    if (brief.guests >= 20) lines.push('Форма торта: ' + (state.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(bg).toLowerCase() : 'ярусами'));
     lines.push('Формат: ' + brief.format);
     lines.push('Логотип: ' + brief.logo);
     if (brief.company) lines.push('Компания: ' + brief.company);
@@ -612,9 +637,13 @@
     };
     var validateDate = function (value) {
       if (!value) return;
-      var ok = isValidDate(value);
+      var problem = dateProblem(value);
+      var ok = problem === 0;
       dateInput.setAttribute('aria-invalid', ok ? 'false' : 'true');
-      if (dateError) dateError.hidden = ok;
+      if (dateError) {
+        dateError.textContent = problem === 2 ? 'Эта дата уже прошла — укажите будущую.' : 'Такой даты нет — проверьте день и месяц.';
+        dateError.hidden = ok;
+      }
     };
     dateInput.addEventListener('input', function () {
       dateInput.value = maskDate(dateInput.value);

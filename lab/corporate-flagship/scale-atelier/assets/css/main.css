@@ -1489,6 +1489,13 @@ input[type='range']::-moz-range-thumb {
 .input[aria-invalid='true'], .textarea[aria-invalid='true'] { border-color: #a2432c; box-shadow: 0 0 0 3px rgba(162, 67, 44, 0.12); }
 .field-error { margin-top: 7px; font-size: 12px; line-height: 1.45; color: #a2432c; }
 .field-error[hidden] { display: none; }
+
+.field-hint {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--ink-4);
+}
 .textarea { min-height: 92px; resize: vertical; line-height: 1.6; }
 
 .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
