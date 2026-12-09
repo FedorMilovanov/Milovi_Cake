@@ -1,6 +1,32 @@
 # Performance: текущее состояние и критерии завершения
 
-## Current production - 8 December 2026 - main `1fc60630` - PR #219
+## Last verified performance baseline — 9 December 2026 — release `f07352fc` (PR #220)
+
+W525 diagnostic integration and release acceptance complete: exact published SHA `f07352fce6fa8dc9f129a1191c6e10fb17df7170`. [Deploy and smoke](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48222565686), [acceptance](https://github.com/FedorMilovanov/Milovi_Cake/pull/220#issuecomment-7540702360). Main candidate tree matches accepted PR; 939 Chromium tests passed (65 conditional skips), 30/30 exact Pages browser cases, 33 HTML documents audited; 46 live smoke checks OK, zero informational warnings, privacy 200, true 404. No runtime HTML/CSS/JS change in #220.
+
+[Live Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48227874964) and [published artifact Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48227874963): original ZIPs 16249018843 and 16249312141, SHA256 and CRC independently verified, 27 reports per environment, 9 routes x 3 (simulate).
+
+| Route | Live LCP median / max ms | Artifact LCP median / max ms | Live TBT max ms | Artifact TBT max ms |
+| --- | ---: | ---: | ---: | ---: |
+| / | 2533.0 / 2685.1 | 2530.0 / 2657.7 | 809.0 | 934.0 |
+| /gallery/ | 1941.9 / 2009.9 | 1873.6 / 1875.7 | 28.5 | 8.5 |
+| /svadebnye-torty/ | 2104.7 / 2123.7 | 2094.6 / 2100.5 | 30.0 | 9.5 |
+| /meringue-roll/ | 1921.4 / 2405.1 | 2401.8 / 2403.0 | 5.5 | 0.0 |
+| /bento-torty/ | 1822.8 / 1978.3 | 1817.3 / 1952.1 | 0.0 | 0.0 |
+| /zakazat-tort-spb/ | 1821.9 / 1825.3 | 1820.3 / 1864.3 | 0.0 | 0.0 |
+| /o-konditere/ | 1998.3 / 1998.9 | 1985.3 / 2021.9 | 1.5 | 0.0 |
+| /prigorody/gatchina/ | 2312.9 / 2708.4 | 2305.1 / 2310.1 | 154.5 | 52.0 |
+| /privacy/ | 1053.1 / 1057.6 | 1054.2 / 1069.5 | 0.0 | 0.0 |
+
+LCP medians meet 2500 ms on 8/9 routes in both environments; homepage remains narrowly above budget and has TBT tails. TBT medians meet 300 ms on all nine routes in both simulate matrices. These are lab observations, not field CrUX p75, and cross-release variation is not runtime optimization evidence.
+
+**Terminal DevTools batch completed:** [run 48231106162](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48231106162), original ZIP 16250547776 SHA256 `44594e8c59cc661ea9d6a71a8c6a9f396b04dc0439c477423ba0dcbc83e1b5cf`, CRC clean, exact before/after release witnesses and nine distinct verified navigation/FCP/LCP anchor triples. No blocklist. Three repeats per route: home LCP median/max 2282.1/2903.0 ms, TBT median/max 393.79/1101.07 ms; Gatchina LCP 2192.8/2196.9 ms, TBT 352.00/368.73 ms; order LCP 2029.6/2056.6 ms, TBT 0/1.87 ms. All nine LCP nodes images, observed FCP=LCP; no consent LCP in this batch. DevTools and Lantern simulate are distinct modes.
+
+[Raw diagnosis](https://github.com/FedorMilovanov/Milovi_Cake/issues/100#issuecomment-7540970562) confirms post-LCP main.js/forced-layout tasks. Further inspection: _syncScrollUi scrollY read triggers Layout 62.8/74.1/76.1 ms in three Gatchina traces; home outlier also contains a pageshow scroll-position read. Existing W31 geometry invalidation and #214 restoration guards already address earlier repeated-read/state defects. A forced layout is not automatically avoidable work; do not remove required scroll/swipe/dock geometry checks or infer additive TBT savings. No specific repeatable LCP fix established. A new TBT-only change would require a distinguishable controlled A/B and unchanged scroll restoration, touch, dock and protected UI contracts, not another speculative edit.
+
+**Disposition:** #100 closed after #220 merge; agreed diagnostic sequence completed, not a claim that every laboratory tail or field p75 meets budget. Keep measured residual explicit; stop repeated unchanged-source experiments. All three raw ZIPs backed up to `E:\MiloviCake_Performance\w525-evidence\release-f07352fc` with verified SHA256 and manifest. This section records the last measured release, not the identity of every subsequent documentation/dependency-only release.
+
+## Historical production - 8 December 2026 - main `1fc60630` - PR #219
 
 Exact published release `1fc606301efdef8bf2c7f3de2033a58232a74a5d`. [Deploy](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47999655140) and independent [ASTRO acceptance](https://github.com/FedorMilovanov/Milovi_Cake/issues/218#issuecomment-7509606656): exact live SHA, 46 smoke checks, zero informational warnings, privacy 200 and true 404. System integration #218 closed; [AuditRepo #687](https://github.com/FedorMilovanov/AuditRepo/pull/687) merged.
 
