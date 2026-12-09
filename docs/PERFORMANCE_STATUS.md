@@ -1,6 +1,30 @@
 # Performance: текущее состояние и критерии завершения
 
-## Current production — 6 December 2026 · main `359b2454` · PR #213
+## Current production - 8 December 2026 - main `1fc60630` - PR #219
+
+Exact published release `1fc606301efdef8bf2c7f3de2033a58232a74a5d`. [Deploy](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47999655140) and independent [ASTRO acceptance](https://github.com/FedorMilovanov/Milovi_Cake/issues/218#issuecomment-7509606656): exact live SHA, 46 smoke checks, zero informational warnings, privacy 200 and true 404. System integration #218 closed; [AuditRepo #687](https://github.com/FedorMilovanov/AuditRepo/pull/687) merged.
+
+[Live Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48005370821) and [published artifact Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48005370746) both SUCCESS. Original artifact 16143482411 SHA256 53d3d44cf94373c6ad8a5a0672dcc4304bc2223b3c7eff158d9ae5c939ce7d46 and 16144091417 SHA256 748b51a41f14b57cc7f6afe5fcff9ed4c334fdf7582d8f5854864a9509c17422 independently verified; ZIP CRC OK, 27 distinct LHRs per environment, 9 routes x 3, Lighthouse 12.6.1 simulate.
+
+| Route | Live LCP median / max ms | Artifact LCP median / max ms | Live TBT max ms | Artifact TBT max ms |
+| --- | ---: | ---: | ---: | ---: |
+| / | 2268.4 / 2538.0 | 2512.5 / 2546.4 | 140.0 | 84.5 |
+| /gallery/ | 1901.0 / 1920.9 | 1858.2 / 1872.7 | 86.5 | 10.5 |
+| /svadebnye-torty/ | 2115.3 / 2180.2 | 2082.1 / 2086.6 | 23.0 | 6.5 |
+| /meringue-roll/ | 2514.0 / 2667.1 | 2401.9 / 2402.8 | 38.0 | 0.0 |
+| /bento-torty/ | 1969.7 / 2038.6 | 1813.9 / 1816.5 | 24.0 | 0.0 |
+| /zakazat-tort-spb/ | 1818.5 / 1826.9 | 1820.5 / 1991.0 | 0.0 | 0.0 |
+| /o-konditere/ | 1994.5 / 2023.2 | 1984.7 / 1992.3 | 20.5 | 0.0 |
+| /prigorody/gatchina/ | 3078.3 / 3079.7 | 2295.2 / 2295.9 | 196.0 | 28.0 |
+| /privacy/ | 1051.2 / 1053.1 | 1052.8 / 1053.7 | 0.0 | 0.0 |
+
+LCP medians meet 2500 ms on live 7/9, artifact 8/9; TBT maxima all <=300 ms in both environments. These are laboratory observations, not field CrUX p75 or proof of a causal improvement.
+
+Gatchina LCP candidate identity differs: live 2474.5 ms measured hero picture img; live 3079.7 and 3078.3 ms measured `p#mc-consent-description` (reported render delay 2475 ms both); all three artifact samples measured hero picture img. Do not compare image-only phases across different LCP elements, infer a delay cause from simulated breakdown, suppress consent, or change privacy behavior to improve a metric. The home artifact LCP picture remains the same in all three samples.
+
+**#100 OPEN.** W525 reconstructed strict diagnostic analyzer has passed 60/60 real pairs and rejected 60/60 mismatches; original archives are preserved on the owner workstation. Integration requires mandatory exact-candidate QA. Then execute the existing bounded current-release DevTools batch (home/Gatchina/order, three each, no blocked patterns), recording LCP element identity and measured release; only evidence-supported controlled A/B may justify a runtime fix. No new hiding, threshold relaxation or repeated historical replay.
+
+## Historical production — 6 December 2026 · main `359b2454` · PR #213
 
 PR #213 is merged. Exact published release: `359b2454a4b2c4f82f287278fde147584bde103d`. [Canonical Pages deploy #47593751649](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47593751649) completed successfully; exact live release proof before and after deployment, transport/content smoke, privacy and true-404 checks all passed.
 
@@ -24,7 +48,7 @@ All nine production live route medians meet LCP ≤2500 ms and TBT ≤300 ms. Th
 
 **Issue #100 remains OPEN.** Production Lighthouse medians pass in this laboratory run, but field CrUX p75 is not established. LCP/TBT assertions remain WARN; a green workflow is not proof that every individual sample passes or that field Core Web Vitals pass.
 
-## Integrated candidate #214 — W434 · 6 December 2026 · HOLD
+## Historical candidate #214 — W434 · 6 December 2026 · former HOLD (since merged)
 
 Measured runtime source SHA: `ba578e24654f38000ee783448fea5fecf5f08e37`, based on production main `359b2454a4b2c4f82f287278fde147584bde103d`. The W434 runtime change is limited to the homepage header-restoration script and its regression test. The following metadata/documentation sync does not change runtime HTML, CSS, JS, images, or generated suburb pages.
 
@@ -65,7 +89,7 @@ One run estimates ~496 ms of savings from render-blocking `style.css` and `v20-d
 
 The homepage now skips the redundant `pageshow` animation frame only on a fresh top-of-page navigation. Reload, back/forward, BFCache, hash and nonzero-scroll synchronization remain covered by the focused regression contract. The measurable improvement supports retaining this narrow change for now.
 
-**#214 remains Draft / HOLD.** The exact-source Lighthouse workflow passed, but the full Cake Sanity and Deep Polish runs on this source SHA stopped at `audit:sitemap-lastmod`: the root HTML fingerprint was stale after the homepage edit. The root fingerprint is synchronized in the metadata-only follow-up; full exact-HEAD CI must pass before release. Browser compatibility checks are also required. Issue #100 remains OPEN because field CrUX p75 is not established. No merge or production deployment is approved.
+**Historical W434 HOLD (superseded): #214 subsequently merged as \`d19dfb722d6cfec3094f6dde7fbd34af652be355\`.** At the time of this older candidate measurement, The exact-source Lighthouse workflow passed, but the full Cake Sanity and Deep Polish runs on this source SHA stopped at `audit:sitemap-lastmod`: the root HTML fingerprint was stale after the homepage edit. The root fingerprint is synchronized in the metadata-only follow-up; full exact-HEAD CI must pass before release. Browser compatibility checks are also required. Issue #100 remains OPEN because field CrUX p75 is not established. The preceding restrictions described that historical candidate only; the current release verdict is above.
 
 ---
 
