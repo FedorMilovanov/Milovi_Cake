@@ -1,0 +1,46 @@
+diff --git a/korporativnye-torty/corporate.css b/korporativnye-torty/corporate.css
+index 0a7ed73..60938a4 100644
+--- a/korporativnye-torty/corporate.css
++++ b/korporativnye-torty/corporate.css
+@@ -1531,12 +1531,13 @@ input[type='range']::-moz-range-thumb {
+   padding-top: 14px;
+   border-top: 1px solid var(--line);
+ }
+-.brief-total dt { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+-.brief-total dd { font-family: var(--serif); font-size: clamp(24px, 2.6vw, 32px); line-height: 1; font-variant-numeric: tabular-nums; }
++.brief-total dt { flex: 0 0 auto; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
++.brief-total dd { min-width: 0; font-family: var(--serif); font-size: clamp(24px, 2.6vw, 32px); line-height: 1; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
+ .brief-total dd.is-long { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.25; letter-spacing: 0.005em; }
+ .brief-total__note { margin-top: 6px; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
+ .brief-total__note[hidden] { display: none; }
+ .brief-total dd small { font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3); margin-left: 0.3em; white-space: nowrap; }
++.brief-total dd.is-long small { display: block; margin: 4px 0 0; white-space: normal; }
+ 
+ .brief-actions { display: grid; gap: 10px; margin-top: 18px; }
+ .brief-actions .btn { width: 100%; }
+diff --git a/korporativnye-torty/corporate.js b/korporativnye-torty/corporate.js
+index a028ec5..0c2fa05 100644
+--- a/korporativnye-torty/corporate.js
++++ b/korporativnye-torty/corporate.js
+@@ -932,12 +932,16 @@
+     var est = briefEstimate();
+     if (preview) preview.textContent = text;
+     if (briefTotal) {
+-      briefTotal.innerHTML = est.html + (est.weight
+-        ? ' <small>· ' + est.weight + '</small>'
+-        : ' <small>· ' + est.note + '</small>');
+       /* длинные формулировки («уточним по весу или числу гостей») не должны
+-         ломаться в две строки крупным кеглем */
+-      briefTotal.classList.toggle('is-long', String(est.total).length > 16);
++         ломаться крупным кеглем вдобавок к пояснению: хвост-пояснение дублирует
++         саму фразу и на телефоне вылезал за карточку */
++      var longTotal = String(est.total).length > 16;
++      /* в хвосте — только короткая единица (вес, штуки); длинные пояснения
++         живут в подписи под итогом и в подсказках у полей */
++      var suffixText = est.weight || (String(est.note || '').length <= 16 ? est.note : '');
++      var suffix = suffixText ? ' <small>· ' + suffixText + '</small>' : '';
++      briefTotal.innerHTML = est.html + suffix;
++      briefTotal.classList.toggle('is-long', longTotal);
+       var totalNotes = [];
+       if (est.hypothetical) totalNotes.push('Формат ещё не выбран — ориентир для бисквитного торта');
+       if (est.caution) totalNotes.push(est.caution.charAt(0).toUpperCase() + est.caution.slice(1));
