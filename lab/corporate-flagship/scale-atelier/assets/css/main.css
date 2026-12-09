@@ -1495,6 +1495,10 @@ input[type='range']::-moz-range-thumb {
 .field-error { margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--error); }
 .field-error[hidden] { display: none; }
 
+/* отдельное сообщение под полями брифа, не привязанное к одному полю */
+#briefConflict { margin: 6px 0 22px; }
+#briefConflict[hidden] { display: none; }
+
 .noscript-note {
   margin: 0 0 22px;
   padding: 14px 16px;
