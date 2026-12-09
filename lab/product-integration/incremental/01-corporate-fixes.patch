@@ -1,3 +1,16 @@
+diff --git a/data/sitemap-lastmod.json b/data/sitemap-lastmod.json
+index 104991a..ee5171c 100644
+--- a/data/sitemap-lastmod.json
++++ b/data/sitemap-lastmod.json
+@@ -119,7 +119,7 @@
+       "date": "2026-12-05"
+     },
+     "/korporativnye-torty/": {
+-      "hash": "d4009d93d73b3784d9d6ad3ed47a65f4a5f489b0d50f2e581e6dca110f29eaad",
++      "hash": "39d0af5bd0e838e740a9007be972cbc0f7ecc6daec46a77e218620a5c57cd81f",
+       "date": "2026-12-09"
+     }
+   }
 diff --git a/korporativnye-torty/corporate.js b/korporativnye-torty/corporate.js
 index 91a428b..eca12a9 100644
 --- a/korporativnye-torty/corporate.js
@@ -24,10 +37,28 @@ index 91a428b..eca12a9 100644
        if (!publicPage) {
          var copied = legacyCopy(buildBriefText());
 diff --git a/korporativnye-torty/index.html b/korporativnye-torty/index.html
-index 8c22949..b57027c 100644
+index 8c22949..7ea0c6c 100644
 --- a/korporativnye-torty/index.html
 +++ b/korporativnye-torty/index.html
-@@ -292,7 +292,7 @@
+@@ -26,6 +26,8 @@
+ <link rel="apple-touch-icon" href="/icon-apple.png?v=20260728r27">
+ <link rel="manifest" href="/manifest.json">
+ <link rel="preload" as="image" href="/img/corporate/hero-main-1180.webp" imagesrcset="/img/corporate/hero-main-780.webp 780w, /img/corporate/hero-main-1180.webp 1180w" imagesizes="(min-width: 1024px) 46vw, 100vw">
++<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-cyrillic-wght-normal.woff2">
++<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jost-cyrillic-wght-normal.woff2">
+ <link rel="stylesheet" href="/css/fonts.css?v=20261102r01">
+ <link rel="stylesheet" href="corporate.css?v=20261209r01">
+ 
+@@ -260,7 +262,7 @@
+ <main id="main">
+ 
+   <!-- ── Hero ──────────────────────────────────────────────────────────── -->
+-  <section class="hero" aria-labelledby="heroTitle">
++  <section class="hero" id="home" aria-labelledby="heroTitle">
+     <div class="container hero__grid">
+       <div class="hero__lead">
+         <p class="eyebrow">
+@@ -292,7 +294,7 @@
            </div>
            <div class="specs__item">
              <dt>Срок изготовления</dt>
@@ -36,7 +67,7 @@ index 8c22949..b57027c 100644
            </div>
            <div class="specs__item">
              <dt>Документы</dt>
-@@ -1109,10 +1109,10 @@
+@@ -1109,10 +1111,10 @@
        <div class="reference__body">
          <h3>Для каких событий</h3>
          <p>Корпоративные торты на заказ в СПб заказывают на юбилей компании, открытие офиса, награждение сотрудников, конференцию, форум или деловой приём. В одном заказе можно соединить большой торт и десерты для кофе-брейка: капкейки, «Павлову», меренговые рулеты и бенто для подарков.</p>
@@ -49,16 +80,3 @@ index 8c22949..b57027c 100644
          <p>Бисквитный торт — от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, свадебный — от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, скульптурный 3D — от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг). Капкейки — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за штуку (от 6 штук одного вкуса), «Павлова» — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за штуку (от 2 штук), меренговый рулет — 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за 1 100 г. Доставка по адресу и дополнительный декор считаются отдельно. Подробные условия — на странице <a href="https://milovicake.ru/dostavka-i-oplata/">«Доставка и оплата»</a>.</p>
  
          <h3>Торт с логотипом и брендированные десерты</h3>
-diff --git a/data/sitemap-lastmod.json b/data/sitemap-lastmod.json
-index 104991a..afb597c 100644
---- a/data/sitemap-lastmod.json
-+++ b/data/sitemap-lastmod.json
-@@ -119,7 +119,7 @@
-       "date": "2026-12-05"
-     },
-     "/korporativnye-torty/": {
--      "hash": "d4009d93d73b3784d9d6ad3ed47a65f4a5f489b0d50f2e581e6dca110f29eaad",
-+      "hash": "0f05d52377e34d463099b0ba0f5c1f4408b54ff4b11929da65259deada0ec343",
-       "date": "2026-12-09"
-     }
-   }
