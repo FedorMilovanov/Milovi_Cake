@@ -586,13 +586,14 @@ p { text-wrap: pretty; }
 .mobile-menu__contact p { margin: 0; }
 .mobile-menu__tel {
   display: inline-block;
-  margin-top: 10px;
+  margin-top: 0;
   font-family: var(--serif);
   font-size: 25px;
   line-height: 1.1;
   color: var(--ink);
   text-decoration: none;
 }
+.mobile-menu__addr { margin-top: 14px !important; color: var(--ink-3); line-height: 1.6; }
 .mobile-menu__links {
   margin-top: 14px !important;
   display: flex;
