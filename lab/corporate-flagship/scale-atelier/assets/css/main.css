@@ -1790,7 +1790,8 @@ input[type='range']::-moz-range-thumb {
 
 @media (max-width: 1024px) {
   .hero__grid { grid-template-columns: minmax(0, 1fr) minmax(0, 0.86fr); gap: 32px; }
-  .hero__title { font-size: clamp(36px, 5.4vw, 58px); }
+  /* 861–1024: колонка текста узкая — иначе H1 рвётся на четыре строки с «торты» отдельно */
+  .hero__title { font-size: clamp(34px, 4.6vw, 54px); }
   .hero__plate { aspect-ratio: 3 / 4; max-height: 560px; }
   .measure-card { left: 14px; bottom: 14px; min-width: 150px; padding: 11px 14px; }
   .measure-card dd { font-size: 22px; }
