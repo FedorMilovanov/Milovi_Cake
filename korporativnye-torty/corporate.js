@@ -231,7 +231,8 @@
   var GUESTS_DOMAIN = 20000;
   var QTY_DOMAIN = 100000;
   var WEIGHT_DOMAIN = 1000;
-  var GUESTS_INDIVIDUAL = 2000;
+  // Outside the interactive calculator domain, construction and price require agreement.
+  var GUESTS_INDIVIDUAL = GUESTS_MAX;
   /* верхняя граница порции: выше — уже не «на гостя», а избыток */
   var PORTION_MAX_HARD = 0.35;
   var PORTION_MIN = 0.15;
@@ -644,6 +645,7 @@
   var printBlock = $('#printBriefText');
   var waLink = $('#waLink');
   var tgLink = $('#tgLink');
+  var maxLink = $('#maxLink');
 
   var dateInput = $('#briefDate');
   var dateError = $('#dateError');
@@ -789,7 +791,7 @@
           html: 'математический ориентир: ' + fmt(sum) + RUB,
           weight: qty + '\u00a0' + plural(qty, 'штука', 'штуки', 'штук'),
           note: 'Арифметика по каталогу: ' + fmt(PRICE.cupcakes.perUnit) + ' ₽/шт',
-          caution: 'больше 500 шт — производство и сроки подтверждаем отдельно, это не подтверждённая мощность'
+          caution: 'крупный тираж — производство и сроки подтверждаем отдельно, это не подтверждённая мощность'
         };
       }
       return {
@@ -827,7 +829,7 @@
       var weightKnown = (knownKg < cfg.minKg ? kgText(kgW) + ' кг (минимум)' : kgText(kgW) + ' кг');
       if (tiered || knownKg > 45 || guests > GUESTS_INDIVIDUAL) {
         var why = tiered ? 'Многоярусная конструкция'
-          : (knownKg > 45 ? 'Вес больше 45 кг' : 'Объём больше ' + fmt(GUESTS_INDIVIDUAL) + ' гостей');
+          : (knownKg > 45 ? 'Вес требует индивидуального согласования' : 'Объём вне диапазона калькулятора');
         return individual('индивидуальный расчёт',
           why + ' — считаем по конструкции, декору и производству; вес — ориентир', weightKnown);
       }
@@ -836,7 +838,7 @@
          Если минимальный заказ сам по себе даёт больше 350 г на гостя
          (камерный заказ на 1–2 человека), это не ошибка — не предупреждаем. */
       var conflictKg = Math.max(knownKg, cfg.minKg);
-      var minDominates = guests > 0 && cfg.minKg / guests >= PORTION_MAX_HARD;
+      var minDominates = guests > 0 && knownKg <= cfg.minKg && cfg.minKg / guests >= PORTION_MAX_HARD;
       var conflict = minDominates ? null : guestWeightConflict(conflictKg);
       if (conflict) {
         conflict.kg = conflictKg;
@@ -870,7 +872,7 @@
     }
     if (guests > GUESTS_INDIVIDUAL) {
       return individual('индивидуальный расчёт',
-        'Объёмы больше ' + fmt(GUESTS_INDIVIDUAL) + ' гостей считаем индивидуально; вес — ориентир', weightText);
+        'Объём вне диапазона калькулятора — считаем индивидуально; вес — ориентир', weightText);
     }
 
     var price = Math.ceil((w.min * cfg.perKg) / 100) * 100;
@@ -1027,7 +1029,7 @@
         gw = 'Онлайн-заявка принимает до ' + fmt(GUESTS_DOMAIN) + ' гостей — напишите или позвоните, обсудим отдельно.';
         gErr = true;
       } else if (g > GUESTS_INDIVIDUAL) {
-        gw = 'Больше ' + fmt(GUESTS_INDIVIDUAL) + ' гостей — объём согласуем индивидуально, значение оставили как есть.';
+        gw = 'Объём вне диапазона калькулятора — согласуем индивидуально, значение оставили как есть.';
       }
     }
     noteField(guestsWarn, gw, gErr);
@@ -1041,7 +1043,7 @@
       } else if (kg > WEIGHT_DOMAIN) {
         ww = 'Онлайн-заявка принимает вес до ' + fmt(WEIGHT_DOMAIN) + ' кг — обсудим по телефону.'; wErr = true;
       } else if (kg > 45) {
-        ww = 'Больше 45 кг — производство и сроки подтверждаем отдельно.';
+        ww = 'Вес требует индивидуального согласования производства и сроков.';
       }
     }
     noteField(weightWarn, ww, wErr);
@@ -1111,7 +1113,7 @@
     var ta = document.createElement('textarea');
     ta.value = text;
     ta.setAttribute('readonly', '');
-    ta.setAttribute('ym-hide-content', '');
+    ta.className = 'ym-hide-content ym-disable-keys';
     ta.style.position = 'fixed';
     ta.style.left = '-9999px';
     document.body.appendChild(ta);
@@ -1142,11 +1144,17 @@
     });
   }
 
-  if (tgLink) {
-    tgLink.addEventListener('click', function () {
-      copyText(buildBriefText(), 'Текст скопирован. Вставьте его в чат Telegram — там останется только отправить.');
+  // Copy during the click gesture before the browser opens the clean chat URL.
+  // If clipboard access is unavailable, the visible preview remains selectable.
+  [[tgLink, 'Telegram'], [maxLink, 'MAX']].forEach(function (pair) {
+    if (!pair[0]) return;
+    pair[0].addEventListener('click', function () {
+      var text = updateBrief();
+      var message = 'Текст скопирован. Вставьте его в чат ' + pair[1] + ' — там останется только отправить.';
+      if (legacyCopy(text)) setStatus(briefStatus, message, 6000);
+      else copyText(text, message);
     });
-  }
+  });
 
   if (waLink) {
     waLink.addEventListener('click', function (e) {
@@ -1164,7 +1172,8 @@
       var a = document.createElement('a');
       a.href = long ? clean : url;
       a.target = '_blank';
-      a.rel = 'noopener';
+      a.rel = 'noopener noreferrer';
+      a.className = 'ym-disable-tracklink';
       a.click();
 
       if (long) {

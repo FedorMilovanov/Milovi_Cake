@@ -7,7 +7,7 @@
      - skipWaiting + clients.claim → обновления подхватываются мгновенно
    ═══════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'milovi-cake-v2026.12.09-r210';
+const CACHE_NAME = 'milovi-cake-v2026.12.09-r211';
 const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
@@ -37,7 +37,7 @@ const PRECACHE = [
   '/gallery/',
   '/korporativnye-torty/',
   '/korporativnye-torty/corporate.css?v=20261209r01',
-  '/korporativnye-torty/corporate.js?v=20261209r01'
+  '/korporativnye-torty/corporate.js?v=20261209r02'
 ];
 
 self.addEventListener('install', (event) => {

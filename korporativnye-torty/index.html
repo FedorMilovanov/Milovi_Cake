@@ -539,7 +539,7 @@
           <h2 id="scaleTitle" style="margin-top:16px">Сколько торта нужно на ваше событие</h2>
         </div>
         <div class="section-head__aside">
-          <p class="section-head__note">Ориентир Milovi Cake — 150–180 г на гостя. Это порция, которую действительно съедают после банкета. Если на столе есть другие десерты, вес можно уменьшить примерно на четверть.</p>
+          <p class="section-head__note">Ориентир Milovi Cake — 150–180 г на гостя. Это предварительный ориентир для расчёта, а не обязательный размер порции. Если на столе есть другие десерты, вес можно уменьшить по согласованию.</p>
         </div>
       </div>
 
@@ -920,7 +920,7 @@
           <h2 id="briefTitle" style="margin-top:16px">Собрать заявку</h2>
         </div>
         <div class="section-head__aside">
-          <p class="section-head__note">Заполните то, что уже известно. Страница сформирует текст заявки — его можно скопировать и отправить в WhatsApp, Telegram или продиктовать по телефону.</p>
+          <p class="section-head__note">Заполните то, что уже известно. Страница сформирует текст заявки — его можно скопировать и отправить в WhatsApp, Telegram, MAX или продиктовать по телефону.</p>
         </div>
       </div>
 
@@ -930,12 +930,13 @@
           поэтому здесь их нет. Цены, форматы и работы — на этой же странице; заявку пришлите напрямую:
           <a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>,
           <a href="https://wa.me/79119038886">WhatsApp</a>,
-          <a href="https://t.me/milovi_cake">Telegram</a>.
+          <a href="https://t.me/milovi_cake">Telegram</a>,
+          <a href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs">MAX</a>.
         </p>
       </noscript>
 
       <div class="brief-grid">
-        <form class="brief-form" id="briefForm" novalidate ym-hide-content>
+        <form class="brief-form ym-hide-content" id="briefForm" novalidate>
           <fieldset class="field-group" style="border:0;padding:0;margin:0 0 24px">
             <legend class="field-label" style="float:none;width:100%">Формат</legend>
             <div class="chip-row" role="group" aria-label="Формат заказа">
@@ -1022,10 +1023,10 @@
             <span>Формируется здесь</span>
           </div>
 
-          <pre class="brief-preview" id="briefPreview" aria-live="polite" ym-hide-content></pre>
+          <pre class="brief-preview ym-hide-content" id="briefPreview" aria-live="polite"></pre>
 
           <dl class="brief-total">
-            <dt>Ориентир по торту</dt>
+            <dt>Ориентир заказа</dt>
             <dd id="briefTotal">от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> <small>· 15–18 кг</small></dd>
           </dl>
           <p class="brief-total__note" id="briefTotalNote" hidden></p>
@@ -1036,15 +1037,15 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15" stroke-linecap="round"/></svg>
             </button>
             <div class="brief-actions__row">
-              <a class="btn btn--ghost" id="waLink" href="https://wa.me/79119038886" ym-disable-tracklink target="_blank" rel="noopener">WhatsApp</a>
-              <a class="btn btn--ghost" id="tgLink" href="https://t.me/milovi_cake" target="_blank" rel="noopener">Telegram</a>
-              <a class="btn btn--ghost" id="maxLink" href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs" target="_blank" rel="noopener">MAX</a>
+              <a class="btn btn--ghost ym-disable-tracklink" id="waLink" href="https://wa.me/79119038886" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn--ghost ym-disable-tracklink" id="tgLink" href="https://t.me/milovi_cake" target="_blank" rel="noopener">Telegram</a>
+              <a class="btn btn--ghost ym-disable-tracklink" id="maxLink" href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs" target="_blank" rel="noopener">MAX</a>
             </div>
             <button class="btn btn--ghost" type="button" id="printBrief" title="Откроется системное окно печати — оттуда можно сохранить в PDF">Бриф для печати</button>
           </div>
 
           <p class="brief-status" id="briefStatus" role="status" aria-live="polite"></p>
-          <p class="brief-note">Страница ничего не отправляет и не передаёт данные на сервер: текст формируется в вашем браузере. Отправляете вы — в удобном канале. Телефон: <a href="tel:+79119038886" style="border-bottom:1px solid var(--line-mid)">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>. Данные, которые вы отправите в WhatsApp или Telegram, обрабатываются по правилам этих сервисов — <a href="https://milovicake.ru/privacy/" style="border-bottom:1px solid var(--line-mid)">политика конфиденциальности</a>.</p>
+          <p class="brief-note">Текст заявки формируется в вашем браузере и не отправляется автоматически. Вы сами выбираете канал передачи. Необязательная аналитика работает только с вашего согласия. Телефон: <a href="tel:+79119038886" style="border-bottom:1px solid var(--line-mid)">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>. Данные, которые вы отправите в WhatsApp, Telegram или MAX, обрабатываются по правилам этих сервисов — <a href="https://milovicake.ru/privacy/" style="border-bottom:1px solid var(--line-mid)">политика конфиденциальности</a>.</p>
         </aside>
       </div>
     </div>
@@ -1190,7 +1191,7 @@
 </div>
 
 <!-- ── Print brief ─────────────────────────────────────────────────────── -->
-<div class="print-brief" id="printBriefBlock" aria-hidden="true" ym-hide-content>
+<div class="print-brief ym-hide-content" id="printBriefBlock" aria-hidden="true">
   <p class="print-brief__title">Milovi Cake — бриф корпоративного заказа</p>
   <p class="p-sub">Санкт-Петербург · корпоративные торты и десерты · milovicake.ru</p>
   <pre id="printBriefText"></pre>
@@ -1202,7 +1203,7 @@
   <p class="p-note">Ориентировочный расчёт. Итоговая стоимость, состав, декор и сроки подтверждаются после согласования с кондитером. Цены каталога: бисквитный торт от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг (от 2 кг), свадебный от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, 3D от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг), капкейки от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/шт (от 6 шт одного вкуса), «Павлова» от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/шт (от 2 шт), меренговый рулет 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за 1 100 г.</p>
 </div>
 
-<script src="corporate.js?v=20261209r01" defer></script>
+<script src="corporate.js?v=20261209r02" defer></script>
 <script defer src="/js/consent-analytics.js?v=20261205r04"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 </body>

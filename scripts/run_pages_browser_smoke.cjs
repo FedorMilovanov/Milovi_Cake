@@ -8,6 +8,8 @@ const OUTPUT = path.join(ROOT, 'test-results', 'pages-artifact');
 const REPORT = path.join(OUTPUT, 'report.json');
 // Fixed release inventory: changing the tagged tests requires an explicit review here.
 const SHARED = [
+  ['corporate-enquiry.spec.js', 'corporate enquiry keeps formats, invalid inputs and prices in sync'],
+  ['corporate-enquiry.spec.js', 'corporate enquiry hands off the same draft without changing contact URLs'],
   ['a11y-catalog-nojs.spec.js', 'catalog remains actionable with JavaScript disabled and real source prices'],
   ['cart-pricing.spec.js', 'maxi bento quotes author decor separately in the preview, cart and message'],
   ['cart-pricing.spec.js', 'cart line keeps type, filling, decor, biscuit and quantity of every position'],
