@@ -52,6 +52,9 @@ ALLOWED_CSS = {
     "css/v20-fixes.css",
     "css/final-fixes.css",
     "css/gallery/gallery-2026.css",
+    # /korporativnye-torty/ — route-scoped landing styles (precedent: css/gallery/).
+    # Not shared with other routes: style.css is 212 KB and every page loads it.
+    "korporativnye-torty/corporate.css",
 }
 
 # Allowed JS files (AI_DO_NOT_TOUCH §9: 6 files)
@@ -63,6 +66,8 @@ ALLOWED_JS = {
     "js/v20-faq-fix.js",
     "js/gallery/main.js",
     "js/gallery/data.js",
+    # /korporativnye-torty/ — route-scoped controller (precedent: js/gallery/main.js).
+    "korporativnye-torty/corporate.js",
 }
 
 # Size budgets (bytes)
@@ -105,6 +110,7 @@ DEV_TOOLING_JS = {
     "tests/bento-critical.spec.js",
     "tests/cart-accessibility.spec.js",
     "tests/lead-handoff.spec.js",
+    "tests/corporate-enquiry.spec.js",
     "tests/lcp-consent.spec.js",
     "tests/video-posters.spec.js",
     "tests/contrast-regressions.spec.js",

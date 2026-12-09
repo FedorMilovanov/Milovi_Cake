@@ -39,6 +39,7 @@ URLS = [
     *LEAN_LANDING_PATHS,
     "/gallery/",
     "/meringue-roll/",
+    "/korporativnye-torty/",
     "/prigorody/pushkin/",
     "/sitemap.xml",
     "/robots.txt",

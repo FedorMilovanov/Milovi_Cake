@@ -39,6 +39,7 @@ ROOT_SUFFIXES = {
 # рантайм. Исключение точечное, по имени файла, и не трогает иконки PWA.
 ARTIFACT_EXCLUDE = re.compile(r'^sheet-[0-9a-z-]*\.png$')
 RUNTIME_DIRS = {
+    'korporativnye-torty',
     'css',
     'js',
     'img',
