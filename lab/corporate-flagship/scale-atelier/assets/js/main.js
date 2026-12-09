@@ -724,7 +724,7 @@
     btn.addEventListener('click', function () {
       brief.format = btn.dataset.pick;
       $$('[data-group="format"]').forEach(function (c) {
-        if (c.dataset.value === btn.dataset.pick) c.setAttribute('aria-pressed', 'true');
+        c.setAttribute('aria-pressed', String(c.dataset.value === btn.dataset.pick));
       });
       updateBrief();
       var briefSection = document.getElementById('brief');
