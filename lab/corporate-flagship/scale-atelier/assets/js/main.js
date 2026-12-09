@@ -175,7 +175,6 @@
   var resTiers = $('#resTiers');
   var drawingSvg = $('#scaleDrawing');
   var drawingTotal = $('#drawingTotal');
-  var drawingMeta = $('#drawingMeta');
   var drawingTitle = $('#drawingTitle');
   var drawingDesc = $('#drawingDesc');
 
@@ -190,17 +189,19 @@
     return '4 яруса или несколько тортов';
   }
 
-  function tierCount(maxWeight) {
-    if (maxWeight <= 3) return 1;
-    if (maxWeight <= 6) return 2;
-    if (maxWeight <= 10) return 3;
+  function tierCount(weight) {
+    if (weight <= 3) return 1;
+    if (weight <= 6) return 2;
+    if (weight <= 10) return 3;
     return 4;
   }
 
   function computeGuests(g) {
     var min = Math.max(MIN_KG, g * PORTION_MIN);
     var max = Math.max(MIN_KG, g * PORTION_MAX);
-    var tiers = tierCount(max);
+    /* ярусность считаем по среднему весу: на границе 9–10,8 кг
+       «4 яруса» выглядели бы неправдой */
+    var tiers = tierCount((min + max) / 2);
     return {
       g: g,
       weightMin: min,
@@ -213,6 +214,8 @@
 
   function renderDrawing(data) {
     if (!drawingSvg) return;
+    /* на узких экранах не тратим место на пустые поля viewBox */
+    var narrow = drawingSvg.clientWidth > 0 && drawingSvg.clientWidth < 430;
     var tiers = Math.min(data.tiers, 4);
     var avg = (data.weightMin + data.weightMax) / 2;
     var tierH = 8.5;                       // cm
@@ -237,7 +240,9 @@
     var plateW = w0 + Math.max(14, 2.4 * scale);
 
     var parts = [];
-    parts.push('<line class="dw-line-soft" x1="34" y1="' + tableY + '" x2="' + (svgW - 20) + '" y2="' + tableY + '"/>');
+    var lineX1 = narrow ? cx - w0 / 2 - 26 : 34;
+    var lineX2 = narrow ? cx + w0 / 2 + 18 : svgW - 20;
+    parts.push('<line class="dw-line-soft" x1="' + lineX1 + '" y1="' + tableY + '" x2="' + lineX2 + '" y2="' + tableY + '"/>');
 
     // plate
     parts.push('<rect class="dw-line-soft" x="' + (cx - plateW / 2) + '" y="' + (tableY - plateH) + '" width="' + plateW + '" height="' + plateH + '" rx="1.5"/>');
@@ -273,17 +278,22 @@
     parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY + 5) + '"/>');
     parts.push('<text class="dw-text-strong" x="' + cx + '" y="' + (dimY + 18) + '" text-anchor="middle">Ø ≈ ' + baseDcm + ' см</text>');
 
-    // portion note
-    parts.push('<text class="dw-text-strong" x="' + (svgW - 24) + '" y="30" text-anchor="end">' + data.g + ' порций</text>');
-    parts.push('<text class="dw-text" x="' + (svgW - 24) + '" y="46" text-anchor="end">по 150–180 г</text>');
-
-    parts.unshift('<title id="drawingTitle">Схема торта для ' + data.g + ' гостей</title>', '<desc id="drawingDesc">Условный разрез многоярусного торта: ' + data.tiers + ' ярус(а), диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.</desc>');
+    parts.unshift('<title id="drawingTitle">Схема торта для ' + data.g + ' гостей</title>', '<desc id="drawingDesc">Условный разрез многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.</desc>');
+    if (narrow) {
+      var vLeft = Math.max(-30, Math.min(dimX - 84, cx - w0 / 2 - 18));
+      var vRight = cx + w0 / 2 + 22;
+      var vTop = Math.max(4, topY - 28);
+      var vBottom = dimY + 32;
+      if (vRight - vLeft < 300) { var mid = (vRight + vLeft) / 2; vLeft = mid - 150; vRight = mid + 150; }
+      drawingSvg.setAttribute('viewBox', vLeft + ' ' + vTop + ' ' + (vRight - vLeft) + ' ' + (vBottom - vTop));
+    } else {
+      drawingSvg.setAttribute('viewBox', '0 0 560 400');
+    }
     drawingSvg.innerHTML = parts.join('');
     if (drawingTotal) drawingTotal.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
-    if (drawingMeta) drawingMeta.textContent = 'Ø ≈ ' + baseDcm + ' см · H ≈ ' + Math.round(totalH) + ' см';
     if (drawingTitle) drawingTitle.textContent = 'Схема торта для ' + data.g + ' гостей';
     if (drawingDesc) {
-      drawingDesc.textContent = 'Условный разрез многоярусного торта: ' + data.tiers + ' ярус(а), диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.';
+      drawingDesc.textContent = 'Условный разрез многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.';
     }
   }
 
@@ -361,7 +371,7 @@
     date: '',
     guests: 100,
     format: 'Пока не определились',
-    logo: 'не нужен',
+    logo: 'нужен',
     company: '',
     contact: '',
     comment: ''

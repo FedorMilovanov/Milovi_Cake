@@ -52,3 +52,6 @@ tests/screenshots/
 
 # Local performance lab (issue #100 measurement harness and LHR evidence)
 .perf-lab/
+
+# Lab build artifacts (zip assembled from lab/corporate-flagship/scale-atelier)
+lab/corporate-flagship/*.zip
