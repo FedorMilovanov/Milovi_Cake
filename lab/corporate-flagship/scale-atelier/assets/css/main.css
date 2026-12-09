@@ -416,7 +416,7 @@ p { text-wrap: pretty; }
   order: -1;
 }
 .rail a:hover { color: var(--ink-2); }
-.rail--off { opacity: 0; pointer-events: none; }
+.rail--off { opacity: 0; pointer-events: none; visibility: hidden; }
 .rail a[aria-current='true'] { color: var(--gold-deep); }
 .rail a[aria-current='true']::before { width: 22px; }
 [data-theme='dark'] .rail a { color: var(--on-dark-muted); }
@@ -1503,7 +1503,7 @@ input[type='range']::-moz-range-thumb {
 }
 .textarea { min-height: 92px; resize: vertical; line-height: 1.6; }
 
-.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
 
 .brief-inline {
   display: none;
@@ -1778,11 +1778,33 @@ input[type='range']::-moz-range-thumb {
 
 @media print {
   body { background: #fff; color: #000; }
-  body > *:not(.print-brief) { display: none !important; }
-  .print-brief { display: block; padding: 0; font-family: 'Jost', sans-serif; color: #111; }
-  .print-brief h1 { font-size: 26px; margin-bottom: 4px; }
-  .print-brief .p-sub { font-size: 12px; color: #555; margin-bottom: 22px; }
-  .print-brief pre {
+  /* обычная печать страницы — черным по белому, без служебных элементов */
+  body:not(.is-printing-brief) .masthead,
+  body:not(.is-printing-brief) .nav,
+  body:not(.is-printing-brief) .menu-btn,
+  body:not(.is-printing-brief) .theme-toggle,
+  body:not(.is-printing-brief) .mobile-cta,
+  body:not(.is-printing-brief) .rail,
+  body:not(.is-printing-brief) .measure-card,
+  body:not(.is-printing-brief) .scale-presets,
+  body:not(.is-printing-brief) .shape-switch,
+  body:not(.is-printing-brief) .slider-wrap,
+  body:not(.is-printing-brief) .hero__actions,
+  body:not(.is-printing-brief) .scale-actions,
+  body:not(.is-printing-brief) .brief-actions,
+  body:not(.is-printing-brief) .print-brief { display: none !important; }
+  body:not(.is-printing-brief) * {
+    color: #000 !important;
+    background: none !important;
+    box-shadow: none !important;
+    border-color: #999 !important;
+  }
+  /* режим «бриф для печати»: печатается только бриф */
+  body.is-printing-brief > *:not(.print-brief) { display: none !important; }
+  body.is-printing-brief .print-brief { display: block; padding: 0; font-family: 'Jost', sans-serif; color: #111; }
+  body.is-printing-brief .print-brief h1 { font-size: 26px; margin-bottom: 4px; }
+  body.is-printing-brief .print-brief .p-sub { font-size: 12px; color: #555; margin-bottom: 22px; }
+  body.is-printing-brief .print-brief pre {
     font-family: 'Jost', sans-serif;
     white-space: pre-wrap;
     font-size: 13px;
@@ -1792,8 +1814,8 @@ input[type='range']::-moz-range-thumb {
     padding: 16px 0;
     margin-bottom: 20px;
   }
-  .print-brief .p-contact { font-size: 12.5px; line-height: 1.8; }
-  .print-brief .p-note { margin-top: 18px; font-size: 10.5px; color: #666; line-height: 1.6; }
+  body.is-printing-brief .print-brief .p-contact { font-size: 12.5px; line-height: 1.8; }
+  body.is-printing-brief .print-brief .p-note { margin-top: 18px; font-size: 10.5px; color: #666; line-height: 1.6; }
 }
 
 /* RESPONSIVE -------------------------------------------------------------- */
@@ -1920,7 +1942,10 @@ input[type='range']::-moz-range-thumb {
   .hero__title { font-size: 35px; }
   .hero__title-tail { font-size: 0.62em; margin-top: 8px; }
   .hero__text { font-size: 15.5px; margin-top: 20px; }
-  .hero__actions .btn { width: 100%; }
+  /* две кнопки в одну строку: фото hero поднимается в первый экран */
+  .hero__actions { gap: 10px; margin-top: 22px; }
+  .hero__actions .btn { width: auto; flex: 1 1 0; min-width: 0; padding-inline: 12px; font-size: 13.5px; letter-spacing: 0.02em; }
+  .hero__actions .btn svg { flex: none; }
   .specs dd { font-size: 13.5px; }
   .specs__item { padding: 12px 12px 12px 0; }
   .specs__item:nth-child(even) { padding-left: 12px; }
@@ -2067,6 +2092,13 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   .hero__actions { margin-top: 16px; }
   .hero__actions .btn { min-height: 44px; padding-block: 10px; }
   .eyebrow { margin-bottom: 14px; }
+}
+
+/* очень узкие экраны: две кнопки hero остаются в строке, ярлык в одну строку */
+@media (max-width: 340px) {
+  .hero__actions { gap: 8px; }
+  .hero__actions .btn { font-size: 12.5px; padding-inline: 8px; gap: 6px; }
+  .hero__actions .btn svg { display: none; }
 }
 
 /* очень узкие экраны: карточка веса компактнее, город в подписи не переносится */

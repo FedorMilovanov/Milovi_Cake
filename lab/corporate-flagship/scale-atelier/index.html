@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Корпоративные торты на заказ в СПб от 2 800 ₽/кг — Milovi Cake</title>
-<meta name="description" content="Торты и десерты для корпоративных событий в Петербурге: от 2 до 15 кг, торт с логотипом, капкейки. Чек НПД, оплата по реквизитам, от 2 800 ₽/кг.">
+<meta name="description" content="Торты и десерты для корпоративных событий в Петербурге: расчёт по числу гостей, торт с логотипом, капкейки. Чек НПД, оплата по реквизитам, от 2 800 ₽/кг.">
 <link rel="canonical" href="https://milovicake.ru/korporativnye-torty/">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <meta name="theme-color" content="#f4ede1" data-light="#f4ede1" data-dark="#14100b">
@@ -80,7 +80,6 @@
           "unitText": "кг",
           "description": "Ориентировочная стоимость бисквитного торта от 2 800 ₽ за килограмм, заказ от 2 кг"
         },
-        "availability": "https://schema.org/InStock",
         "url": "https://milovicake.ru/korporativnye-torty/"
       }
     },
@@ -440,7 +439,7 @@
                 <p class="format__desc">Порционный формат для больших групп. Кремовый декор и надпись — по вашему макету; удобно, когда торт режут не сразу, а десерт раздают поштучно.</p>
                 <ul class="format__facts">
                   <li>От 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за штуку, минимум 6 штук одного вкуса.</li>
-                  <li>Набор можно собрать из нескольких вкусов — кратно шести.</li>
+                  <li>Набор можно собрать из нескольких вкусов; минимум — 6 штук одного вкуса.</li>
                   <li>Упаковка и способ подачи обсуждаются при заказе.</li>
                 </ul>
                 <p class="format__skills"><button class="link-arrow" type="button" data-pick="Капкейки">Взять в заявку</button></p>
@@ -536,7 +535,7 @@
               <dd id="resPortions">100 <small>по 150 г</small></dd>
             </div>
             <div class="scale-result">
-              <dt>Ориентир стоимости</dt>
+              <dt>Бисквит, ориентир</dt>
               <dd id="resPrice">от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span></dd>
             </div>
             <div class="scale-result">
@@ -545,7 +544,7 @@
             </div>
           </dl>
 
-          <p class="scale-note"><strong>Как считаем:</strong> минимальный вес — 150 г на гостя, цена — 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг. Декор, логотип, доставка и сложные конструкции считаются отдельно и подтверждаются после согласования. Вес меньше 2 кг не принимаем. Прямоугольная схема — плита 60 × 40 см и нарезка 5 × 5 см.</p>
+          <p class="scale-note"><strong>Как считаем:</strong> порция 150–180 г на гостя, цена бисквита — 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, минимальный заказ — 2 кг. Прямоугольная схема — плиты до 60 × 40 см с нарезкой 5 × 5 см, число плит подбирается так, чтобы целых порций было не меньше числа гостей. 3D-торты, многоярусные и комбинированные конструкции, декор, логотип и доставка считаются индивидуально и подтверждаются кондитером.</p>
 
           <div class="scale-actions">
             <button class="btn btn--gold" type="button" id="scaleToBrief">
@@ -884,17 +883,23 @@
       </div>
 
       <div class="brief-grid">
-        <form class="brief-form" id="briefForm" novalidate>
+        <form class="brief-form" id="briefForm" novalidate ym-hide-content>
           <fieldset class="field-group" style="border:0;padding:0;margin:0 0 24px">
-            <legend class="field-label" style="float:none;width:100%">Повод</legend>
-            <div class="chip-row" role="group" aria-label="Повод">
-              <button class="chip" type="button" data-group="event" data-value="Юбилей компании" aria-pressed="false">Юбилей компании</button>
-              <button class="chip" type="button" data-group="event" data-value="Корпоративное мероприятие" aria-pressed="false">Корпоратив</button>
-              <button class="chip" type="button" data-group="event" data-value="Конференция или форум" aria-pressed="false">Конференция</button>
-              <button class="chip" type="button" data-group="event" data-value="Подарок клиентам или партнёрам" aria-pressed="false">Подарок клиентам</button>
-              <button class="chip" type="button" data-group="event" data-value="Другое событие" aria-pressed="false">Другое</button>
+            <legend class="field-label" style="float:none;width:100%">Формат</legend>
+            <div class="chip-row" role="group" aria-label="Формат заказа">
+              <button class="chip" type="button" data-group="format" data-value="Торт" aria-pressed="false">Торт</button>
+              <button class="chip" type="button" data-group="format" data-value="Многоярусный торт" aria-pressed="false">Многоярусный</button>
+              <button class="chip" type="button" data-group="format" data-value="3D-торт" aria-pressed="false">3D-торт</button>
+              <button class="chip" type="button" data-group="format" data-value="Капкейки" aria-pressed="false">Капкейки</button>
+              <button class="chip" type="button" data-group="format" data-value="Десерты и наборы" aria-pressed="false">Десерты</button>
+              <button class="chip" type="button" data-group="format" data-value="Пока не определились" aria-pressed="true">Обсудим</button>
             </div>
           </fieldset>
+
+          <div class="field-group field-qty" id="briefQtyGroup" hidden>
+            <label class="field-label" for="briefQty">Количество, шт <em>если знаете</em></label>
+            <input class="input" type="number" id="briefQty" name="qty" min="2" max="5000" step="1" inputmode="numeric" placeholder="например, 150">
+          </div>
 
           <div class="field-row">
             <div class="field-group">
@@ -905,21 +910,20 @@
             <div class="field-group">
               <label class="field-label" for="briefGuests">Гостей</label>
               <input class="input" type="number" id="briefGuests" name="guests" min="1" max="2000" step="1" value="100" inputmode="numeric" aria-describedby="guestsHint">
-              <p class="field-hint" id="guestsHint">Считаем от 20 гостей — меньший заказ обсудим в переписке.</p>
+              <p class="field-hint" id="guestsHint">Число гостей — для ориентира; точный вес или количество обсудим в переписке.</p>
             </div>
           </div>
 
           <p class="brief-inline" id="briefInline" aria-live="polite">Ориентир: 15–18 кг · от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span></p>
 
           <fieldset class="field-group" style="border:0;padding:0;margin:0 0 24px">
-            <legend class="field-label" style="float:none;width:100%">Формат</legend>
-            <div class="chip-row" role="group" aria-label="Формат заказа">
-              <button class="chip" type="button" data-group="format" data-value="Торт" aria-pressed="false">Торт</button>
-              <button class="chip" type="button" data-group="format" data-value="Многоярусный торт" aria-pressed="false">Многоярусный</button>
-              <button class="chip" type="button" data-group="format" data-value="3D-торт" aria-pressed="false">3D-торт</button>
-              <button class="chip" type="button" data-group="format" data-value="Капкейки" aria-pressed="false">Капкейки</button>
-              <button class="chip" type="button" data-group="format" data-value="Десерты и наборы" aria-pressed="false">Десерты</button>
-              <button class="chip" type="button" data-group="format" data-value="Пока не определились" aria-pressed="true">Обсудим</button>
+            <legend class="field-label" style="float:none;width:100%">Повод</legend>
+            <div class="chip-row" role="group" aria-label="Повод">
+              <button class="chip" type="button" data-group="event" data-value="Юбилей компании" aria-pressed="false">Юбилей компании</button>
+              <button class="chip" type="button" data-group="event" data-value="Корпоративное мероприятие" aria-pressed="false">Корпоратив</button>
+              <button class="chip" type="button" data-group="event" data-value="Конференция или форум" aria-pressed="false">Конференция</button>
+              <button class="chip" type="button" data-group="event" data-value="Подарок клиентам или партнёрам" aria-pressed="false">Подарок клиентам</button>
+              <button class="chip" type="button" data-group="event" data-value="Другое событие" aria-pressed="false">Другое</button>
             </div>
           </fieldset>
 
@@ -935,11 +939,11 @@
           <div class="field-row">
             <div class="field-group">
               <label class="field-label" for="briefCompany">Компания <em>необязательно</em></label>
-              <input class="input" type="text" id="briefCompany" name="company" placeholder="Название или сфера" autocomplete="organization">
+              <input class="input" type="text" id="briefCompany" name="company" maxlength="80" placeholder="Название или сфера" autocomplete="organization">
             </div>
             <div class="field-group">
               <label class="field-label" for="briefContact">Контакт <em>необязательно</em></label>
-              <input class="input" type="text" id="briefContact" name="contact" placeholder="Имя, телефон или e-mail" autocomplete="name">
+              <input class="input" type="text" id="briefContact" name="contact" maxlength="80" placeholder="Имя, телефон или e-mail" autocomplete="name">
             </div>
           </div>
 
@@ -955,7 +959,7 @@
             <span>Формируется здесь</span>
           </div>
 
-          <pre class="brief-preview" id="briefPreview" aria-live="polite"></pre>
+          <pre class="brief-preview" id="briefPreview" aria-live="polite" ym-hide-content></pre>
 
           <dl class="brief-total">
             <dt>Ориентир по торту</dt>
@@ -968,7 +972,7 @@
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15" stroke-linecap="round"/></svg>
             </button>
             <div class="brief-actions__row">
-              <a class="btn btn--ghost" id="waLink" href="https://wa.me/79119038886" target="_blank" rel="noopener">WhatsApp</a>
+              <a class="btn btn--ghost" id="waLink" href="https://wa.me/79119038886" ym-disable-tracklink target="_blank" rel="noopener">WhatsApp</a>
               <a class="btn btn--ghost" id="tgLink" href="https://t.me/MiloviCake" target="_blank" rel="noopener">Telegram</a>
             </div>
             <button class="btn btn--ghost" type="button" id="printBrief">Бриф для печати (PDF)</button>
@@ -1043,10 +1047,10 @@
 
         <h3>Как рассчитать вес и стоимость</h3>
         <p>Базовый ориентир — 150–180 г на гостя. Для 50 человек это 7,5–9 кг, для 100 — 15–18 кг, для 150 — 22,5–27 кг. Если на столе есть другие десерты, вес торта уменьшают примерно на четверть. Калькулятор выше показывает минимум по весу и стоимости, но окончательный расчёт зависит от декора и конструкции.</p>
-        <p>Бисквитный торт — от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, свадебный и многоярусный — от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, скульптурный 3D — от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг). Капкейки — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за штуку (от 6 штук одного вкуса), «Павлова» — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за штуку (от 2 штук), меренговый рулет — 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за 1 100 г. Доставка по адресу и дополнительный декор считаются отдельно. Подробные условия — на странице <a href="https://milovicake.ru/dostavka-i-oplata/">«Доставка и оплата»</a>.</p>
+        <p>Бисквитный торт — от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, свадебный — от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, скульптурный 3D — от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг). Капкейки — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за штуку (от 6 штук одного вкуса), «Павлова» — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за штуку (от 2 штук), меренговый рулет — 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за 1 100 г. Доставка по адресу и дополнительный декор считаются отдельно. Подробные условия — на странице <a href="https://milovicake.ru/dostavka-i-oplata/">«Доставка и оплата»</a>.</p>
 
         <h3>Торт с логотипом и брендированные десерты</h3>
-        <p>Логотип на торте воспроизводят печатью на пищевой бумаге, росписью по крему или объёмным элементом. Для сложных знаков нужен векторный макет; для тонких линий и мелкого текста иногда требуется упрощение. Капкейки с логотипом удобно раздавать сотрудникам и клиентам — их заказывают кратно шести штукам одного вкуса. Возможность и способ нанесения подтверждаем до начала работы.</p>
+        <p>Логотип на торте воспроизводят печатью на пищевой бумаге, росписью по крему или объёмным элементом. Для сложных знаков нужен векторный макет; для тонких линий и мелкого текста иногда требуется упрощение. Капкейки с логотипом удобно раздавать сотрудникам и клиентам — их заказывают от шести штук одного вкуса. Возможность и способ нанесения подтверждаем до начала работы.</p>
 
         <h3>Оплата для юридических лиц</h3>
         <p>Торты по безналичному расчёту доступны: исполнитель — самозанятая Виктория Милованова, на каждую оплату формируется чек НПД, оплата проходит по банковским реквизитам. Счёт и договор — по запросу; состав документов согласуем с вашей бухгалтерией до оплаты. Это касается и заказов для event-агентств, которые работают с площадками и компаниями.</p>
@@ -1115,7 +1119,7 @@
 </footer>
 
 <!-- ── Mobile CTA ──────────────────────────────────────────────────────── -->
-<div class="mobile-cta" id="mobileCta" aria-hidden="true">
+<div class="mobile-cta" id="mobileCta" aria-hidden="true" inert>
   <a class="btn btn--ghost" href="#scale">Расчёт веса</a>
   <a class="btn btn--solid" href="#brief">Заявка</a>
 </div>
@@ -1130,7 +1134,7 @@
     Самовывоз: Пулковская ул., 19, Санкт-Петербург, 196158 (м. Звёздная) · Пн–Сб, 10:00–21:00<br>
     Исполнитель: Милованова Виктория Викторовна, плательщик НПД · ИНН 263006403654 · чек НПД на каждую оплату
   </p>
-  <p class="p-note">Ориентировочный расчёт. Итоговая стоимость, состав, декор и сроки подтверждаются после согласования с кондитером. Цены каталога: бисквитный торт от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг (от 2 кг), свадебный и многоярусный от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, 3D от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг), капкейки от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/шт (от 6 шт одного вкуса), «Павлова» от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/шт (от 2 шт), меренговый рулет 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за 1 100 г.</p>
+  <p class="p-note">Ориентировочный расчёт. Итоговая стоимость, состав, декор и сроки подтверждаются после согласования с кондитером. Цены каталога: бисквитный торт от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг (от 2 кг), свадебный от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг, 3D от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг), капкейки от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/шт (от 6 шт одного вкуса), «Павлова» от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span>/шт (от 2 шт), меренговый рулет 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">₽</span> за 1 100 г.</p>
 </div>
 
 <script src="assets/js/main.js" defer></script>

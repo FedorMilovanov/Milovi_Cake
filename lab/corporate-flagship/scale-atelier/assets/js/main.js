@@ -75,28 +75,59 @@
     menuBtn.setAttribute('aria-expanded', 'false');
     menuBtn.setAttribute('aria-label', 'Открыть меню');
     root.classList.remove('menu-open');
+    setBackdropInert(false);
     if (returnFocus) menuBtn.focus();
   }
+  /* всё, что под оверлеем, не должно ловить фокус, пока меню открыто */
+  var menuBackdrop = ['main', 'footer', '.mobile-cta', '.print-brief']
+    .map(function (sel) { return $(sel); })
+    .filter(Boolean);
+  function setBackdropInert(on) {
+    menuBackdrop.forEach(function (el) {
+      if (on) el.setAttribute('inert', '');
+      else el.removeAttribute('inert');
+    });
+  }
+
+  function focusSection(id) {
+    var target = document.getElementById(id);
+    if (!target) return;
+    target.setAttribute('tabindex', '-1');
+    target.focus({ preventScroll: true });
+    target.addEventListener('blur', function () { target.removeAttribute('tabindex'); }, { once: true });
+  }
+
   if (menuBtn && mobileMenu) {
     menuBtn.addEventListener('click', function () {
       var open = menuBtn.getAttribute('aria-expanded') === 'true';
-      if (open) { closeMenu(); return; }
+      if (open) { closeMenu(true); return; }
       mobileMenu.hidden = false;
       mobileMenu.classList.add('is-open');
       menuBtn.setAttribute('aria-expanded', 'true');
       menuBtn.setAttribute('aria-label', 'Закрыть меню');
       root.classList.add('menu-open');
+      setBackdropInert(true);
       var first = mobileMenu.querySelector('a');
       if (first) first.focus({ preventScroll: true });
     });
-    $$('a', mobileMenu).forEach(function (a) { a.addEventListener('click', closeMenu); });
+    $$('a', mobileMenu).forEach(function (a) {
+      a.addEventListener('click', function () {
+        var href = a.getAttribute('href') || '';
+        closeMenu(false);
+        if (href.charAt(0) === '#') {
+          setTimeout(function () { focusSection(href.slice(1)); }, 70);
+        } else {
+          menuBtn.focus();
+        }
+      });
+    });
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
         closeMenu(true);
       }
     });
     window.addEventListener('resize', function () {
-      if (window.innerWidth > 860) closeMenu();
+      if (window.innerWidth > 960) closeMenu();
     });
   }
 
@@ -179,10 +210,31 @@
   var drawingLabel = $('#drawingLabel');
   var drawingTotal = $('#drawingTotal');
 
-  var PRICE_PER_KG = 2800;
-  var MIN_KG = 2;
+  /* ── Единый прайс: только подтверждённые позиции каталога ──────────────
+     Многоярусные корпоративные и 3D-конструкции сверх каталога — индивидуальный
+     расчёт, свадебный тариф 3 000 ₽/кг здесь не применяется.
+     Источник: каталог milovicake.ru (бисквит 2 800/кг от 2 кг, 3D 5 000/кг от 3 кг,
+     капкейки 350 ₽/шт от 6 шт одного вкуса, «Павлова» 350 ₽/шт от 2 шт). */
+  var PRICE = {
+    biscuit: { perKg: 2800, minKg: 2 },
+    cake3d: { perKg: 5000, minKg: 3 },
+    cupcakes: { perUnit: 350, minQty: 6 },
+    pavlova: { perUnit: 350, minQty: 2 }
+  };
+  var GUESTS_MIN = 20;
+  var GUESTS_MAX = 250;
   var PORTION_MIN = 0.15;
   var PORTION_MAX = 0.18;
+
+  function ceilTo(v, step) { return Math.ceil(v / step - 1e-9) * step; }
+
+  /* вес считаем вверх до 0,1 кг, чтобы нижняя граница не занижала заказ */
+  function weightRange(guests, minKg) {
+    var floorKg = minKg || PRICE.biscuit.minKg;
+    var min = ceilTo(Math.max(floorKg, guests * PORTION_MIN), 0.1);
+    var max = Math.max(min, ceilTo(guests * PORTION_MAX, 0.1));
+    return { min: min, max: max };
+  }
 
   function tierWord(n) {
     if (n === 1) return '1 ярус';
@@ -198,13 +250,6 @@
     return many;
   }
 
-  /* в брифе гостей может быть меньше, чем позволяет минимальный заказ — 2 кг (≈20 гостей) */
-  function clampGuests(v) {
-    var g = parseInt(v, 10);
-    if (!g || g < 1) return 0;
-    return Math.min(2000, Math.max(20, g));
-  }
-
   function tierCount(weight) {
     if (weight <= 3) return 1;
     if (weight <= 6) return 2;
@@ -213,18 +258,18 @@
   }
 
   function computeGuests(g) {
-    var min = Math.max(MIN_KG, g * PORTION_MIN);
-    var max = Math.max(MIN_KG, g * PORTION_MAX);
+    var w = weightRange(g, PRICE.biscuit.minKg);
     /* ярусность считаем по среднему весу: на границе 9–10,8 кг
        «4 яруса» выглядели бы неправдой */
-    var tiers = tierCount((min + max) / 2);
+    var tiers = tierCount((w.min + w.max) / 2);
     return {
       g: g,
-      weightMin: min,
-      weightMax: max,
-      price: Math.round((min * PRICE_PER_KG) / 100) * 100,
+      weightMin: w.min,
+      weightMax: w.max,
+      /* нижняя граница цены округляется только вверх */
+      price: Math.ceil((w.min * PRICE.biscuit.perKg) / 100) * 100,
       tiers: tiers,
-      tiersLabel: max > 15 ? '4 яруса или 2 торта' : tierWord(tiers)
+      tiersLabel: w.max > 15 ? '4 яруса или 2 торта' : tierWord(tiers)
     };
   }
 
@@ -235,15 +280,46 @@
 
   function round5(v) { return Math.max(5, Math.round(v / 5) * 5); }
 
-  /* плита: 5 × 5 см на порцию, лист 60 × 40 — предел одной плиты */
+  /* плита: целые квадраты 5 × 5 см на порцию, лист 60 × 40 см — предел одной плиты.
+     Стороны кратны 5 см, вместимость целых порций всегда не меньше числа гостей. */
+  var SHEET_MAX_L = 60;
+  var SHEET_MAX_W = 40;
+
   function sheetSpec(g) {
-    var area = g * CELL_CM * CELL_CM;
-    var n = Math.max(1, Math.ceil(area / SHEET_AREA));
-    var per = area / n;
-    var w = Math.sqrt(per / 1.45);
-    var l = round5(per / w);
-    w = round5(per / l);
-    return { n: n, l: l, w: w, h: SHEET_H, area: per };
+    var cells = Math.max(1, Math.ceil(g));
+    var n = 1;
+    while (n <= 40) {
+      var need = Math.ceil(cells / n) * CELL_CM * CELL_CM;
+      var best = null;
+      var fallback = null;
+      for (var l = 20; l <= SHEET_MAX_L; l += 5) {
+        var w = Math.ceil(need / l / 5) * 5;
+        if (w < 15) w = 15;
+        if (w > SHEET_MAX_W) continue;
+        var area = l * w;
+        if (area < need || area > SHEET_AREA) continue;
+        var ratio = l / w;
+        var cand = { l: l, w: w, area: area, ratio: ratio };
+        if (ratio >= 1.2 && ratio <= 1.8) {
+          if (!best || area < best.area || (area === best.area && Math.abs(ratio - 1.45) < Math.abs(best.ratio - 1.45))) best = cand;
+        } else if (!fallback || area < fallback.area) {
+          fallback = cand;
+        }
+      }
+      if (!best) best = fallback;
+      if (best && Math.floor(best.area / (CELL_CM * CELL_CM)) * n >= cells) {
+        return {
+          n: n,
+          l: best.l,
+          w: best.w,
+          h: SHEET_H,
+          area: best.area / n,
+          cells: Math.floor(best.area / (CELL_CM * CELL_CM)) * n
+        };
+      }
+      n++;
+    }
+    return { n: 1, l: SHEET_MAX_L, w: SHEET_MAX_W, h: SHEET_H, area: SHEET_AREA, cells: Math.floor(SHEET_AREA / 25) };
   }
 
   function sheetLabel(g) {
@@ -519,7 +595,9 @@
     logo: 'нужен',
     company: '',
     contact: '',
-    comment: ''
+    comment: '',
+    qty: '',
+    shape: ''            // снимок формы на момент переноса из калькулятора
   };
 
   var preview = $('#briefPreview');
@@ -555,23 +633,79 @@
     return parts[2] + '.' + parts[1] + '.' + parts[0];
   }
 
+  function kgText(v) { return num(v, 1).replace(',0', ''); }
+
+  function qtyValue() {
+    var v = parseInt(brief.qty, 10);
+    return v > 0 ? v : 0;
+  }
+
+  function individual(total, note, weight) {
+    return { total: total, html: total, weight: weight || '', note: note, individual: true };
+  }
+
+  /* Смета брифа: считается по формату и подтверждённому прайсу каталога.
+     Многоярусные, 3D-конструкции сверх каталога, большие объёмы и десертные
+     наборы — индивидуальный расчёт, без выдуманных цифр. */
   function briefEstimate() {
-    if (brief.format === 'Капкейки') {
-      return { total: 'от 350 ₽ за штуку', html: 'от 350 ' + RUB + ' за штуку', weight: '', note: 'Капкейки — минимум 6 шт. одного вкуса' };
+    var fmtName = brief.format;
+    var guests = parseInt(brief.guests, 10) || 0;
+
+    if (fmtName === 'Капкейки') {
+      var minQ = PRICE.cupcakes.minQty;
+      var q = qtyValue();
+      if (!q) {
+        return individual('по количеству', 'Капкейки — ' + fmt(PRICE.cupcakes.perUnit) + ' ₽/шт, минимум ' + minQ + ' шт одного вкуса. Укажите число штук', '');
+      }
+      var sumMin = minQ * PRICE.cupcakes.perUnit;
+      if (q < minQ) {
+        return {
+          total: 'минимум ' + minQ + ' шт — от ' + fmt(sumMin) + ' ₽',
+          html: 'минимум ' + minQ + ' шт — от ' + fmt(sumMin) + RUB,
+          weight: q + '\u00a0' + plural(q, 'штука', 'штуки', 'штук'),
+          note: 'Минимальный заказ капкейков — ' + minQ + ' шт одного вкуса'
+        };
+      }
+      var sum = q * PRICE.cupcakes.perUnit;
+      return {
+        total: 'от ' + fmt(sum) + ' ₽',
+        html: 'от ' + fmt(sum) + RUB,
+        weight: q + '\u00a0' + plural(q, 'штука', 'штуки', 'штук'),
+        note: fmt(PRICE.cupcakes.perUnit) + ' ₽/шт, ' + 'минимум ' + minQ + ' шт одного вкуса'
+      };
     }
-    if (brief.format === 'Десерты и наборы') {
-      return { total: 'по составу', html: 'по составу', weight: '', note: '«Павлова» от 350 ₽/шт., рулет 2 500 ₽ за 1 100 г' };
+
+    if (fmtName === 'Десерты и наборы') {
+      return individual('по составу',
+        '«Павлова» 350 ₽/шт (от 2 шт), меренговый рулет 2 500 ₽ за 1 100 г, бенто от 1 600 ₽ — состав и сумму соберём в переписке', '');
     }
-    var g = clampGuests(brief.guests);
-    var min = Math.max(MIN_KG, g * PORTION_MIN);
-    var max = Math.max(MIN_KG, g * PORTION_MAX);
-    var weight = Math.abs(max - min) < 0.05 ? num(min, 1).replace(',0', '') + ' кг'
-      : num(min, 1).replace(',0', '') + '–' + num(max, 1).replace(',0', '') + ' кг';
+
+    var cfg = fmtName === '3D-торт' ? PRICE.cake3d : PRICE.biscuit;
+    if (!guests) {
+      return individual('уточним по числу гостей', 'Число гостей не указано — вес и стоимость назовём после уточнения', '');
+    }
+
+    var w = weightRange(guests, cfg.minKg);
+    var belowMin = guests * PORTION_MIN < cfg.minKg;
+    var weightText = (w.max - w.min < 0.05 ? kgText(w.min) : kgText(w.min) + '–' + kgText(w.max)) + ' кг' +
+      (belowMin ? ' (минимум)' : '');
+
+    if (fmtName === 'Многоярусный торт') {
+      return individual('индивидуальный расчёт',
+        'Многоярусные и комбинированные конструкции считаем по составу и декору; вес — ориентир', weightText);
+    }
+    if (guests > GUESTS_MAX) {
+      return individual('индивидуальный расчёт',
+        'Объёмы больше ' + GUESTS_MAX + ' гостей считаем индивидуально; вес — ориентир', weightText);
+    }
+
+    var price = Math.ceil((w.min * cfg.perKg) / 100) * 100;
+    var minNote = w.min <= cfg.minKg ? 'Минимальный заказ — ' + cfg.minKg + ' кг; ' : '';
     return {
-      total: 'от ' + fmt(Math.round((min * PRICE_PER_KG) / 100) * 100) + ' ₽',
-      html: 'от ' + fmt(Math.round((min * PRICE_PER_KG) / 100) * 100) + RUB,
-      weight: weight,
-      note: 'При 150–180 г на гостя и цене от 2 800 ₽/кг'
+      total: 'от ' + fmt(price) + ' ₽',
+      html: 'от ' + fmt(price) + RUB,
+      weight: weightText,
+      note: minNote + '150–180 г на гостя, ' + fmt(cfg.perKg) + ' ₽/кг'
     };
   }
 
@@ -579,10 +713,16 @@
     var lines = ['Заявка на корпоративный заказ Milovi Cake'];
     lines.push('Повод: ' + (brief.event || 'уточним при обсуждении'));
     lines.push('Дата: ' + (isValidDate(brief.date) ? ruDate(brief.date) : 'уточняется'));
-    if (brief.guests) lines.push('Гостей: ' + brief.guests);
-    var bg = clampGuests(brief.guests);
-    if (brief.guests >= 20) lines.push('Форма торта: ' + (state.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(bg).toLowerCase() : 'ярусами'));
+    var guests = parseInt(brief.guests, 10) || 0;
+    lines.push('Гостей: ' + (guests > 0 ? guests : 'уточним'));
+    if (brief.format === 'Торт' && brief.shape && guests >= GUESTS_MIN && guests <= GUESTS_MAX) {
+      lines.push('Форма торта: ' + (brief.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(guests).toLowerCase() : 'ярусами'));
+    }
     lines.push('Формат: ' + brief.format);
+    var qty = qtyValue();
+    if (qty && (brief.format === 'Капкейки' || brief.format === 'Десерты и наборы')) {
+      lines.push('Количество: ' + qty + ' шт');
+    }
     lines.push('Логотип: ' + brief.logo);
     if (brief.company) lines.push('Компания: ' + brief.company);
     if (brief.contact) lines.push('Контакт: ' + brief.contact);
@@ -605,7 +745,9 @@
       briefInline.textContent = 'Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total;
     }
     if (printBlock) printBlock.textContent = text;
-    if (waLink) waLink.href = 'https://wa.me/79119038886?text=' + encodeURIComponent(text);
+    /* Ссылка на WhatsApp собирается только в момент нажатия: до явной передачи
+       адрес не содержит текста заявки (иначе контакт/компания попадают в href,
+       а оттуда — в outbound-клики и вебвизор). */
     return text;
   }
 
@@ -623,6 +765,7 @@
       if (group === 'format') brief.format = value;
       if (group === 'logo') brief.logo = value;
       setChipGroup(group, value);
+      syncFormatFields();
       updateBrief();
     });
   });
@@ -663,6 +806,23 @@
       updateBrief();
     });
   }
+
+  var qtyGroup = $('#briefQtyGroup');
+  var qtyInput = $('#briefQty');
+  if (qtyInput) {
+    qtyInput.addEventListener('input', function () {
+      var v = parseInt(qtyInput.value, 10);
+      brief.qty = isNaN(v) ? '' : Math.max(0, Math.min(5000, v));
+      updateBrief();
+    });
+  }
+
+  /* количество в штуках нужно только для поштучных форматов */
+  function syncFormatFields() {
+    var unit = brief.format === 'Капкейки' || brief.format === 'Десерты и наборы';
+    if (qtyGroup) qtyGroup.hidden = !unit;
+  }
+  syncFormatFields();
 
   [['#briefCompany', 'company'], ['#briefContact', 'contact'], ['#briefComment', 'comment']].forEach(function (pair) {
     var el = $(pair[0]);
@@ -715,13 +875,28 @@
 
   if (waLink) {
     waLink.addEventListener('click', function () {
-      updateBrief();
+      var text = updateBrief();
+      var url = 'https://wa.me/79119038886?text=' + encodeURIComponent(text);
+      /* очень длинное сообщение в URL может не дойти до клиента — тогда
+         копируем текст и открываем чистый чат */
+      if (url.length > 2600 && legacyCopy(text)) {
+        waLink.href = 'https://wa.me/79119038886';
+        setStatus(briefStatus, 'Заявка длинная — текст скопирован, вставьте его в чат WhatsApp.', 9000);
+        return;
+      }
+      waLink.href = url;
       setStatus(briefStatus, 'Открываем WhatsApp с готовым текстом — отправьте его, когда будете готовы.', 7000);
     });
   }
 
   function printBrief() {
     updateBrief();
+    document.body.classList.add('is-printing-brief');
+    var done = function () {
+      document.body.classList.remove('is-printing-brief');
+      window.removeEventListener('afterprint', done);
+    };
+    window.addEventListener('afterprint', done);
     window.print();
   }
   ['#printBrief', '#printBriefTop'].forEach(function (sel) {
@@ -732,13 +907,26 @@
   var copyLinkBtn = $('#copyLink');
   if (copyLinkBtn) {
     copyLinkBtn.addEventListener('click', function () {
-      var link = window.location.href.split('#')[0] + '#brief';
+      /* ссылка имеет смысл только на опубликованной странице; на file://,
+         localhost и в превью честно предлагаем текст заявки */
+      var publicPage = /^https?:$/.test(location.protocol) &&
+        !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+      if (!publicPage) {
+        var copied = legacyCopy(buildBriefText());
+        setStatus($('#linkStatus'), copied
+          ? 'Публичной страницы пока нет — скопировали текст заявки: его можно переслать или распечатать.'
+          : 'Публичной страницы пока нет. Текст заявки — в блоке «Текст заявки», его можно распечатать.', 9000);
+        return;
+      }
+      /* без query: в адресе не должно быть ничего, кроме маршрута и якоря */
+      var link = location.origin + location.pathname + '#brief';
       function done() {
-        setStatus($('#linkStatus'), 'Ссылка скопирована — её можно переслать руководителю или в бухгалтерию.', 6000);
+        setStatus($('#linkStatus'), 'Ссылка на страницу скопирована. Она открывает пустой бриф — заполненные данные по ссылке не передаются.', 8000);
       }
       function fail() {
-        setStatus($('#linkStatus'), legacyCopy(link) ? 'Ссылка скопирована — её можно переслать руководителю или в бухгалтерию.' :
-          'Не удалось скопировать автоматически — адрес: ' + link, 9000);
+        setStatus($('#linkStatus'), legacyCopy(link)
+          ? 'Ссылка на страницу скопирована (заполненный бриф по ней не передаётся).'
+          : 'Не удалось скопировать автоматически — адрес: ' + link, 9000);
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(link).then(done).catch(fail);
@@ -770,6 +958,7 @@
     scaleToBrief.addEventListener('click', function () {
       if (guestsInput) guestsInput.value = String(state.guests);
       brief.guests = state.guests;
+      brief.shape = state.shape;
       updateBrief();
       var briefSection = document.getElementById('brief');
       if (briefSection) briefSection.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
@@ -785,7 +974,11 @@
   var footer = $('.footer');
   if (rail && footer && 'IntersectionObserver' in window) {
     new IntersectionObserver(function (entries) {
-      rail.classList.toggle('rail--off', entries[0].isIntersecting);
+      var off = entries[0].isIntersecting;
+      rail.classList.toggle('rail--off', off);
+      rail.setAttribute('aria-hidden', off ? 'true' : 'false');
+      if (off) rail.setAttribute('inert', '');
+      else rail.removeAttribute('inert');
     }, { threshold: 0.02 }).observe(footer);
   }
 
