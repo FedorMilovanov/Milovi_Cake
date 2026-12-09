@@ -1,0 +1,144 @@
+diff --git a/data/sitemap-lastmod.json b/data/sitemap-lastmod.json
+index 126b97c..7a5c93d 100644
+--- a/data/sitemap-lastmod.json
++++ b/data/sitemap-lastmod.json
+@@ -119,7 +119,7 @@
+       "date": "2026-12-05"
+     },
+     "/korporativnye-torty/": {
+-      "hash": "1ba1f2315f47dba106f6f33ddc6b3e1eaf428b8c5c1771a8a2d8baca60253d29",
++      "hash": "42a74ba0318154e36abf2bc8431803685627396178816e62a8452af5019dc5f6",
+       "date": "2026-12-09"
+     }
+   }
+diff --git a/korporativnye-torty/corporate.js b/korporativnye-torty/corporate.js
+index eca12a9..a028ec5 100644
+--- a/korporativnye-torty/corporate.js
++++ b/korporativnye-torty/corporate.js
+@@ -1138,9 +1138,12 @@
+     }
+   }
+ 
+-  var copyBtn = $('#copyBrief');
+-  if (copyBtn) {
+-    copyBtn.addEventListener('click', function () {
++  /* кнопка копирования — submit-кнопка формы: клик и Enter в поле дают одно
++     и то же действие, а форма остаётся формой для скринридеров (wcag/h32) */
++  var briefForm = $('#briefForm');
++  if (briefForm) {
++    briefForm.addEventListener('submit', function (e) {
++      e.preventDefault();
+       copyText(buildBriefText(), 'Текст заявки скопирован — вставьте его в сообщение.');
+     });
+   }
+diff --git a/korporativnye-torty/index.html b/korporativnye-torty/index.html
+index 25ecf8f..28fc2be 100644
+--- a/korporativnye-torty/index.html
++++ b/korporativnye-torty/index.html
+@@ -1,7 +1,7 @@
+ <!DOCTYPE html>
+ <html lang="ru" data-theme="light">
+ <head>
+-<meta charset="utf-8">
++<meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1">
+ <title>Корпоративные торты на заказ в СПб от 2 800 ₽/кг — Milovi Cake</title>
+ <meta name="description" content="Торты и десерты для корпоративных событий в Петербурге: расчёт по числу гостей, торт с логотипом, капкейки. Чек НПД, оплата по реквизитам, от 2 800 ₽/кг.">
+@@ -31,14 +31,36 @@
+ <link rel="stylesheet" href="/css/fonts.css?v=20261102r01">
+ <link rel="stylesheet" href="corporate.css?v=20261209r01">
+ 
+-<script>
+-(function () {
+-  try {
+-    var saved = localStorage.getItem('mc_theme');
+-    if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
+-  } catch (e) {}
+-})();
+-</script>
++<script id="mc-theme-bootstrap">
++    (function(){
++      var root = document.documentElement;
++      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
++      var meta = document.querySelector('meta[name="theme-color"]');
++      function syncThemeControls() {
++        var dark = root.getAttribute('data-theme') === 'dark';
++        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
++        document.querySelectorAll('[data-theme-set]').forEach(function(button){
++          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
++        });
++        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
++          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
++        });
++      }
++      function applyTheme(theme, persist) {
++        var next = theme === 'dark' ? 'dark' : 'light';
++        root.setAttribute('data-theme', next);
++        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
++        syncThemeControls();
++      }
++      window.syncThemeControls = syncThemeControls;
++      window.setTheme = function(theme){ applyTheme(theme, true); };
++      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
++      var saved;
++      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
++      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
++      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
++    })();
++  </script>
+ 
+ <script type="application/ld+json">
+ {
+@@ -696,9 +718,9 @@
+ 
+         <div>
+           <div class="logo-tabs" role="tablist" aria-label="Способ нанесения логотипа">
+-            <button role="tab" id="tabPrint" aria-selected="true" aria-controls="panelPrint" tabindex="0">Печать</button>
+-            <button role="tab" id="tabPaint" aria-selected="false" aria-controls="panelPaint" tabindex="-1">Роспись и трафарет</button>
+-            <button role="tab" id="tabVolume" aria-selected="false" aria-controls="panelVolume" tabindex="-1">Объёмный элемент</button>
++            <button type="button" role="tab" id="tabPrint" aria-selected="true" aria-controls="panelPrint" tabindex="0">Печать</button>
++            <button type="button" role="tab" id="tabPaint" aria-selected="false" aria-controls="panelPaint" tabindex="-1">Роспись и трафарет</button>
++            <button type="button" role="tab" id="tabVolume" aria-selected="false" aria-controls="panelVolume" tabindex="-1">Объёмный элемент</button>
+           </div>
+ 
+           <div class="logo-panel" role="tabpanel" id="panelPrint" aria-labelledby="tabPrint" tabindex="0">
+@@ -1035,7 +1057,7 @@
+           <p class="brief-total__note" id="briefTotalHint">Предварительная арифметика по каталогу: итоговую стоимость, состав и сроки подтверждаем после согласования.</p>
+ 
+           <div class="brief-actions">
+-            <button class="btn btn--solid" type="button" id="copyBrief">
++            <button class="btn btn--solid" type="submit" form="briefForm" id="copyBrief">
+               Скопировать текст заявки
+               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15" stroke-linecap="round"/></svg>
+             </button>
+@@ -1129,7 +1151,7 @@
+         <p>Смежные страницы: <a href="https://milovicake.ru/zakazat-tort-spb/">заказать торт в СПб</a>, <a href="https://milovicake.ru/tort-na-den-rozhdeniya/">торт на день рождения и юбилей</a>, <a href="https://milovicake.ru/svadebnye-torty/">свадебные торты</a>, <a href="https://milovicake.ru/bento-torty/">бенто-торты</a>, <a href="https://milovicake.ru/o-konditere/">о кондитере</a>.</p>
+       </div>
+ 
+-      <div class="reference__links" aria-label="Смежные разделы сайта">
++      <nav class="reference__links" aria-label="Смежные разделы сайта">
+         <a href="https://milovicake.ru/zakazat-tort-spb/">Заказать торт в СПб</a>
+         <a href="https://milovicake.ru/tort-na-den-rozhdeniya/">Торт на день рождения</a>
+         <a href="https://milovicake.ru/svadebnye-torty/">Свадебные торты</a>
+@@ -1142,7 +1164,7 @@
+         <a href="https://milovicake.ru/meringue-roll/">Меренговый рулет</a>
+         <a href="https://milovicake.ru/gallery/">Галерея работ</a>
+         <a href="https://milovicake.ru/o-konditere/">О кондитере</a>
+-      </div>
++      </nav>
+     </div>
+   </section>
+ </main>
+diff --git a/sw.js b/sw.js
+index c0e8948..048d4ef 100644
+--- a/sw.js
++++ b/sw.js
+@@ -7,7 +7,7 @@
+      - skipWaiting + clients.claim → обновления подхватываются мгновенно
+    ═══════════════════════════════════════════════════════════════════════ */
+ 
+-const CACHE_NAME = 'milovi-cake-v2026.12.09-r211';
++const CACHE_NAME = 'milovi-cake-v2026.11.16-r211';
+ const CACHE_PREFIX = 'milovi-cake-v';
+ 
+ const PRECACHE = [

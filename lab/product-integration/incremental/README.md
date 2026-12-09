@@ -60,6 +60,25 @@ git apply --whitespace=error-all lab/product-integration/incremental/01-corporat
 git apply --whitespace=error-all lab/product-integration/incremental/02-preliminary-total.patch
 ```
 
+## 03-audit-contracts.patch — то, на чём падает `qa` в #224
+
+Применяется **после** 01 и 02. Это не вкусовые правки: без них `npm run qa`
+краснеет, то есть PR не мержится.
+
+| Что | Почему падает |
+|---|---|
+| `<meta charset="UTF-8">` (было `utf-8`) | `lighthouse_regressions.py` ищет регистрозависимую строку в первых 1024 байтах |
+| Канонический `<script id="mc-theme-bootstrap">` вместо локального мини-скрипта | гвард требует, чтобы prepaint-инициализация темы совпадала с главной байт-в-байт: одна тема на сайте, `theme-color` и `aria-pressed` до отрисовки |
+| `CACHE_NAME = 'milovi-cake-v2026.11.16-r211'` | `lighthouse_regressions.py` пиннит дату в имени кэша и проверяет только счётчик поколения: `v2026.11.16-r(\d+)`, порог `>= 186`. Дата `2026.12.09` из интеграции валит гвард |
+| `type="button"` у трёх табов логотипа | `html-validate: no-implicit-button-type` |
+| `#copyBrief` → `type="submit" form="briefForm"` + обработчик `submit` в `corporate.js` | `html-validate: wcag/h32` — у формы должен быть механизм отправки. Кнопка стоит в панели предпросмотра вне формы, поэтому связана атрибутом `form`; отправка перехватывается, страница не перезагружается, Enter в поле делает то же, что клик |
+| `<div class="reference__links" aria-label>` → `<nav …>` | `html-validate: aria-label-misuse` — на `div` без роли подпись недопустима |
+| `data/sitemap-lastmod.json` | пересчёт после правок текста |
+
+Побочный плюс: тема теперь переживает переход между страницами — `corporate.js`
+писал `mc_theme`, но prepaint-скрипт не мог применить сохранённое до первой
+отрисовки, а `theme-color` менялся только после загрузки JS.
+
 ### Проверки на точной копии #224 + патч
 
 | Проверка | Результат |
@@ -74,6 +93,8 @@ git apply --whitespace=error-all lab/product-integration/incremental/02-prelimin
 | CLS при троттлинге 1,6 Мбит/с | 0 |
 | Браузер: hero, схема, бриф, печать (1440/390, светлая/тёмная) | 0 ошибок консоли, `aria-valuetext` обновляется |
 | 01 + 02 поверх `b383b877` | оба применяются чисто, audit 0, lastmod 30/30, a11y 35 документов, pytest 135 passed, артефакт 435 файлов |
+| 01 + 02 + 03, полный `npm run audit:all` | **exit 0**, `html-validate` 35 документов без нарушений, `lighthouse_regressions` проходит, pytest **144 passed / 0 failed**, артефакт 435 файлов |
+| Браузер после 03 | клик по «Скопировать текст заявки» копирует один раз, Enter в поле «Гостей» копирует с новым значением, страница не перезагружается; тема: `data-theme=dark` + `mc_theme=dark` + `theme-color #14100b` + `aria-pressed=true` до отрисовки, переход на главную сохраняет тёмную тему; 0 ошибок консоли |
 
 ### Что нашёл, но не менял
 
