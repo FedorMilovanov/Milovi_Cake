@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Корпоративные торты для компаний в СПб | Milovi Cake</title>
+<title>Корпоративные торты на заказ в СПб от 2 800 ₽/кг — Milovi Cake</title>
 <meta name="description" content="Торты и десерты для корпоративных событий в Петербурге: от 2 до 15 кг, торт с логотипом, капкейки. Чек НПД, оплата по реквизитам, от 2 800 ₽/кг.">
 <link rel="canonical" href="https://milovicake.ru/korporativnye-torty/">
 <meta name="robots" content="index, follow, max-image-preview:large">
@@ -14,7 +14,7 @@
 <meta property="og:site_name" content="Milovi Cake">
 <meta property="og:locale" content="ru_RU">
 <meta property="og:url" content="https://milovicake.ru/korporativnye-torty/">
-<meta property="og:title" content="Корпоративные торты и десерты — Milovi Cake, Санкт-Петербург">
+<meta property="og:title" content="Корпоративные торты на заказ в СПб от 2 800 ₽/кг — Milovi Cake">
 <meta property="og:description" content="Большие торты, торт с логотипом компании, капкейки и наборы для корпоративных событий. Расчёт на число гостей, чек НПД, оплата по реквизитам.">
 <meta property="og:image" content="https://milovicake.ru/img/gallery/gallery-13-hd.webp">
 <meta property="og:image:alt" content="Торт Milovi Cake с чёрно-золотым декоративным оформлением">
@@ -1682,7 +1682,9 @@ input[type='range']::-moz-range-thumb {
   padding-bottom: 38px;
   border-bottom: 1px solid var(--line-dark);
 }
-.footer__brand .brand__mark { font-size: 26px; color: var(--on-dark); }
+.footer__brandlink { display: inline-block; text-decoration: none; }
+.footer__brandlink:hover .brand__mark { color: var(--gold); }
+.footer__brand .brand__mark { font-size: 26px; color: var(--on-dark); transition: color 0.22s var(--ease); }
 .footer__brand .brand__sub { color: var(--on-dark-muted); display: block; margin-top: 4px; }
 .footer__tagline { margin-top: 16px; font-size: 14px; line-height: 1.7; color: var(--on-dark-muted); max-width: 34ch; }
 .footer h3 {
@@ -1875,7 +1877,7 @@ input[type='range']::-moz-range-thumb {
   .btn { min-height: 50px; }
   .brief-inline { display: block; }
   .logo-scheme { position: static; }
-  body { padding-bottom: 78px; }
+  .footer { padding-bottom: 88px; }
   .footer__top { grid-template-columns: 1fr; }
   .footer__brand { grid-column: auto; }
 }
@@ -1996,7 +1998,7 @@ input[type='range']::-moz-range-thumb {
 @supports (padding: env(safe-area-inset-bottom)) {
   @media (max-width: 860px) {
     .mobile-cta { bottom: calc(12px + env(safe-area-inset-bottom)); }
-    body { padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
+    .footer { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
   }
 }
 
@@ -2194,7 +2196,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
 
 <!-- ── Masthead ────────────────────────────────────────────────────────── -->
 <header class="masthead" id="masthead">
-  <a class="brand" href="#top" aria-label="Milovi Cake — корпоративным клиентам, к началу страницы">
+  <a class="brand" href="https://milovicake.ru/" aria-label="Milovi Cake, корпоративным клиентам — на главную страницу сайта">
     <span class="brand__mark">Milovi Cake</span>
     <span class="brand__sub">Корпоративным клиентам</span>
   </a>
@@ -3113,7 +3115,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   <div class="container">
     <div class="footer__top">
       <div class="footer__brand">
-        <span class="brand__mark">Milovi Cake</span>
+        <a class="footer__brandlink" href="https://milovicake.ru/"><span class="brand__mark">Milovi Cake</span></a>
         <span class="brand__sub">Корпоративным клиентам</span>
         <p class="footer__tagline">Авторские торты и десерты ручной работы. Частная кондитерская Виктории Миловановой, Санкт-Петербург.</p>
       </div>
@@ -3126,6 +3128,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
           <li><a href="#logo">Логотип</a></li>
           <li><a href="#process">Порядок заказа</a></li>
           <li><a href="#brief">Заявка</a></li>
+          <li><a href="https://milovicake.ru/#catalog">Каталог на сайте</a></li>
         </ul>
       </div>
 
