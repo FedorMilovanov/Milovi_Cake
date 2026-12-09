@@ -5,7 +5,7 @@
 (function () {
   'use strict';
 
-  var RUB = '<span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">\u20bd</span>';
+  var RUB = '<span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">\u20bd</span>';
 
   var $ = function (sel, root) { return (root || document).querySelector(sel); };
   var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
@@ -515,7 +515,7 @@
     state.guests = g;
     var data = computeGuests(g);
 
-    if (guestsOut) guestsOut.innerHTML = g + '<small>чел.</small>';
+    if (guestsOut) guestsOut.innerHTML = g + ' <small>чел.</small>';
     if (resWeight) resWeight.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
     if (resPortions) resPortions.innerHTML = g + ' <small>по 150–180 г</small>';
     if (resPrice) resPrice.innerHTML = 'от ' + fmt(data.price) + RUB;
@@ -787,11 +787,14 @@
         return conflictEst;
       }
       var priceKnown = Math.ceil((kgW * cfg.perKg) / 100) * 100;
+      var undecided = fmtName === 'Пока не определились';
       return {
         total: 'от ' + fmt(priceKnown) + ' ₽',
         html: 'от ' + fmt(priceKnown) + RUB,
         weight: weightKnown,
-        note: 'Вес из заявки, ' + fmt(cfg.perKg) + ' ₽/кг'
+        hypothetical: undecided,
+        note: (undecided ? 'Формат ещё не выбран — считаем по бисквитному торту. ' : '') +
+          'Вес из заявки, ' + fmt(cfg.perKg) + ' ₽/кг'
       };
     }
 
@@ -813,10 +816,11 @@
     var minNote = w.min <= cfg.minKg ? 'Минимальный заказ — ' + cfg.minKg + ' кг; ' : '';
     var hypothetical = fmtName === 'Пока не определились';
     return {
-      total: hypothetical ? 'ориентир бисквита — от ' + fmt(price) + ' ₽' : 'от ' + fmt(price) + ' ₽',
-      html: hypothetical ? 'ориентир бисквита — от ' + fmt(price) + RUB : 'от ' + fmt(price) + RUB,
+      total: 'от ' + fmt(price) + ' ₽',
+      html: 'от ' + fmt(price) + RUB,
       weight: weightText,
-      note: (hypothetical ? 'Формат не выбран: показан ориентир для бисквитного торта. ' : '') +
+      hypothetical: hypothetical,
+      note: (hypothetical ? 'Формат ещё не выбран — считаем по бисквитному торту. ' : '') +
         minNote + '150–180 г на гостя, ' + fmt(cfg.perKg) + ' ₽/кг'
     };
   }
@@ -845,7 +849,8 @@
     if (brief.contact) lines.push('Контакт: ' + brief.contact);
     if (brief.comment) lines.push('Комментарий: ' + brief.comment);
     var est = briefEstimate();
-    lines.push('Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total);
+    lines.push('Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total +
+      (est.hypothetical ? ' (если бисквит)' : ''));
     lines.push('');
     lines.push('Отправлено со страницы «Корпоративным клиентам» — milovicake.ru');
     return lines.join('\n');
@@ -856,10 +861,18 @@
     var est = briefEstimate();
     if (preview) preview.textContent = text;
     if (briefTotal) {
-      briefTotal.innerHTML = est.html + (est.weight ? ' <small>· ' + est.weight + '</small>' : ' <small>· ' + est.note + '</small>');
+      briefTotal.innerHTML = est.html + (est.weight
+        ? ' <small>· ' + est.weight + '</small>'
+        : ' <small>· ' + est.note + '</small>');
+      /* длинные формулировки («уточним по весу или числу гостей») не должны
+         ломаться в две строки крупным кеглем */
+      briefTotal.classList.toggle('is-long', String(est.total).length > 16);
+      setNote($('#briefTotalNote'),
+        est.hypothetical ? 'Формат ещё не выбран — ориентир для бисквитного торта' : '');
     }
     if (briefInline) {
       briefInline.textContent = 'Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total +
+        (est.hypothetical ? ' (если бисквит)' : '') +
         (est.conflict ? ' · проверьте вес и число гостей' : '');
     }
     /* расхождение веса и гостей объясняем прямо под полями */

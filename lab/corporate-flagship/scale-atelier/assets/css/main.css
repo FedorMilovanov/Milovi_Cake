@@ -322,7 +322,7 @@ p { text-wrap: pretty; }
   --btn-bg: var(--ink);
   --btn-fg: var(--paper);
   --btn-bd: var(--ink);
-  box-shadow: 0 10px 24px -14px rgba(36, 26, 18, 0.7);
+  box-shadow: 0 8px 20px -16px rgba(36, 26, 18, 0.55);
 }
 .btn--solid:hover { --btn-bg: var(--gold-deep); --btn-bd: var(--gold-deep); }
 
@@ -426,9 +426,10 @@ p { text-wrap: pretty; }
 .rail-on-dark .rail a:hover { color: var(--on-dark); }
 .rail-on-dark .rail a[aria-current='true'] { color: var(--gold); }
 
-@media (min-width: 1420px) {
-  /* на широких экранах держим индекс у колонки контента, а не у края окна */
-  .rail { display: flex; left: max(22px, calc(50vw - var(--container) / 2 - 96px)); }
+@media (min-width: 1560px) {
+  /* индекс показываем только там, где между ним и колонкой есть настоящий отступ;
+     на 1440px места в поле нет, и подписи наезжали на заголовок раздела */
+  .rail { display: flex; left: max(22px, calc(50vw - var(--container) / 2 - 132px)); }
 }
 
 /* 05b. MASTHEAD ----------------------------------------------------------- */
@@ -972,7 +973,7 @@ html.menu-open, html.menu-open body { overflow: hidden; }
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
-.scale-guests small { font-family: var(--sans); font-size: 13px; letter-spacing: 0.06em; color: var(--ink-3); margin-left: 6px; }
+.scale-guests small { font-family: var(--sans); font-size: 13px; letter-spacing: 0.06em; color: var(--ink-3); margin-left: 3px; }
 
 .scale-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .chip {
@@ -1572,7 +1573,10 @@ input[type='range']::-moz-range-thumb {
 }
 .brief-total dt { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
 .brief-total dd { font-family: var(--serif); font-size: clamp(24px, 2.6vw, 32px); line-height: 1; font-variant-numeric: tabular-nums; }
-.brief-total dd small { font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3); }
+.brief-total dd.is-long { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.25; letter-spacing: 0.005em; }
+.brief-total__note { margin-top: 6px; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
+.brief-total__note[hidden] { display: none; }
+.brief-total dd small { font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3); margin-left: 0.3em; white-space: nowrap; }
 
 .brief-actions { display: grid; gap: 10px; margin-top: 18px; }
 .brief-actions .btn { width: 100%; }
@@ -1792,6 +1796,8 @@ input[type='range']::-moz-range-thumb {
 }
 
 @media print {
+  @page { margin: 0; }
+  html, body { background: #fff; }
   body { background: #fff; color: #000; }
   /* обычная печать страницы — черным по белому, без служебных элементов */
   body:not(.is-printing-brief) .masthead,
@@ -1816,8 +1822,10 @@ input[type='range']::-moz-range-thumb {
   }
   /* режим «бриф для печати»: печатается только бриф */
   body.is-printing-brief > *:not(.print-brief) { display: none !important; }
-  body.is-printing-brief .print-brief { display: block; padding: 0; font-family: 'Jost', sans-serif; color: #111; }
-  body.is-printing-brief .print-brief h1 { font-size: 26px; margin-bottom: 4px; }
+  body.is-printing-brief .print-brief { display: block; padding: 18mm 16mm 16mm; font-family: 'Jost', sans-serif; color: #111; }
+  body.is-printing-brief .print-brief h1,
+  body.is-printing-brief .print-brief .print-brief__title { font-size: 26px; line-height: 1.2; margin-bottom: 4px; }
+  body.is-printing-brief .print-brief pre { margin-top: 18px; }
   body.is-printing-brief .print-brief .p-sub { font-size: 12px; color: #555; margin-bottom: 22px; }
   body.is-printing-brief .print-brief pre {
     font-family: 'Jost', sans-serif;
@@ -2059,10 +2067,10 @@ input[type='range']::-moz-range-thumb {
 /* ── ruble sign ─────────────────────────────────────────────── */
 .rub {
   display: inline-block;
-  width: 0.58em;
-  height: 0.72em;
-  margin-left: 0.14em;
-  vertical-align: -0.01em;
+  width: 0.48em;
+  height: 0.78em;
+  margin-left: 0.13em;
+  vertical-align: 0.03em;
   color: inherit;
 }
 .rub svg { display: block; width: 100%; height: 100%; }
