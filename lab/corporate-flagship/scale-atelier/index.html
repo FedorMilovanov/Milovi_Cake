@@ -899,7 +899,8 @@
           <div class="field-row">
             <div class="field-group">
               <label class="field-label" for="briefDate">Дата события <em>если известна</em></label>
-              <input class="input" type="text" id="briefDate" name="date" inputmode="numeric" autocomplete="off" placeholder="дд.мм.гггг" maxlength="10" pattern="[0-9]{2}\.[0-9]{2}\.[0-9]{4}">
+              <input class="input" type="text" id="briefDate" name="date" inputmode="numeric" autocomplete="off" placeholder="дд.мм.гггг" maxlength="10" pattern="[0-9]{2}\.[0-9]{2}\.[0-9]{4}" aria-describedby="dateError">
+              <p class="field-error" id="dateError" role="alert" hidden>Такой даты нет — проверьте день и месяц.</p>
             </div>
             <div class="field-group">
               <label class="field-label" for="briefGuests">Гостей</label>

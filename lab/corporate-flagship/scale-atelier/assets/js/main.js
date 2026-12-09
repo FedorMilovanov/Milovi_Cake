@@ -516,6 +516,14 @@
   var tgLink = $('#tgLink');
 
   var dateInput = $('#briefDate');
+  var dateError = $('#dateError');
+  var isValidDate = function (value) {
+    var m = String(value || '').match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+    if (!m) return false;
+    var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+    var probe = new Date(y, mo - 1, d);
+    return probe.getFullYear() === y && probe.getMonth() === mo - 1 && probe.getDate() === d && y > 2020;
+  };
 
   function ruDate(value) {
     if (!value) return '';
@@ -546,7 +554,7 @@
   function buildBriefText() {
     var lines = ['Заявка на корпоративный заказ Milovi Cake'];
     lines.push('Повод: ' + (brief.event || 'уточним при обсуждении'));
-    lines.push('Дата: ' + (brief.date ? ruDate(brief.date) : 'уточняется'));
+    lines.push('Дата: ' + (isValidDate(brief.date) ? ruDate(brief.date) : 'уточняется'));
     if (brief.guests) lines.push('Гостей: ' + brief.guests);
     if (brief.guests) lines.push('Форма торта: ' + (state.shape === 'sheet' ? 'прямоугольная, ' + sheetLabel(brief.guests).toLowerCase() : 'ярусами'));
     lines.push('Формат: ' + brief.format);
@@ -604,20 +612,15 @@
     };
     var validateDate = function (value) {
       if (!value) return;
-      var m = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
-      var ok = false;
-      if (m) {
-        var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
-        var probe = new Date(y, mo - 1, d);
-        ok = probe.getFullYear() === y && probe.getMonth() === mo - 1 && probe.getDate() === d && y > 2020;
-      }
+      var ok = isValidDate(value);
       dateInput.setAttribute('aria-invalid', ok ? 'false' : 'true');
+      if (dateError) dateError.hidden = ok;
     };
     dateInput.addEventListener('input', function () {
       dateInput.value = maskDate(dateInput.value);
       brief.date = dateInput.value;
       if (dateInput.value.length === 10) validateDate(dateInput.value);
-      else dateInput.removeAttribute('aria-invalid');
+      else { dateInput.removeAttribute('aria-invalid'); if (dateError) dateError.hidden = true; }
       updateBrief();
     });
     dateInput.addEventListener('blur', function () { validateDate(dateInput.value); });
@@ -641,20 +644,22 @@
     });
   });
 
+  function legacyCopy(text) {
+    var ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '-9999px';
+    document.body.appendChild(ta);
+    ta.select();
+    var ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+
   function copyText(text, doneMessage) {
-    function fallback() {
-      var ta = document.createElement('textarea');
-      ta.value = text;
-      ta.setAttribute('readonly', '');
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      var ok = false;
-      try { ok = document.execCommand('copy'); } catch (e) {}
-      document.body.removeChild(ta);
-      return ok;
-    }
+    function fallback() { return legacyCopy(text); }
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(function () {
         setStatus(briefStatus, doneMessage, 6000);
@@ -699,14 +704,17 @@
   if (copyLinkBtn) {
     copyLinkBtn.addEventListener('click', function () {
       var link = window.location.href.split('#')[0] + '#brief';
+      function done() {
+        setStatus($('#linkStatus'), 'Ссылка скопирована — её можно переслать руководителю или в бухгалтерию.', 6000);
+      }
+      function fail() {
+        setStatus($('#linkStatus'), legacyCopy(link) ? 'Ссылка скопирована — её можно переслать руководителю или в бухгалтерию.' :
+          'Не удалось скопировать автоматически — адрес: ' + link, 9000);
+      }
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(link).then(function () {
-          setStatus($('#linkStatus'), 'Ссылка скопирована — её можно переслать руководителю или в бухгалтерию.', 6000);
-        }).catch(function () {
-          setStatus($('#linkStatus'), 'Скопируйте адрес из строки браузера: ' + link, 9000);
-        });
+        navigator.clipboard.writeText(link).then(done).catch(fail);
       } else {
-        setStatus($('#linkStatus'), 'Скопируйте адрес из строки браузера: ' + link, 9000);
+        fail();
       }
     });
   }
