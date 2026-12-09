@@ -170,26 +170,40 @@ test('decor without a filling no longer leaks into the filling slot', async ({ p
   if (await select.count()) await expect(select).toHaveValue('');
 });
 
-test('all optional identity slots round trip, without inventing legacy biscuits', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const result = await page.evaluate(() => {
-    const rows = [];
-    for (const mode of ['regular', 'maxi']) {
-      for (const fill of ['', 'Малина', 'А:%']) {
-        for (const decor of ['', 'Бант', 'choco', 'Д:%']) {
-          for (const biscuit of ['', 'vanilla', 'choco']) {
-            const key = buildCartKey(2, mode, true, fill, decor, biscuit);
-            rows.push({ key, actual: parseCartKey(key), expected: { numId: 2, mode, fill, decor, biscuit } });
-          }
+test('all optional identity slots round trip through real storage migration without inventing legacy biscuits', async ({ page }) => {
+  const seed = {};
+  const expected = {};
+  const encode = value => value.replace(/%/g, '%25').replace(/:/g, '%3A');
+  let i = 0;
+  for (const mode of ['regular', 'maxi']) {
+    for (const fill of ['', 'Малина', 'А:%']) {
+      for (const decor of ['', 'Бант', 'choco', 'Д:%']) {
+        for (const biscuit of ['', 'vanilla', 'choco']) {
+          const entry = { qty: 1, mode, fill, decor, ...(biscuit ? { biscuit } : {}) };
+          seed['2:' + mode + ':legacy-' + i++] = entry;
+          const suffix = (fill || decor || biscuit ? ':' + encode(fill) : '') +
+            (decor || biscuit ? ':' + encode(decor) : '') + (biscuit ? ':' + biscuit : '');
+          expected['2:' + mode + suffix] = entry;
         }
       }
     }
-    return { rows, other: parseCartKey(buildCartKey(1, 'regular', false, '', '', 'choco')) };
-  });
-  const keys = result.rows.map(row => row.key);
-  expect(new Set(keys).size).toBe(keys.length);
-  for (const row of result.rows) expect(row.actual, row.key).toEqual(row.expected);
-  expect(result.other.biscuit).toBe('');
+  }
+  expect(Object.keys(expected)).toHaveLength(72);
+  seed['1:regular'] = { qty: 2, mode: 'regular', biscuit: 'choco' };
+  await seedAndOpen(page, seed);
+  const check = async () => {
+    const actual = await storedCart(page);
+    expect(Object.keys(actual).sort()).toEqual([...Object.keys(expected), '1:regular'].sort());
+    for (const [key, entry] of Object.entries(expected)) {
+      expect(actual[key], key).toMatchObject(entry);
+      if (!entry.biscuit) expect(actual[key].biscuit, key).toBeUndefined();
+    }
+    expect(actual['1:regular'].biscuit).toBeUndefined();
+  };
+  await check();
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await expect.poll(async () => Object.keys(await storedCart(page)).length).toBe(73);
+  await check();
 });
 
 test('restore and edit bento with known biscuit and no decor without collision', async ({ page }) => {
