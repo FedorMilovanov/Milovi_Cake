@@ -1,0 +1,645 @@
+/* ==========================================================================
+   MILOVI CAKE — CORPORATE · «МАСШТАБ»
+   Prototype behaviour. No dependencies, no network calls, no data collection.
+   ========================================================================== */
+(function () {
+  'use strict';
+
+  var RUB = '<span class="rub" aria-hidden="true"><svg viewBox="0 0 8 10" fill="none" stroke="currentColor" stroke-width="1.15"><path d="M2.1 9.6V1.2h2.85a1.9 1.9 0 010 3.8H2.1"/><path d="M.55 6.6h5.4M.55 8.25h4.1"/></svg></span><span class="sr-only">\u20bd</span>';
+
+  var $ = function (sel, root) { return (root || document).querySelector(sel); };
+  var $$ = function (sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
+  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var statusTimers = {};
+
+  function setStatus(el, message, timeout) {
+    if (!el) return;
+    el.textContent = message;
+    var key = el.id || 'x';
+    clearTimeout(statusTimers[key]);
+    if (timeout) statusTimers[key] = setTimeout(function () { el.textContent = ''; }, timeout);
+  }
+
+  function fmt(n) {
+    return Math.round(n).toLocaleString('ru-RU').replace(/\u00A0/g, '\u2009');
+  }
+
+  function num(n, digits) {
+    return n.toFixed(digits || 0).replace('.', ',');
+  }
+
+  /* ── Theme ─────────────────────────────────────────────────────────── */
+  var root = document.documentElement;
+  var themeBtn = $('#themeToggle');
+  var themeMeta = $('meta[name="theme-color"]');
+
+  function syncTheme() {
+    var dark = root.getAttribute('data-theme') === 'dark';
+    if (themeBtn) {
+      themeBtn.setAttribute('aria-pressed', dark ? 'true' : 'false');
+      themeBtn.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+    }
+    if (themeMeta) {
+      themeMeta.setAttribute('content', dark ? themeMeta.dataset.dark : themeMeta.dataset.light);
+    }
+  }
+
+  if (themeBtn) {
+    syncTheme();
+    themeBtn.addEventListener('click', function () {
+      var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try { localStorage.setItem('mc_theme', next); } catch (e) {}
+      syncTheme();
+    });
+  }
+
+  /* ── Masthead ──────────────────────────────────────────────────────── */
+  var masthead = $('#masthead');
+  var lastY = window.scrollY;
+  function onScroll() {
+    var y = window.scrollY;
+    if (masthead) masthead.classList.toggle('is-scrolled', y > 24);
+    lastY = y;
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  /* ── Mobile menu ───────────────────────────────────────────────────── */
+  var menuBtn = $('#menuBtn');
+  var mobileMenu = $('#mobileMenu');
+  function closeMenu(returnFocus) {
+    if (!mobileMenu || !menuBtn) return;
+    mobileMenu.classList.remove('is-open');
+    mobileMenu.hidden = true;
+    menuBtn.setAttribute('aria-expanded', 'false');
+    menuBtn.setAttribute('aria-label', 'Открыть меню');
+    root.classList.remove('menu-open');
+    if (returnFocus) menuBtn.focus();
+  }
+  if (menuBtn && mobileMenu) {
+    menuBtn.addEventListener('click', function () {
+      var open = menuBtn.getAttribute('aria-expanded') === 'true';
+      if (open) { closeMenu(); return; }
+      mobileMenu.hidden = false;
+      mobileMenu.classList.add('is-open');
+      menuBtn.setAttribute('aria-expanded', 'true');
+      menuBtn.setAttribute('aria-label', 'Закрыть меню');
+      root.classList.add('menu-open');
+      var first = mobileMenu.querySelector('a');
+      if (first) first.focus({ preventScroll: true });
+    });
+    $$('a', mobileMenu).forEach(function (a) { a.addEventListener('click', closeMenu); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menuBtn.getAttribute('aria-expanded') === 'true') {
+        closeMenu(true);
+      }
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 860) closeMenu();
+    });
+  }
+
+  /* ── Section tracking: rail + nav ──────────────────────────────────── */
+  var tracked = ['manifesto', 'formats', 'scale', 'logo', 'works', 'process', 'legal', 'brief']
+    .map(function (id) { return document.getElementById(id); })
+    .filter(Boolean);
+
+  var railLinks = $$('.rail a');
+  var navLinks = $$('.nav a');
+
+  function setCurrent(id) {
+    railLinks.forEach(function (a) {
+      if (a.dataset.rail === id) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+    navLinks.forEach(function (a) {
+      var target = a.getAttribute('href').slice(1);
+      if (target === id) a.setAttribute('aria-current', 'true');
+      else a.removeAttribute('aria-current');
+    });
+  }
+
+  if ('IntersectionObserver' in window && tracked.length) {
+    var current = null;
+    var spy = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (entry.isIntersecting) {
+          if (current !== entry.target.id) {
+            current = entry.target.id;
+            setCurrent(current);
+          }
+        }
+      });
+    }, { rootMargin: '-42% 0px -52% 0px', threshold: 0 });
+    tracked.forEach(function (s) { spy.observe(s); });
+  }
+
+  /* ── Formats accordion ────────────────────────────────────────────── */
+  var formatArticles = $$('.format');
+  formatArticles.forEach(function (article, index) {
+    var head = $('.format__head', article);
+    var panel = $('.format__panel', article);
+    if (!head || !panel) return;
+    /* progressive enhancement: panels ship open, JS collapses all but the first */
+    var startOpen = index === 0;
+    article.classList.toggle('is-open', startOpen);
+    head.setAttribute('aria-expanded', startOpen ? 'true' : 'false');
+    panel.hidden = !startOpen;
+    head.addEventListener('click', function () {
+      var isOpen = head.getAttribute('aria-expanded') === 'true';
+      formatArticles.forEach(function (other) {
+        var oh = $('.format__head', other);
+        var op = $('.format__panel', other);
+        oh.setAttribute('aria-expanded', 'false');
+        op.hidden = true;
+        other.classList.remove('is-open');
+      });
+      if (!isOpen) {
+        head.setAttribute('aria-expanded', 'true');
+        panel.hidden = false;
+        article.classList.add('is-open');
+      }
+    });
+  });
+
+  /* ── Scale instrument ─────────────────────────────────────────────── */
+  var state = { guests: 100, weightMin: 15, weightMax: 18 };
+
+  var range = $('#guestsRange');
+  var guestsOut = $('#guestsOut');
+  var presets = $$('[data-guests]');
+  var resWeight = $('#resWeight');
+  var resPortions = $('#resPortions');
+  var resPrice = $('#resPrice');
+  var resTiers = $('#resTiers');
+  var drawingSvg = $('#scaleDrawing');
+  var drawingTotal = $('#drawingTotal');
+  var drawingMeta = $('#drawingMeta');
+  var drawingTitle = $('#drawingTitle');
+  var drawingDesc = $('#drawingDesc');
+
+  var PRICE_PER_KG = 2800;
+  var MIN_KG = 2;
+  var PORTION_MIN = 0.15;
+  var PORTION_MAX = 0.18;
+
+  function tierWord(n) {
+    if (n === 1) return '1 ярус';
+    if (n <= 4) return n + ' яруса';
+    return '4 яруса или несколько тортов';
+  }
+
+  function tierCount(maxWeight) {
+    if (maxWeight <= 3) return 1;
+    if (maxWeight <= 6) return 2;
+    if (maxWeight <= 10) return 3;
+    return 4;
+  }
+
+  function computeGuests(g) {
+    var min = Math.max(MIN_KG, g * PORTION_MIN);
+    var max = Math.max(MIN_KG, g * PORTION_MAX);
+    var tiers = tierCount(max);
+    return {
+      g: g,
+      weightMin: min,
+      weightMax: max,
+      price: Math.round((min * PRICE_PER_KG) / 100) * 100,
+      tiers: tiers,
+      tiersLabel: max > 15 ? '4 яруса или 2 торта' : tierWord(tiers)
+    };
+  }
+
+  function renderDrawing(data) {
+    if (!drawingSvg) return;
+    var tiers = Math.min(data.tiers, 4);
+    var avg = (data.weightMin + data.weightMax) / 2;
+    var tierH = 8.5;                       // cm
+    var ratios = [1, 0.78, 0.6, 0.46];
+    var sumSq = 0;
+    for (var i = 0; i < tiers; i++) sumSq += ratios[i] * ratios[i];
+    var volume = (avg * 1000) / 0.8;       // cm³, schematic density
+    var baseD = Math.sqrt((4 * volume) / (Math.PI * tierH * sumSq));
+    baseD = Math.max(16, Math.min(baseD, 78));
+
+    var cakeH = tiers * tierH;
+    var maxWidthPx = 400;
+    var maxHeightPx = 252;
+    var scale = Math.min(16, maxWidthPx / baseD, maxHeightPx / (cakeH + 3));
+
+    var svgW = 560;
+    var tableY = 344;
+    var cx = 288;
+    var w0 = baseD * scale;
+    var h = tierH * scale;
+    var plateH = Math.max(4, 1.4 * scale);
+    var plateW = w0 + Math.max(14, 2.4 * scale);
+
+    var parts = [];
+    parts.push('<line class="dw-line-soft" x1="34" y1="' + tableY + '" x2="' + (svgW - 20) + '" y2="' + tableY + '"/>');
+
+    // plate
+    parts.push('<rect class="dw-line-soft" x="' + (cx - plateW / 2) + '" y="' + (tableY - plateH) + '" width="' + plateW + '" height="' + plateH + '" rx="1.5"/>');
+
+    // tiers bottom-up
+    for (var t = 0; t < tiers; t++) {
+      var w = w0 * ratios[t];
+      var y = tableY - plateH - h * (t + 1);
+      parts.push('<rect class="dw-cake" x="' + (cx - w / 2) + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="1.5"/>');
+      parts.push('<ellipse class="dw-cake-top" cx="' + cx + '" cy="' + y + '" rx="' + (w / 2) + '" ry="' + Math.min(6, w * 0.055) + '"/>');
+      parts.push('<line class="dw-gold" opacity="0.5" x1="' + (cx - w / 2 + 6) + '" y1="' + (y + h - 5) + '" x2="' + (cx + w / 2 - 6) + '" y2="' + (y + h - 5) + '"/>');
+    }
+
+    var topY = tableY - plateH - h * tiers;
+    var totalH = cakeH + 1.4;
+    var baseDcm = Math.round(baseD);
+
+    // dimension: height (left)
+    var dimX = Math.max(36, cx - plateW / 2 - 26);
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + dimX + '" y2="' + tableY + '"/>');
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + (dimX - 5) + '" y2="' + (topY + 6) + '"/>');
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + (dimX + 5) + '" y2="' + (topY + 6) + '"/>');
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + tableY + '" x2="' + (dimX - 5) + '" y2="' + (tableY - 6) + '"/>');
+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + tableY + '" x2="' + (dimX + 5) + '" y2="' + (tableY - 6) + '"/>');
+    parts.push('<text class="dw-text-strong" x="' + (dimX - 9) + '" y="' + ((topY + tableY) / 2) + '" text-anchor="end">H ≈ ' + Math.round(totalH) + ' см</text>');
+
+    // dimension: diameter (bottom)
+    var dimY = tableY + 22;
+    parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2) + '" y2="' + dimY + '"/>');
+    parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx - w0 / 2 + 6) + '" y2="' + (dimY - 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx - w0 / 2 + 6) + '" y2="' + (dimY + 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY - 5) + '"/>');
+    parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY + 5) + '"/>');
+    parts.push('<text class="dw-text-strong" x="' + cx + '" y="' + (dimY + 18) + '" text-anchor="middle">Ø ≈ ' + baseDcm + ' см</text>');
+
+    // portion note
+    parts.push('<text class="dw-text-strong" x="' + (svgW - 24) + '" y="30" text-anchor="end">' + data.g + ' порций</text>');
+    parts.push('<text class="dw-text" x="' + (svgW - 24) + '" y="46" text-anchor="end">по 150–180 г</text>');
+
+    drawingSvg.innerHTML = parts.join('');
+    if (drawingTotal) drawingTotal.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
+    if (drawingMeta) drawingMeta.textContent = 'Ø ≈ ' + baseDcm + ' см · H ≈ ' + Math.round(totalH) + ' см';
+    if (drawingTitle) drawingTitle.textContent = 'Схема торта для ' + data.g + ' гостей';
+    if (drawingDesc) {
+      drawingDesc.textContent = 'Условный разрез многоярусного торта: ' + data.tiers + ' ярус(а), диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.';
+    }
+  }
+
+  function updateScale(g, source) {
+    g = Math.max(20, Math.min(250, Math.round(g / 5) * 5));
+    state.guests = g;
+    var data = computeGuests(g);
+
+    if (guestsOut) guestsOut.innerHTML = g + '<small>чел.</small>';
+    if (resWeight) resWeight.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
+    if (resPortions) resPortions.innerHTML = g + ' <small>по 150–180 г</small>';
+    if (resPrice) resPrice.innerHTML = 'от ' + fmt(data.price) + RUB;
+    if (resTiers) resTiers.textContent = data.tiersLabel;
+
+    if (range && source !== 'range') range.value = String(g);
+    presets.forEach(function (b) {
+      b.setAttribute('aria-pressed', Number(b.dataset.guests) === g ? 'true' : 'false');
+    });
+
+    renderDrawing(data);
+    state.weightMin = data.weightMin;
+    state.weightMax = data.weightMax;
+    state.tiers = data.tiers;
+  }
+
+  if (range) {
+    range.addEventListener('input', function () { updateScale(Number(range.value), 'range'); });
+  }
+  presets.forEach(function (b) {
+    b.addEventListener('click', function () { updateScale(Number(b.dataset.guests)); });
+  });
+  updateScale(100);
+
+  /* ── Logo tabs ────────────────────────────────────────────────────── */
+  var tabs = $$('.logo-tabs [role="tab"]');
+  var panels = tabs.map(function (t) { return document.getElementById(t.getAttribute('aria-controls')); });
+  var schemes = [$('#schemePrint'), $('#schemePaint'), $('#schemeVolume')];
+  var schemeCaption = $('#schemeCaption');
+  var captionText = ['Печать на пищевой бумаге', 'Роспись по крему', 'Объёмный элемент'];
+
+  function selectTab(index) {
+    tabs.forEach(function (t, i) {
+      var selected = i === index;
+      t.setAttribute('aria-selected', selected ? 'true' : 'false');
+      t.tabIndex = selected ? 0 : -1;
+      if (panels[i]) panels[i].hidden = !selected;
+      if (schemes[i]) {
+        if (selected) schemes[i].removeAttribute('hidden');
+        else schemes[i].setAttribute('hidden', '');
+      }
+    });
+    if (schemeCaption) schemeCaption.textContent = captionText[index];
+  }
+
+  tabs.forEach(function (tab, i) {
+    tab.addEventListener('click', function () { selectTab(i); });
+    tab.addEventListener('keydown', function (e) {
+      var next = null;
+      if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+      if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+      if (e.key === 'Home') next = 0;
+      if (e.key === 'End') next = tabs.length - 1;
+      if (next !== null) {
+        e.preventDefault();
+        selectTab(next);
+        tabs[next].focus();
+      }
+    });
+  });
+  selectTab(0);
+
+  /* ── Brief builder ────────────────────────────────────────────────── */
+  var brief = {
+    event: '',
+    date: '',
+    guests: 100,
+    format: 'Пока не определились',
+    logo: 'не нужен',
+    company: '',
+    contact: '',
+    comment: ''
+  };
+
+  var preview = $('#briefPreview');
+  var briefTotal = $('#briefTotal');
+  var briefInline = $('#briefInline');
+  var briefStatus = $('#briefStatus');
+  var printBlock = $('#printBriefText');
+  var waLink = $('#waLink');
+  var tgLink = $('#tgLink');
+
+  var dateInput = $('#briefDate');
+
+  function ruDate(value) {
+    if (!value) return '';
+    if (value.indexOf('.') > -1) return value;
+    var parts = value.split('-');
+    if (parts.length !== 3) return value;
+    return parts[2] + '.' + parts[1] + '.' + parts[0];
+  }
+
+  function briefEstimate() {
+    if (brief.format === 'Капкейки') {
+      return { total: 'от 350 ₽ за штуку', html: 'от 350 ' + RUB + ' за штуку', weight: '', note: 'Капкейки — минимум 6 шт. одного вкуса' };
+    }
+    if (brief.format === 'Десерты и наборы') {
+      return { total: 'по составу', html: 'по составу', weight: '', note: '«Павлова» от 350 ₽/шт., рулет 2 500 ₽ за 1 100 г' };
+    }
+    var g = brief.guests || 0;
+    var min = Math.max(MIN_KG, g * PORTION_MIN);
+    var max = Math.max(MIN_KG, g * PORTION_MAX);
+    return {
+      total: 'от ' + fmt(Math.round((min * PRICE_PER_KG) / 100) * 100) + ' ₽',
+      html: 'от ' + fmt(Math.round((min * PRICE_PER_KG) / 100) * 100) + RUB,
+      weight: num(min, 1).replace(',0', '') + '–' + num(max, 1).replace(',0', '') + ' кг',
+      note: 'При 150–180 г на гостя и цене от 2 800 ₽/кг'
+    };
+  }
+
+  function buildBriefText() {
+    var lines = ['Заявка на корпоративный заказ Milovi Cake'];
+    lines.push('Повод: ' + (brief.event || 'уточним при обсуждении'));
+    lines.push('Дата: ' + (brief.date ? ruDate(brief.date) : 'уточняется'));
+    if (brief.guests) lines.push('Гостей: ' + brief.guests);
+    lines.push('Формат: ' + brief.format);
+    lines.push('Логотип: ' + brief.logo);
+    if (brief.company) lines.push('Компания: ' + brief.company);
+    if (brief.contact) lines.push('Контакт: ' + brief.contact);
+    if (brief.comment) lines.push('Комментарий: ' + brief.comment);
+    var est = briefEstimate();
+    lines.push('Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total);
+    lines.push('');
+    lines.push('Отправлено со страницы «Корпоративным клиентам» — milovicake.ru');
+    return lines.join('\n');
+  }
+
+  function updateBrief() {
+    var text = buildBriefText();
+    var est = briefEstimate();
+    if (preview) preview.textContent = text;
+    if (briefTotal) {
+      briefTotal.innerHTML = est.html + (est.weight ? ' <small>· ' + est.weight + '</small>' : ' <small>· ' + est.note + '</small>');
+    }
+    if (briefInline) {
+      briefInline.textContent = 'Ориентир: ' + (est.weight ? est.weight + ' · ' : '') + est.total;
+    }
+    if (printBlock) printBlock.textContent = text;
+    if (waLink) waLink.href = 'https://wa.me/79119038886?text=' + encodeURIComponent(text);
+    return text;
+  }
+
+  function setChipGroup(group, value) {
+    $$('[data-group="' + group + '"]').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.dataset.value === value ? 'true' : 'false');
+    });
+  }
+
+  $$('[data-group]').forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var group = chip.dataset.group;
+      var value = chip.dataset.value;
+      if (group === 'event') brief.event = value;
+      if (group === 'format') brief.format = value;
+      if (group === 'logo') brief.logo = value;
+      setChipGroup(group, value);
+      updateBrief();
+    });
+  });
+
+  if (dateInput) {
+    var maskDate = function (raw) {
+      var digits = raw.replace(/\D/g, '').slice(0, 8);
+      var out = digits.slice(0, 2);
+      if (digits.length > 2) out += '.' + digits.slice(2, 4);
+      if (digits.length > 4) out += '.' + digits.slice(4, 8);
+      return out;
+    };
+    var validateDate = function (value) {
+      if (!value) return;
+      var m = value.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+      var ok = false;
+      if (m) {
+        var d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+        var probe = new Date(y, mo - 1, d);
+        ok = probe.getFullYear() === y && probe.getMonth() === mo - 1 && probe.getDate() === d && y > 2020;
+      }
+      dateInput.setAttribute('aria-invalid', ok ? 'false' : 'true');
+    };
+    dateInput.addEventListener('input', function () {
+      dateInput.value = maskDate(dateInput.value);
+      brief.date = dateInput.value;
+      if (dateInput.value.length === 10) validateDate(dateInput.value);
+      else dateInput.removeAttribute('aria-invalid');
+      updateBrief();
+    });
+    dateInput.addEventListener('blur', function () { validateDate(dateInput.value); });
+  }
+
+  var guestsInput = $('#briefGuests');
+  if (guestsInput) {
+    guestsInput.addEventListener('input', function () {
+      var v = parseInt(guestsInput.value, 10);
+      brief.guests = isNaN(v) ? '' : Math.max(0, Math.min(2000, v));
+      updateBrief();
+    });
+  }
+
+  [['#briefCompany', 'company'], ['#briefContact', 'contact'], ['#briefComment', 'comment']].forEach(function (pair) {
+    var el = $(pair[0]);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      brief[pair[1]] = el.value.trim();
+      updateBrief();
+    });
+  });
+
+  function copyText(text, doneMessage) {
+    function fallback() {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      return ok;
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        setStatus(briefStatus, doneMessage, 6000);
+      }).catch(function () {
+        setStatus(briefStatus, fallback() ? doneMessage : 'Не удалось скопировать автоматически — выделите текст заявки вручную.', 8000);
+      });
+    } else {
+      setStatus(briefStatus, fallback() ? doneMessage : 'Не удалось скопировать автоматически — выделите текст заявки вручную.', 8000);
+    }
+  }
+
+  var copyBtn = $('#copyBrief');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function () {
+      copyText(buildBriefText(), 'Текст заявки скопирован — вставьте его в сообщение.');
+    });
+  }
+
+  if (tgLink) {
+    tgLink.addEventListener('click', function () {
+      copyText(buildBriefText(), 'Текст скопирован. Вставьте его в чат Telegram — там останется только отправить.');
+    });
+  }
+
+  if (waLink) {
+    waLink.addEventListener('click', function () {
+      updateBrief();
+      setStatus(briefStatus, 'Открываем WhatsApp с готовым текстом — отправьте его, когда будете готовы.', 7000);
+    });
+  }
+
+  function printBrief() {
+    updateBrief();
+    window.print();
+  }
+  ['#printBrief', '#printBriefTop'].forEach(function (sel) {
+    var el = $(sel);
+    if (el) el.addEventListener('click', printBrief);
+  });
+
+  var copyLinkBtn = $('#copyLink');
+  if (copyLinkBtn) {
+    copyLinkBtn.addEventListener('click', function () {
+      var link = window.location.href.split('#')[0] + '#brief';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(link).then(function () {
+          setStatus($('#linkStatus'), 'Ссылка скопирована — её можно переслать руководителю или в бухгалтерию.', 6000);
+        }).catch(function () {
+          setStatus($('#linkStatus'), 'Скопируйте адрес из строки браузера: ' + link, 9000);
+        });
+      } else {
+        setStatus($('#linkStatus'), 'Скопируйте адрес из строки браузера: ' + link, 9000);
+      }
+    });
+  }
+
+  /* "Взять в заявку" from formats */
+  $$('[data-pick]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      brief.format = btn.dataset.pick;
+      $$('[data-group="format"]').forEach(function (c) {
+        if (c.dataset.value === btn.dataset.pick) c.setAttribute('aria-pressed', 'true');
+      });
+      updateBrief();
+      var briefSection = document.getElementById('brief');
+      if (briefSection) {
+        briefSection.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      }
+      setStatus(briefStatus, 'Формат «' + btn.dataset.pick + '» добавлен в заявку.', 5000);
+    });
+  });
+
+  /* "Перенести в заявку" from the scale instrument */
+  var scaleToBrief = $('#scaleToBrief');
+  if (scaleToBrief) {
+    scaleToBrief.addEventListener('click', function () {
+      if (guestsInput) guestsInput.value = String(state.guests);
+      brief.guests = state.guests;
+      updateBrief();
+      var briefSection = document.getElementById('brief');
+      if (briefSection) briefSection.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      setStatus(briefStatus, 'Гостей: ' + state.guests + '. Заявка обновлена — вес и ориентир пересчитаны.', 6000);
+      setTimeout(function () { if (guestsInput) guestsInput.focus({ preventScroll: true }); }, reduced ? 0 : 500);
+    });
+  }
+
+  updateBrief();
+
+  /* ── Mobile sticky CTA ────────────────────────────────────────────── */
+  var rail = $('.rail');
+  var footer = $('.footer');
+  if (rail && footer && 'IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      rail.classList.toggle('rail--off', entries[0].isIntersecting);
+    }, { threshold: 0.02 }).observe(footer);
+  }
+
+  var mobileCta = $('#mobileCta');
+  var hero = $('.hero');
+  var briefSection = $('#brief');
+  var scaleSection = $('#scale');
+  if (mobileCta && hero && 'IntersectionObserver' in window) {
+    var ctaVisible = false;
+    var heroSeen = false;
+    var busySections = {};
+    var syncCta = function () {
+      var blocked = busySections.brief || busySections.scale;
+      var show = heroSeen && !blocked;
+      if (show !== ctaVisible) {
+        ctaVisible = show;
+        mobileCta.classList.toggle('is-visible', show);
+        mobileCta.setAttribute('aria-hidden', show ? 'false' : 'true');
+        if (show) mobileCta.removeAttribute('inert');
+        else mobileCta.setAttribute('inert', '');
+      }
+    };
+    new IntersectionObserver(function (entries) {
+      heroSeen = !entries[0].isIntersecting;
+      syncCta();
+    }, { threshold: 0.12 }).observe(hero);
+    [['brief', briefSection], ['scale', scaleSection]].forEach(function (pair) {
+      if (!pair[1]) return;
+      new IntersectionObserver(function (entries) {
+        busySections[pair[0]] = entries[0].isIntersecting;
+        syncCta();
+      }, { rootMargin: '0px 0px -12% 0px', threshold: 0.04 }).observe(pair[1]);
+    });
+    mobileCta.setAttribute('inert', '');
+  }
+})();
