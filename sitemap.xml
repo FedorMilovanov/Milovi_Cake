@@ -4,7 +4,7 @@
   <url>
     <loc>https://milovicake.ru/</loc>
     <changefreq>weekly</changefreq>
-    <lastmod>2026-12-06</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>1.0</priority>
     <image:image>
       <image:loc>https://milovicake.ru/img/head.webp</image:loc>
@@ -74,7 +74,7 @@
   <url>
     <loc>https://milovicake.ru/zakazat-tort-spb/</loc>
     <changefreq>weekly</changefreq>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.95</priority>
     <image:image>
       <image:loc>https://milovicake.ru/img/head_desktop.webp</image:loc>
@@ -356,7 +356,7 @@
   <url>
     <loc>https://milovicake.ru/dostavka-i-oplata/</loc>
     <changefreq>monthly</changefreq>
-    <lastmod>2026-12-05</lastmod>
+    <lastmod>2026-12-09</lastmod>
     <priority>0.85</priority>
     <image:image>
       <image:loc>https://milovicake.ru/img/og-cover.jpg</image:loc>
@@ -376,5 +376,11 @@
   <url>
     <loc>https://milovicake.ru/privacy/</loc>
     <lastmod>2026-12-05</lastmod>
+  </url>
+  <url>
+    <loc>https://milovicake.ru/korporativnye-torty/</loc>
+    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-09</lastmod>
+    <priority>0.8</priority>
   </url>
 </urlset>

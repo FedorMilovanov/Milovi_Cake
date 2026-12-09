@@ -23,7 +23,7 @@ test('real pinned Playwright inventory and same-count negative controls', () => 
     entry.status = 'expected';
     entry.results = [{ status: 'passed' }];
   }
-  report.stats = { expected: 30, skipped: 0, flaky: 0, unexpected: 0 };
+  report.stats = { expected: 34, skipped: 0, flaky: 0, unexpected: 0 };
   // This is a status fixture, not evidence that the site ran in a browser.
   checkReport(report);
   const cases = [

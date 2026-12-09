@@ -2,12 +2,12 @@
   "schema_version": 1,
   "pages": {
     "/": {
-      "hash": "88e7f24b1396415fa2eaeec685e79c8597fdcd68f4013fdf1bca70c40e6d62d5",
-      "date": "2026-12-06"
+      "hash": "73e1fc719fd3de5916bf23eb494a583a077c1e08f597e08d7d3edfd4fb0f2a1e",
+      "date": "2026-12-09"
     },
     "/zakazat-tort-spb/": {
-      "hash": "bc596c8e09d13264dd5330ec8fca8ac512c134aa212dba94ed25578b2135940b",
-      "date": "2026-12-05"
+      "hash": "13d90a1c760e8f079d9875f9005596bec2cb035e2eb2f1efeb712ae0a58e3a9d",
+      "date": "2026-12-09"
     },
     "/tort-na-den-rozhdeniya/": {
       "hash": "21bb531ccea7a84c955c416abeb776afc834d2cfcd7275d355c46a9604ab4805",
@@ -107,8 +107,8 @@
       "date": "2026-12-05"
     },
     "/dostavka-i-oplata/": {
-      "hash": "dce4b542de234d3c1309e914ecc4f3db9ec0dd27b6abcc1fafc25280b19849d3",
-      "date": "2026-12-05"
+      "hash": "101bfda53bca9243b351d4156db765f6e98a7251fc4122627df92ba5c66f421c",
+      "date": "2026-12-09"
     },
     "/otzyvy/": {
       "hash": "2828cfdb12b0b16ec05f0648305581072652b4939d2a1471508cebfdfe6f8c38",
@@ -117,6 +117,10 @@
     "/privacy/": {
       "hash": "87f8956cb2be97e77b77af1ce10c50ecd4f0f39ad3e22b7c51aa932bf176057d",
       "date": "2026-12-05"
+    },
+    "/korporativnye-torty/": {
+      "hash": "42a74ba0318154e36abf2bc8431803685627396178816e62a8452af5019dc5f6",
+      "date": "2026-12-09"
     }
   }
 }
