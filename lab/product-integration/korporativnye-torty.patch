@@ -17400,13 +17400,14 @@ index 340a4f2..ada663b 100644
          <h4>Контакты</h4>
 diff --git a/korporativnye-torty/corporate.css b/korporativnye-torty/corporate.css
 new file mode 100644
-index 0000000..2d36996
+index 0000000..0a7ed73
 --- /dev/null
 +++ b/korporativnye-torty/corporate.css
-@@ -0,0 +1,2107 @@
+@@ -0,0 +1,2092 @@
 +/* ==========================================================================
 +   MILOVI CAKE — CORPORATE · «МАСШТАБ»
-+   Prototype stylesheet. Isolated lab file, not part of the product runtime.
++   Route-scoped stylesheet for /korporativnye-torty/ only. Loaded by this page
++   alone; shared tokens, fonts and theme live in /css/. No cascade forcing.
 +   --------------------------------------------------------------------------
 +   01. Fonts
 +   02. Tokens (light / dark)
@@ -19107,22 +19108,6 @@ index 0000000..2d36996
 +  color: var(--on-dark-muted);
 +}
 +.footer__bottom a { border-bottom: 1px solid rgba(242, 231, 214, 0.25); }
-+.footer__proto {
-+  font-size: 11px;
-+  letter-spacing: 0.04em;
-+  color: var(--on-dark-muted);
-+  opacity: 0.85;
-+}
-+.footer__proto::before {
-+  content: '';
-+  display: inline-block;
-+  width: 6px;
-+  height: 6px;
-+  margin-right: 8px;
-+  border-radius: 50%;
-+  background: var(--gold);
-+  vertical-align: middle;
-+}
 +
 +.mobile-cta {
 +  position: fixed;
@@ -19513,13 +19498,14 @@ index 0000000..2d36996
 +}
 diff --git a/korporativnye-torty/corporate.js b/korporativnye-torty/corporate.js
 new file mode 100644
-index 0000000..aaad8f9
+index 0000000..1ad2362
 --- /dev/null
 +++ b/korporativnye-torty/corporate.js
-@@ -0,0 +1,1295 @@
+@@ -0,0 +1,1320 @@
 +/* ==========================================================================
 +   MILOVI CAKE — CORPORATE · «МАСШТАБ»
-+   Prototype behaviour. No dependencies, no network calls, no data collection.
++   Route-scoped controller for /korporativnye-torty/ only. No dependencies,
++   no network calls, no storage beyond the shared mc_theme key.
 +   ========================================================================== */
 +(function () {
 +  'use strict';
@@ -19806,6 +19792,10 @@ index 0000000..aaad8f9
 +  var CELL_CM = 5;        // сторона порционного квадрата, см
 +  var SHEET_H = 8;        // высота плиты, см
 +  var SHEET_AREA = 2400;  // площадь одной плиты 60 × 40 см, см²
++  /* Размеры в сантиметрах остаются внутренней геометрией расчёта и не выводятся
++     на страницу: предельные формы и габариты производства согласуются
++     индивидуально, а не публикуются как обещание. */
++  var SHOW_DIMENSIONS = false;
 +
 +  function round5(v) { return Math.max(5, Math.round(v / 5) * 5); }
 +
@@ -19855,6 +19845,7 @@ index 0000000..aaad8f9
 +  function sheetLabel(g) {
 +    var s = sheetSpec(g);
 +    var word = s.n === 1 ? 'Плита' : s.n + '\u00a0' + plural(s.n, 'плита', 'плиты', 'плит');
++    if (!SHOW_DIMENSIONS) return word;
 +    return word + ' ' + s.l + '\u00a0×\u00a0' + s.w + '\u00a0см';
 +  }
 +
@@ -19906,27 +19897,37 @@ index 0000000..aaad8f9
 +
 +    // dimension: height (left)
 +    var dimX = Math.max(36, cx - plateW / 2 - 26);
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + dimX + '" y2="' + tableY + '"/>');
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + (dimX - 5) + '" y2="' + (topY + 6) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + (dimX + 5) + '" y2="' + (topY + 6) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + tableY + '" x2="' + (dimX - 5) + '" y2="' + (tableY - 6) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + tableY + '" x2="' + (dimX + 5) + '" y2="' + (tableY - 6) + '"/>');
-+    parts.push('<text class="dw-text-strong" x="' + (dimX - 9) + '" y="' + ((topY + tableY) / 2) + '" text-anchor="end">H ≈ ' + Math.round(totalH) + ' см</text>');
++    if (SHOW_DIMENSIONS) {
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + dimX + '" y2="' + tableY + '"/>');
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + (dimX - 5) + '" y2="' + (topY + 6) + '"/>');
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + topY + '" x2="' + (dimX + 5) + '" y2="' + (topY + 6) + '"/>');
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + tableY + '" x2="' + (dimX - 5) + '" y2="' + (tableY - 6) + '"/>');
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + tableY + '" x2="' + (dimX + 5) + '" y2="' + (tableY - 6) + '"/>');
++    }
++    if (SHOW_DIMENSIONS) {
++      parts.push('<text class="dw-text-strong" x="' + (dimX - 9) + '" y="' + ((topY + tableY) / 2) + '" text-anchor="end">H ≈ ' + Math.round(totalH) + ' см</text>');
++    }
 +
 +    // dimension: diameter (bottom)
 +    var dimY = tableY + 22;
-+    parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2) + '" y2="' + dimY + '"/>');
-+    parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx - w0 / 2 + 6) + '" y2="' + (dimY - 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx - w0 / 2 + 6) + '" y2="' + (dimY + 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY - 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY + 5) + '"/>');
-+    parts.push('<text class="dw-text-strong" x="' + cx + '" y="' + (dimY + 18) + '" text-anchor="middle">Ø ≈ ' + baseDcm + ' см</text>');
++    if (SHOW_DIMENSIONS) {
++      parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2) + '" y2="' + dimY + '"/>');
++      parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx - w0 / 2 + 6) + '" y2="' + (dimY - 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + (cx - w0 / 2) + '" y1="' + dimY + '" x2="' + (cx - w0 / 2 + 6) + '" y2="' + (dimY + 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY - 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + (cx + w0 / 2) + '" y1="' + dimY + '" x2="' + (cx + w0 / 2 - 6) + '" y2="' + (dimY + 5) + '"/>');
++    }
++    if (SHOW_DIMENSIONS) {
++      parts.push('<text class="dw-text-strong" x="' + cx + '" y="' + (dimY + 18) + '" text-anchor="middle">Ø ≈ ' + baseDcm + ' см</text>');
++    }
 +
 +    return {
 +      parts: parts,
-+      bounds: { l: Math.min(dimX - 84, cx - w0 / 2 - 18) - textPad, r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
++      bounds: { l: (SHOW_DIMENSIONS ? Math.min(dimX - 84, cx - w0 / 2 - 18) : cx - w0 / 2 - 18) - textPad, r: cx + w0 / 2 + 22, t: Math.max(4, topY - 28), b: dimY + 32 },
 +      title: 'Схема ярусного торта для ' + data.g + ' гостей',
-+      desc: 'Условная схема многоярусного торта: ' + tierWord(tiers).toLowerCase() + ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.',
++      desc: 'Условная схема многоярусного торта: ' + tierWord(tiers).toLowerCase() +
++        (SHOW_DIMENSIONS ? ', диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см' : '') +
++        '. Схема, не фотография.',
 +      label: 'Схема <b>ярусности</b>'
 +    };
 +  }
@@ -19980,36 +19981,45 @@ index 0000000..aaad8f9
 +
 +    // размер: высота
 +    var dimX = x0 - 30;
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + frontTop + '" x2="' + dimX + '" y2="' + (frontTop + bh) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + frontTop + '" x2="' + (dimX + 5) + '" y2="' + (frontTop + 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + (frontTop + bh) + '" x2="' + (dimX + 5) + '" y2="' + (frontTop + bh - 5) + '"/>');
-+    parts.push('<text class="dw-text-strong" x="' + (dimX - 9) + '" y="' + (frontTop + bh / 2 + 4) + '" text-anchor="end">H ≈ ' + spec.h + ' см</text>');
++    if (SHOW_DIMENSIONS) {
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + frontTop + '" x2="' + dimX + '" y2="' + (frontTop + bh) + '"/>');
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + frontTop + '" x2="' + (dimX + 5) + '" y2="' + (frontTop + 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + dimX + '" y1="' + (frontTop + bh) + '" x2="' + (dimX + 5) + '" y2="' + (frontTop + bh - 5) + '"/>');
++    }
++    if (SHOW_DIMENSIONS) {
++      parts.push('<text class="dw-text-strong" x="' + (dimX - 9) + '" y="' + (frontTop + bh / 2 + 4) + '" text-anchor="end">H ≈ ' + spec.h + ' см</text>');
++    }
 +
 +    // размер: длина
 +    var dimY = frontTop + bh + 28;
-+    parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + slabW) + '" y2="' + dimY + '"/>');
-+    parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + 5) + '" y2="' + (dimY - 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + 5) + '" y2="' + (dimY + 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + (x0 + slabW) + '" y1="' + dimY + '" x2="' + (x0 + slabW - 5) + '" y2="' + (dimY - 5) + '"/>');
-+    parts.push('<line class="dw-line" x1="' + (x0 + slabW) + '" y1="' + dimY + '" x2="' + (x0 + slabW - 5) + '" y2="' + (dimY + 5) + '"/>');
-+    parts.push('<text class="dw-text-strong" x="' + (x0 + slabW / 2) + '" y="' + (dimY + 18) + '" text-anchor="middle">L ≈ ' + L + ' см</text>');
++    if (SHOW_DIMENSIONS) {
++      parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + slabW) + '" y2="' + dimY + '"/>');
++      parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + 5) + '" y2="' + (dimY - 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + x0 + '" y1="' + dimY + '" x2="' + (x0 + 5) + '" y2="' + (dimY + 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + (x0 + slabW) + '" y1="' + dimY + '" x2="' + (x0 + slabW - 5) + '" y2="' + (dimY - 5) + '"/>');
++      parts.push('<line class="dw-line" x1="' + (x0 + slabW) + '" y1="' + dimY + '" x2="' + (x0 + slabW - 5) + '" y2="' + (dimY + 5) + '"/>');
++    }
++    if (SHOW_DIMENSIONS) {
++      parts.push('<text class="dw-text-strong" x="' + (x0 + slabW / 2) + '" y="' + (dimY + 18) + '" text-anchor="middle">L ≈ ' + L + ' см</text>');
++    }
 +
 +    // глубина: выноска от дальнего угла — линия не пересекает торт (на узких экранах не дублируем)
 +    var fx = x0 + slabW + dx, fy = frontTop - dy;
-+    if (!narrow) {
++    if (!narrow && SHOW_DIMENSIONS) {
 +      parts.push('<line class="dw-line" x1="' + fx + '" y1="' + fy + '" x2="' + (fx + 26) + '" y2="' + (fy - 14) + '"/>');
 +      parts.push('<text class="dw-text" x="' + (fx + 31) + '" y="' + (fy - 15) + '">W ≈ ' + W + ' см</text>');
 +    }
 +
 +    // количество плит и шаг нарезки
 +    parts.push('<text class="dw-text" x="' + x0 + '" y="' + (dimY + 44) + '">' +
-+      (n > 1 ? n + ' ' + plural(n, 'плита', 'плиты', 'плит') + ' по ' + L + '\u00a0×\u00a0' + W + '\u00a0см' : '1 плита · нарезка 5\u00a0×\u00a05\u00a0см') + '</text>');
++      (n > 1 ? n + ' ' + plural(n, 'плита', 'плиты', 'плит') + ' · нарезка на порции' : 'одна плита · нарезка на порции') + '</text>');
 +
 +    return {
 +      parts: parts,
-+      bounds: { l: x0 - 78 - textPad, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
++      bounds: { l: (SHOW_DIMENSIONS ? x0 - 78 : x0 - 16) - textPad, r: narrow ? (fx + 16) : (fx + 96), t: frontTop - dy - 24, b: dimY + 58 },
 +      title: 'Схема прямоугольного торта для ' + data.g + ' гостей',
-+      desc: 'Условная схема прямоугольного торта: ' + sheetLabel(data.g).toLowerCase() + ', высота около ' + spec.h + ' см, нарезка 5 × 5 см. Схема, не фотография.',
++      desc: 'Условная схема прямоугольного торта: ' + sheetLabel(data.g).toLowerCase() +
++        (SHOW_DIMENSIONS ? ', высота около ' + spec.h + ' см' : '') + ', нарезка на порции. Схема, не фотография.',
 +      label: 'Схема <b>нарезки</b>'
 +    };
 +  }
@@ -20814,10 +20824,10 @@ index 0000000..aaad8f9
 +})();
 diff --git a/korporativnye-torty/index.html b/korporativnye-torty/index.html
 new file mode 100644
-index 0000000..ef66792
+index 0000000..6098a2e
 --- /dev/null
 +++ b/korporativnye-torty/index.html
-@@ -0,0 +1,1208 @@
+@@ -0,0 +1,1209 @@
 +<!DOCTYPE html>
 +<html lang="ru" data-theme="light">
 +<head>
@@ -20940,7 +20950,7 @@ index 0000000..ef66792
 +          "name": "За сколько дней заказывать торт на корпоративное событие?",
 +          "acceptedAnswer": {
 +            "@type": "Answer",
-+            "text": "Бисквитный торт — от двух дней. Большие, многоярусные и скульптурные заказы требуют больше времени, а в праздничный сезон — запаса по датам. Конкретный срок подтверждаем после согласования состава и декора."
++            "text": "Срок зависит от формата, декора и загрузки перед праздниками. Большие, многоярусные и скульптурные заказы требуют больше времени. Конкретный срок подтверждаем после согласования состава и декора."
 +          }
 +        },
 +        {
@@ -21095,7 +21105,7 @@ index 0000000..ef66792
 +          <span class="hero__title-tail">в Санкт-Петербурге</span>
 +        </h1>
 +
-+        <p class="hero__text">От торта на 15 кг для юбилея компании до наборов капкейков к конференции. Считаем вес на число гостей, согласовываем оформление заранее и отдаём заказ в срок — <strong>с чеком для бухгалтерии</strong>.</p>
++        <p class="hero__text">От торта для юбилея компании до наборов капкейков к конференции. Считаем вес на число гостей, согласовываем оформление заранее и отдаём заказ в срок — <strong>с чеком для бухгалтерии</strong>.</p>
 +
 +        <div class="hero__actions">
 +          <a class="btn btn--solid" href="#brief">
@@ -21139,7 +21149,7 @@ index 0000000..ef66792
 +          <div class="measure-card">
 +            <dl>
 +              <dt>Ориентир по весу</dt>
-+              <dd>15 кг <small>≈ 85–100 порций</small></dd>
++              <dd>по числу гостей <small>считаем индивидуально</small></dd>
 +            </dl>
 +            <div class="measure-card__more"><a class="mono-note" href="#scale">рассчитать свой масштаб</a></div>
 +          </div>
@@ -21389,7 +21399,7 @@ index 0000000..ef66792
 +
 +          <dl class="scale-results" aria-live="polite">
 +            <div class="scale-result">
-+              <dt>Вес торта</dt>
++              <dt>Ориентир по весу</dt>
 +              <dd id="resWeight">15–18 кг</dd>
 +            </div>
 +            <div class="scale-result">
@@ -21406,7 +21416,7 @@ index 0000000..ef66792
 +            </div>
 +          </dl>
 +
-+          <p class="scale-note"><strong>Как считаем:</strong> порция 150–180 г на гостя, цена бисквита — 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, минимальный заказ — 2 кг. Прямоугольная схема — плиты до 60 × 40 см с нарезкой 5 × 5 см, число плит подбирается так, чтобы целых порций было не меньше числа гостей. 3D-торты, многоярусные и комбинированные конструкции, декор, логотип и доставка считаются индивидуально и подтверждаются кондитером.</p>
++          <p class="scale-note"><strong>Как считаем:</strong> порция 150–180 г на гостя, цена бисквита — 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, минимальный заказ — 2 кг. Число плит и ярусов подбираем так, чтобы целых порций было не меньше числа гостей; форму, вес и декор согласуем индивидуально. 3D-торты, многоярусные и комбинированные конструкции, декор, логотип и доставка считаются индивидуально и подтверждаются кондитером.</p>
 +
 +          <div class="scale-actions">
 +            <button class="btn btn--gold" type="button" id="scaleToBrief">
@@ -21427,7 +21437,7 @@ index 0000000..ef66792
 +            <button type="button" class="shape-switch__btn" data-shape="sheet" aria-pressed="true">Прямоугольный</button>
 +          </div>
 +          <svg id="scaleDrawing" viewBox="-22 44.2 598 231.5" role="img" aria-labelledby="drawingTitle drawingDesc">
-+            <title id="drawingTitle">Схема прямоугольного торта для 100 гостей</title><desc id="drawingDesc">Условная схема прямоугольного торта: 2 плиты 45 × 30 см, высота около 8 см, нарезка 5 × 5 см. Схема, не фотография.</desc><path class="dw-cake-top" d="M56 136.4 L356 136.4 L480 68.2 L180 68.2 Z"></path><line class="dw-line-soft" opacity="0.6" x1="89.3" y1="136.4" x2="213.3" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="122.7" y1="136.4" x2="246.7" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="156" y1="136.4" x2="280" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="189.3" y1="136.4" x2="313.3" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="222.7" y1="136.4" x2="346.7" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="256" y1="136.4" x2="380" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="289.3" y1="136.4" x2="413.3" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="322.7" y1="136.4" x2="446.7" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="76.7" y1="125.1" x2="376.7" y2="125.1"></line><line class="dw-line-soft" opacity="0.6" x1="97.3" y1="113.7" x2="397.3" y2="113.7"></line><line class="dw-line-soft" opacity="0.6" x1="118" y1="102.3" x2="418" y2="102.3"></line><line class="dw-line-soft" opacity="0.6" x1="138.7" y1="91" x2="438.7" y2="91"></line><line class="dw-line-soft" opacity="0.6" x1="159.3" y1="79.6" x2="459.3" y2="79.6"></line><path class="dw-cake-side" d="M356 136.4 L480 68.2 L480 121.6 L356 189.8 Z"></path><rect class="dw-cake" x="56" y="136.4" width="300" height="53.3" rx="1.5"></rect><rect class="dw-line-soft" x="52" y="189.8" width="308" height="2.6" rx="1.3"></rect><line class="dw-line" x1="26" y1="136.4" x2="26" y2="189.8"></line><line class="dw-line" x1="26" y1="136.4" x2="31" y2="141.4"></line><line class="dw-line" x1="26" y1="189.8" x2="31" y2="184.8"></line><text class="dw-text-strong" x="17" y="167.1" text-anchor="end">H ≈ 8 см</text><line class="dw-line" x1="56" y1="217.8" x2="356" y2="217.8"></line><line class="dw-line" x1="56" y1="217.8" x2="61" y2="212.8"></line><line class="dw-line" x1="56" y1="217.8" x2="61" y2="222.8"></line><line class="dw-line" x1="356" y1="217.8" x2="351" y2="212.8"></line><line class="dw-line" x1="356" y1="217.8" x2="351" y2="222.8"></line><text class="dw-text-strong" x="206" y="235.8" text-anchor="middle">L ≈ 45 см</text><line class="dw-line" x1="480" y1="68.2" x2="506" y2="54.2"></line><text class="dw-text" x="511" y="53.2">W ≈ 30 см</text><text class="dw-text" x="56" y="261.8">2 плиты по 45 × 30 см</text>
++            <title id="drawingTitle">Схема прямоугольного торта для 100 гостей</title><desc id="drawingDesc">Условная схема прямоугольного торта: две плиты, нарезка на порции. Пропорции ориентировочные, схема — не фотография.</desc><path class="dw-cake-top" d="M56 136.4 L356 136.4 L480 68.2 L180 68.2 Z"></path><line class="dw-line-soft" opacity="0.6" x1="89.3" y1="136.4" x2="213.3" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="122.7" y1="136.4" x2="246.7" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="156" y1="136.4" x2="280" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="189.3" y1="136.4" x2="313.3" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="222.7" y1="136.4" x2="346.7" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="256" y1="136.4" x2="380" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="289.3" y1="136.4" x2="413.3" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="322.7" y1="136.4" x2="446.7" y2="68.2"></line><line class="dw-line-soft" opacity="0.6" x1="76.7" y1="125.1" x2="376.7" y2="125.1"></line><line class="dw-line-soft" opacity="0.6" x1="97.3" y1="113.7" x2="397.3" y2="113.7"></line><line class="dw-line-soft" opacity="0.6" x1="118" y1="102.3" x2="418" y2="102.3"></line><line class="dw-line-soft" opacity="0.6" x1="138.7" y1="91" x2="438.7" y2="91"></line><line class="dw-line-soft" opacity="0.6" x1="159.3" y1="79.6" x2="459.3" y2="79.6"></line><path class="dw-cake-side" d="M356 136.4 L480 68.2 L480 121.6 L356 189.8 Z"></path><rect class="dw-cake" x="56" y="136.4" width="300" height="53.3" rx="1.5"></rect><rect class="dw-line-soft" x="52" y="189.8" width="308" height="2.6" rx="1.3"></rect><line class="dw-line" x1="26" y1="136.4" x2="26" y2="189.8"></line><line class="dw-line" x1="26" y1="136.4" x2="31" y2="141.4"></line><line class="dw-line" x1="26" y1="189.8" x2="31" y2="184.8"></line><line class="dw-line" x1="56" y1="217.8" x2="356" y2="217.8"></line><line class="dw-line" x1="56" y1="217.8" x2="61" y2="212.8"></line><line class="dw-line" x1="56" y1="217.8" x2="61" y2="222.8"></line><line class="dw-line" x1="356" y1="217.8" x2="351" y2="212.8"></line><line class="dw-line" x1="356" y1="217.8" x2="351" y2="222.8"></line><line class="dw-line" x1="480" y1="68.2" x2="506" y2="54.2"></line><text class="dw-text" x="56" y="261.8">нарезка на порции</text>
 +          </svg>
 +          <div class="drawing__foot">
 +            <span>Схема, не фотография. Пропорции ориентировочные.</span>
@@ -21660,8 +21670,8 @@ index 0000000..ef66792
 +          <span class="step__num">04</span>
 +          <div>
 +            <h3>Изготовление</h3>
-+            <p>Готовим заказ к дате. Бисквитный торт — от двух дней; большие, многоярусные и скульптурные — заранее, особенно в праздничный сезон.</p>
-+            <p class="step__meta"><span>От 2 дней</span><span>Срок подтверждаем по дате</span></p>
++            <p>Готовим заказ к дате. Срок зависит от формата, декора и загрузки перед праздниками — подтверждаем его после согласования состава.</p>
++            <p class="step__meta"><span>Срок согласуем</span><span>Подтверждаем по дате</span></p>
 +          </div>
 +        </li>
 +        <li class="step">
@@ -21858,6 +21868,7 @@ index 0000000..ef66792
 +            <div class="brief-actions__row">
 +              <a class="btn btn--ghost" id="waLink" href="https://wa.me/79119038886" ym-disable-tracklink target="_blank" rel="noopener">WhatsApp</a>
 +              <a class="btn btn--ghost" id="tgLink" href="https://t.me/milovi_cake" target="_blank" rel="noopener">Telegram</a>
++              <a class="btn btn--ghost" id="maxLink" href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs" target="_blank" rel="noopener">MAX</a>
 +            </div>
 +            <button class="btn btn--ghost" type="button" id="printBrief" title="Откроется системное окно печати — оттуда можно сохранить в PDF">Бриф для печати</button>
 +          </div>
@@ -21897,7 +21908,7 @@ index 0000000..ef66792
 +        </details>
 +        <details class="faq-item lp-faq-item">
 +          <summary>За сколько дней заказывать торт на корпоративное событие?</summary>
-+          <div class="faq-item__answer"><p>Бисквитный торт — от двух дней. Большие, многоярусные и скульптурные заказы требуют больше времени, а в праздничный сезон — запаса по датам. Конкретный срок подтверждаем после согласования состава и декора.</p></div>
++          <div class="faq-item__answer"><p>Срок зависит от формата, декора и загрузки перед праздниками. Большие, многоярусные и скульптурные заказы требуют больше времени. Конкретный срок подтверждаем после согласования состава и декора.</p></div>
 +        </details>
 +        <details class="faq-item lp-faq-item">
 +          <summary>Доставляете в офис, на площадку или за город?</summary>
@@ -21988,7 +21999,7 @@ index 0000000..ef66792
 +        <h3>Контакты</h3>
 +        <div class="footer__contact">
 +          <div><a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a></div>
-+          <div><a href="https://wa.me/79119038886" target="_blank" rel="noopener">WhatsApp</a> · <a href="https://t.me/milovi_cake" target="_blank" rel="noopener">Telegram</a></div>
++          <div><a href="https://wa.me/79119038886" target="_blank" rel="noopener">WhatsApp</a> · <a href="https://t.me/milovi_cake" target="_blank" rel="noopener">Telegram</a> · <a href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs" target="_blank" rel="noopener">MAX</a></div>
 +          <div>Пулковская ул., 19, Санкт-Петербург, 196158</div>
 +          <div>Пн–Сб, 10:00–21:00</div>
 +        </div>
@@ -21997,7 +22008,7 @@ index 0000000..ef66792
 +
 +    <div class="footer__bottom">
 +      <p>© 2026 Milovi Cake · Милованова Виктория Викторовна, плательщик НПД · ИНН 263006403654 · <a href="https://milovicake.ru/privacy/">Политика конфиденциальности</a></p>
-+      <p class="footer__proto">Демонстрационный прототип корпоративной страницы. Не опубликован.</p>
++
 +    </div>
 +  </div>
 +</footer>
@@ -22014,7 +22025,7 @@ index 0000000..ef66792
 +  <p class="p-sub">Санкт-Петербург · корпоративные торты и десерты · milovicake.ru</p>
 +  <pre id="printBriefText"></pre>
 +  <p class="p-contact">
-+    Milovi Cake · +7&nbsp;911&nbsp;903&nbsp;88&nbsp;86 · WhatsApp: wa.me/79119038886 · Telegram: t.me/milovi_cake<br>
++    Milovi Cake · +7&nbsp;911&nbsp;903&nbsp;88&nbsp;86 · WhatsApp: wa.me/79119038886 · Telegram: t.me/milovi_cake · MAX: max.ru<br>
 +    Самовывоз: Пулковская ул., 19, Санкт-Петербург, 196158 (м. Звёздная) · Пн–Сб, 10:00–21:00<br>
 +    Исполнитель: Милованова Виктория Викторовна, плательщик НПД · ИНН 263006403654 · чек НПД на каждую оплату
 +  </p>
