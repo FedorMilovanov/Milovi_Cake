@@ -14,7 +14,32 @@ const { test, expect } = require('@playwright/test');
 
 const CACHE_PATTERN = /const CACHE_NAME = '([^']+)'/;
 
-test('service worker script is served correctly and registers on the release origin', async ({ page }) => {
+test('service worker script is served correctly and registers on the release origin', { tag: '@pages-artifact' }, async ({ page }) => {
+  // In the release lane, prove the server returns the exact transformed bytes,
+  // not the similarly named source files. Ordinary source QA is unchanged.
+  if (process.env.MILOVI_PAGES_ARTIFACT === '1') {
+    const fs = require('node:fs');
+    const paths = [
+      ['/', 'index.html'], ['/release.json', 'release.json'],
+      ['/gallery/', 'gallery/index.html'],
+      ['/svadebnye-torty/', 'svadebnye-torty/index.html'],
+      ['/meringue-roll/', 'meringue-roll/index.html'],
+      ['/prigorody/pushkin/', 'prigorody/pushkin/index.html'],
+      ['/js/main.js', 'js/main.js'], ['/js/nav.js', 'js/nav.js'],
+      ['/js/consent-analytics.js', 'js/consent-analytics.js'],
+      ['/js/gallery/main.js', 'js/gallery/main.js'],
+      ['/css/style.css', 'css/style.css'], ['/css/v20-fixes.css', 'css/v20-fixes.css'],
+      ['/sw.js', 'sw.js'],
+    ];
+    for (const [url, file] of paths) {
+      const response = await page.request.get(url);
+      expect(response.status(), url).toBe(200);
+      expect((await response.body()).equals(fs.readFileSync('_site/' + file)), url).toBe(true);
+    }
+    const identity = await (await page.request.get('/release.json')).json();
+    expect(identity).toEqual({ repository: 'FedorMilovanov/Milovi_Cake', sha: process.env.RELEASE_SHA });
+  }
+
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
 
@@ -38,7 +63,7 @@ test('service worker script is served correctly and registers on the release ori
   expect(errors).toEqual([]);
 });
 
-test('service worker precaches the current release assets and serves offline navigation', async ({ page, context }) => {
+test('service worker precaches the current release assets and serves offline navigation', { tag: '@pages-artifact' }, async ({ page, context }) => {
   const sw = await (await page.request.get('/sw.js')).text();
   const cacheName = sw.match(CACHE_PATTERN)[1];
 
@@ -58,18 +83,41 @@ test('service worker precaches the current release assets and serves offline nav
     expect(cached.entries).toContain(path);
   }
   expect(cached.entries.length).toBeGreaterThanOrEqual(20);
+  expect(cached.entries).toContain('/gallery/');
+  await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+  const uncachedRoutes = ['/certificates/', '/__milovi-offline-missing__/'];
+  for (const route of uncachedRoutes) {
+    expect(await page.evaluate(async path => !!(await caches.match(path)), route)).toBe(false);
+  }
 
   await context.setOffline(true);
   try {
     await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(page.locator('#heroTitleBrand')).toHaveText('Milovi Cake');
     await expect(page.locator('.header-logo')).toBeVisible();
+
+    const gallery = await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+    expect(gallery.status()).toBe(200);
+    await expect(page.locator('h1.gx-heading')).toContainText('Галерея тортов');
+    await expect(page).toHaveURL(/\/gallery\/$/);
+
+    for (const route of uncachedRoutes) {
+      const response = await page.goto(route, { waitUntil: 'domcontentloaded' });
+      expect(response.status()).toBe(503);
+      expect(response.headers()['cache-control']).toBe('no-store');
+      await expect(page.locator('h1')).toHaveText('Страница недоступна без подключения к интернету');
+      expect(new URL(page.url()).pathname).toBe(route);
+      expect(await page.evaluate(async path => !!(await caches.match(path)), route)).toBe(false);
+    }
   } finally {
     await context.setOffline(false);
   }
 
-  // Back online the page keeps working and the worker stays in control.
-  await page.reload({ waitUntil: 'load' });
+  // Reconnection restores a real 404 and the real previously unavailable route.
+  expect((await page.reload({ waitUntil: 'domcontentloaded' })).status()).toBe(404);
+  expect((await page.goto('/certificates/', { waitUntil: 'domcontentloaded' })).status()).toBe(200);
+  expect(new URL(page.url()).pathname).toBe('/certificates/');
+  await page.goto('/', { waitUntil: 'load' });
   expect(await page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
 });
 
@@ -84,6 +132,8 @@ for (const missing of ['/js/main.js', '/css/v20-fixes.css', '/', '/img/head_mobi
     const source = fs.readFileSync(path.join(__dirname,'../sw.js'),'utf8');
     const cacheName = source.match(CACHE_PATTERN)[1];
     const previous = cacheName + '-previous-qa';
+    const foreign = 'unrelated-app-qa';
+    const foreignRoute = '/foreign-only/';
     const mainPath = source.match(/'([^']*\/js\/main\.js\?v=[^']+)'/)[1];
     const cssPath = source.match(/'([^']*\/css\/v20-fixes\.css\?v=[^']+)'/)[1];
     const critical = missing !== '/img/head_mobile.avif';
@@ -103,13 +153,19 @@ for (const missing of ['/js/main.js', '/css/v20-fixes.css', '/', '/img/head_mobi
     });
     await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
     const origin='http://127.0.0.1:'+server.address().port;
-    const keys=()=>page.evaluate(()=>caches.keys());
+    const keys=()=>page.evaluate(async()=>(await caches.keys()).sort());
     const body=url=>page.evaluate(async url=>{const r=await fetch(url);return r.text();},url);
     try {
       await page.goto(origin+'/fixture');
+      await page.evaluate(async ({name, route}) => {
+        const cache = await caches.open(name);
+        await cache.put(new URL(route, location.origin).href, new Response('<h1>Foreign app</h1>', {
+          headers: {'Content-Type': 'text/html'}
+        }));
+      }, {name: foreign, route: foreignRoute});
       await page.evaluate(async()=>{await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;});
       await expect.poll(()=>page.evaluate(()=>!!navigator.serviceWorker.controller)).toBe(true);
-      await expect.poll(keys).toEqual([previous]);
+      await expect.poll(keys).toEqual([previous, foreign].sort());
       phase='new';fail=true;
       const update=()=>page.evaluate(async()=>{
         const reg=await navigator.serviceWorker.getRegistration();
@@ -127,17 +183,25 @@ for (const missing of ['/js/main.js', '/css/v20-fixes.css', '/', '/img/head_mobi
       expect(faultHits).toBeGreaterThan(0);
       if(critical){
         expect(outcome).toBe('redundant');
-        await expect.poll(keys).toEqual([previous]);
+        await expect.poll(keys).toEqual([previous, foreign].sort());
         await context.setOffline(true);
         expect(await body(mainPath)).toBe('old:'+mainPath);
         await context.setOffline(false);
         fail=false;
         expect(await update()).toBe('activated');
       }else expect(outcome).toBe('activated');
-      await expect.poll(keys).toEqual([cacheName]);
+      await expect.poll(keys).toEqual([cacheName, foreign].sort());
       await context.setOffline(true);
       expect(await body(mainPath)).toBe('new:'+mainPath);
       expect(await body(cssPath)).toBe('new:'+cssPath);
+      const offlineForeign = await page.goto(origin + foreignRoute, {waitUntil:'domcontentloaded'});
+      expect(offlineForeign.status()).toBe(503);
+      expect(offlineForeign.headers()['cache-control']).toBe('no-store');
+      await expect(page.locator('h1')).toHaveText('Страница недоступна без подключения к интернету');
+      expect(await page.evaluate(async ({name, route}) => {
+        const cache = await caches.open(name);
+        return (await cache.match(new URL(route, location.origin).href)).text();
+      }, {name: foreign, route: foreignRoute})).toBe('<h1>Foreign app</h1>');
       await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
       await expect(page.locator('#phase')).toHaveText('new');
     } finally {

@@ -25,6 +25,28 @@ require(style_match is not None, 'service-worker precache lost its versioned sha
 style_ref = f'/css/style.css?v={style_match.group(1)}'
 
 home = read('index.html')
+
+# Theme markup must not drift from the single prepaint contract across route families.
+# Search-engine verification stubs do not participate in site theming.
+theme_bootstrap = re.search(r'<script id="mc-theme-bootstrap">[\s\S]*?</script>', home)
+require(theme_bootstrap is not None, 'homepage prepaint theme authority missing')
+for public_html in public_html_files():
+    html = read(public_html)
+    if 'name="theme-color"' not in html:
+        continue
+    bootstraps = re.findall(r'<script id="mc-theme-bootstrap">[\s\S]*?</script>', html)
+    require(bootstraps == [theme_bootstrap.group(0)], f'{public_html} theme bootstrap drifted')
+    metas = re.findall(r'<meta name="theme-color"[^>]*>', html)
+    require(len(metas) == 1 and 'media=' not in metas[0], f'{public_html} browser chrome follows OS rather than site theme')
+    default = 'dark' if public_html.as_posix() == 'meringue-roll/index.html' else 'light'
+    require(re.search(r'<html\b[^>]*\bdata-theme="' + default + r'"', html),
+            f'{public_html} static theme default drifted')
+    color = re.search(r'data-' + default + r'="(#[0-9a-f]{6})"', metas[0])
+    require(color and f'content="{color.group(1)}"' in metas[0], f'{public_html} initial chrome and theme disagree')
+    require(not re.search(r'<html\b[^>]*\bstyle=', html), f'{public_html} root inline style overrides theme canvas')
+    require(re.search(rb'<meta charset="UTF-8"\s*/?>', html.encode('utf-8')[:1024]),
+            f'{public_html} charset declaration moved beyond the first 1024 bytes')
+
 # Шрифты переехали на самохостинг 2026-10-30: третьесторонний origin из
 # критического пути убран. Контракт теперь требует ровно обратного — что
 # Google Fonts не вернулись ни ссылкой, ни preconnect.
@@ -210,7 +232,7 @@ require('media="(max-width: 768px)" srcset="/img/head_mobile.avif"' in order, 'o
 gallery = read('gallery/index.html')
 require('id="preloader"' not in gallery, 'gallery blocking preloader returned')
 require('/img/gallery/gallery-01.avif" fetchpriority="high"' in gallery, 'gallery LCP preload missing')
-require('/js/gallery/main.js?v=20261128r01' in gallery, 'gallery runtime revision drift')
+require('/js/gallery/main.js?v=20261205r01' in gallery, 'gallery runtime revision drift')
 require("./data.js?v=20261120r03" in read('js/gallery/main.js'), 'gallery data import revision drift')
 require('#galleryGrid[data-hydrating="true"] { min-height: 100svh; }' in gallery, 'gallery hydration reserve missing')
 require('#galleryGrid[data-static-lcp-root="true"] { animation: none; }' in gallery, 'gallery grid animation gates initial LCP again')
@@ -406,7 +428,7 @@ for public_html in public_html_files():
         require('style.css?v=20261023r01' not in html, f'{public_html} still references stale shared style revision')
 
 # Changed shared styles must agree between every consumer and the precache.
-for asset in ('style.css', 'mc-2026.css', 'premium-overrides.css', 'v20-dark-and-fixes.css'):
+for asset in ('style.css', 'mc-2026.css', 'premium-overrides.css', 'v20-dark-and-fixes.css', 'v20-fixes.css'):
     # Ревизию берём из precache: источник истины — сам service worker, а не
     # список констант в гарде. Так гард ловит именно рассинхрон потребителей
     # с precache, а не каждое плановое поднятие версии CSS.
@@ -444,9 +466,9 @@ require(int(cache_gen.group(1)) >= 186, 'service-worker cache generation rolled 
 require("'/css/gallery/gallery-2026.css?v=20261127r02'," in sw, 'gallery CSS service-worker revision drifted')
 require(style_ref != '/css/style.css?v=20261023r01', 'service-worker precache still points at stale shared CSS revision')
 require("'/js/nav.js?v=20261116r27'," in sw, 'service-worker precache still points at stale shared nav.js revision')
-require("'/js/gallery/main.js?v=20261128r01'," in sw, 'service-worker precache still points at stale gallery runtime revision')
+require("'/js/gallery/main.js?v=20261205r01'," in sw, 'service-worker precache still points at stale gallery runtime revision')
 require("'/js/gallery/data.js?v=20261120r03'," in sw, 'service-worker precache still points at stale gallery data revision')
-require("'/js/consent-analytics.js?v=20261128r01'," in sw, 'service-worker precache still points at stale consent loader revision')
+require("'/js/consent-analytics.js?v=20261205r04'," in sw, 'service-worker precache still points at stale consent loader revision')
 
 cfg = json.loads(read('.github/lighthouse-config.json'))
 require(cfg['ci']['collect'].get('numberOfRuns') == 3, 'Lighthouse collection is not three runs')
@@ -504,9 +526,27 @@ require(
     'homepage re-added a mobile poster preload that measurably delayed the LCP',
 )
 require(
-    '<source type="image/webp" srcset="img/hero-poster-cake.webp' in home
-    and 'width="790" height="1087" fetchpriority="high"' in home,
-    'homepage mobile LCP poster lost its eager high-priority markup',
+    '<link rel="preload" as="image" type="image/avif" href="img/hero-poster-cake.avif' not in home,
+    'homepage re-added a mobile poster preload instead of the tested parser discovery',
+)
+require(
+    '<source type="image/avif" srcset="img/hero-poster-cake.avif" />' in home
+    and '<source type="image/webp" srcset="img/hero-poster-cake.webp' in home
+    and home.index('<source type="image/avif" srcset="img/hero-poster-cake.avif" />')
+        < home.index('<source type="image/webp" srcset="img/hero-poster-cake.webp'),
+    'homepage mobile LCP poster lost preferred AVIF source or WebP fallback order',
+)
+require(
+    'width="790" height="1087" fetchpriority="high"' in home
+    and '<img src="img/hero-poster-cake.jpg?v=20261116r22"' in home,
+    'homepage mobile LCP poster lost its eager high-priority JPEG fallback',
+)
+require(
+    Path('img/hero-poster-cake.avif').is_file()
+    and Path('img/hero-poster-cake.webp').is_file()
+    and Path('img/hero-poster-cake.avif').stat().st_size <= 40_000
+    and Path('img/hero-poster-cake.avif').stat().st_size < Path('img/hero-poster-cake.webp').stat().st_size,
+    'homepage mobile LCP AVIF asset missing or larger than its WebP fallback',
 )
 require(
     '<link rel="preload" as="image" type="image/webp" href="img/head_mobile.webp"' not in home,

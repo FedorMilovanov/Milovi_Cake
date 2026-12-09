@@ -48,6 +48,114 @@ async function contrastOnBackground(locator, backgroundSelector, overlaySelector
   }, { background: backgroundSelector, overlay: overlaySelector });
 }
 
+test('theme choice keeps browser chrome, controls and navigation synchronized', { tag: '@pages-artifact' }, async ({ page }) => {
+  test.setTimeout(120000);
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  const assertTheme = async (theme) => {
+    const html = page.locator('html');
+    await expect(html).toHaveAttribute('data-theme', theme);
+    await expect(html).toHaveCSS('color-scheme', theme);
+    const meta = page.locator('meta[name="theme-color"]');
+    await expect(meta).toHaveCount(1);
+    expect(await meta.getAttribute('media')).toBeNull();
+    await expect(meta).toHaveAttribute('content', await meta.getAttribute('data-' + theme));
+    for (const button of await page.locator('#themeToggleBtn, .lp-theme-toggle').all()) {
+      await expect(button).toHaveAttribute('aria-label',
+        theme === 'dark' ? 'Включить светлую тему' : 'Включить тёмную тему');
+    }
+    for (const button of await page.locator('[data-theme-set]').all()) {
+      await expect(button).toHaveAttribute('aria-pressed',
+        String(await button.getAttribute('data-theme-set') === theme));
+    }
+  };
+  await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('dark');
+  expect(await page.evaluate(() => localStorage.getItem('mc_theme'))).toBeNull();
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  if (await page.locator('#themeToggleBtn').isVisible()) {
+    await page.locator('#themeToggleBtn').click();
+  } else {
+    await page.locator('#burgerBtn').click();
+    await page.locator('#mobileMenu [data-theme-set="dark"]').click();
+  }
+  await assertTheme('dark');
+  expect(await page.evaluate(() => localStorage.getItem('mc_theme'))).toBe('dark');
+  await page.goto('/prigorody/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('dark');
+  await expect(page.locator('html')).toHaveCSS('background-color', 'rgb(14, 9, 5)');
+  await page.locator('#themeToggleBtn').click();
+  await assertTheme('light');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  await page.goto('/gallery/', { waitUntil: 'domcontentloaded' });
+  await assertTheme('light');
+  await page.locator('.lp-theme-toggle').click();
+  await assertTheme('dark');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await assertTheme('dark');
+});
+
+test.describe('homepage mobile poster format selection', () => {
+  test.use({serviceWorkers:'block'});
+  test('homepage mobile LCP poster selects AVIF and preserves WebP and JPEG fallbacks', async ({page, request, browserName}) => {
+    const viewport = page.viewportSize();
+    test.skip(!viewport || viewport.width > 768, 'mobile-only hero poster contract');
+    const requested = [];
+    const responses = [];
+    const isPoster = url => /^\/img\/hero-poster-cake\.(?:avif|webp|jpg)$/.test(new URL(url).pathname);
+    page.on('request', req => {
+      if (isPoster(req.url())) requested.push(new URL(req.url()).pathname);
+    });
+    page.on('response', res => {
+      if (isPoster(res.url())) responses.push(res);
+    });
+    await page.goto('/', {waitUntil:'domcontentloaded'});
+    const picture = page.locator('.hero-art picture');
+    const sources = picture.locator('source');
+    await expect(sources).toHaveCount(2);
+    await expect(sources.nth(0)).toHaveAttribute('type', 'image/avif');
+    await expect(sources.nth(0)).toHaveAttribute('srcset', 'img/hero-poster-cake.avif');
+    await expect(sources.nth(1)).toHaveAttribute('type', 'image/webp');
+    await expect(sources.nth(1)).toHaveAttribute('srcset', 'img/hero-poster-cake.webp?v=20261116r22');
+    const image = picture.locator('img');
+    await expect(image).toBeVisible();
+    await expect(image).toHaveAttribute('src', 'img/hero-poster-cake.jpg?v=20261116r22');
+    await expect(image).toHaveAttribute('width', '790');
+    await expect(image).toHaveAttribute('height', '1087');
+    await expect(image).toHaveAttribute('fetchpriority', 'high');
+    await expect(image).toHaveAttribute('decoding', 'async');
+    await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBe(790);
+    await expect.poll(() => image.evaluate(img => img.naturalHeight)).toBe(1087);
+    await page.waitForLoadState('load');
+    const selected = await image.evaluate(img => new URL(img.currentSrc).pathname);
+    expect(selected).toMatch(/^\/img\/hero-poster-cake\.(?:avif|webp|jpg)$/);
+    if (browserName === 'chromium') expect(selected).toBe('/img/hero-poster-cake.avif');
+    expect(requested).toEqual([selected]);
+    expect(responses).toHaveLength(1);
+    expect(responses[0].status()).toBe(200);
+    const formats = [['avif','image/avif'], ['webp','image/webp'], ['jpg','image/jpeg']];
+    for (const [ext, mime] of formats) {
+      const response = await request.get('/img/hero-poster-cake.' + ext);
+      expect(response.ok(), ext + ' asset must remain available').toBe(true);
+      expect(response.headers()['content-type']).toContain(mime);
+      if (ext === 'avif' && selected !== '/img/hero-poster-cake.avif') {
+        // A fallback is valid only when this engine cannot decode the actual AVIF.
+        const data = 'data:image/avif;base64,' + (await response.body()).toString('base64');
+        const decodable = await page.evaluate(async src => {
+          const probe = new Image();
+          probe.src = src;
+          try { await probe.decode(); return probe.naturalWidth > 0; }
+          catch { return false; }
+        }, data);
+        expect(decodable, 'AVIF-capable engine must select the preferred source').toBe(false);
+      }
+    }
+  });
+});
+
 const pages = [
   { path: '/zakazat-tort-spb/', h1: /Заказать торт в СПб/i },
   { path: '/tort-s-dostavkoy/', h1: /Торт с доставкой/i },
@@ -1418,7 +1526,7 @@ test.describe('revised navigation and credentials', () => {
     await expect(portrait).toHaveJSProperty('naturalHeight', 900);
   });
 
-  test('training certificates remain visible and open in their lightbox', async ({ page }) => {
+  test('training certificates remain visible and open in their lightbox', async ({ page, browser }, testInfo) => {
     await page.goto('/certificates/', { waitUntil: 'domcontentloaded' });
     const cards = page.locator('.cert-card');
     await expect(cards).toHaveCount(5);
@@ -1430,8 +1538,41 @@ test.describe('revised navigation and credentials', () => {
     await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
     await expect(page.locator('#lbCaption')).toContainText('Торт на миллион');
     await expect(page.locator('#lbImg')).toHaveAttribute('src', /cert_tort_million\.webp$/);
-    await page.locator('#lbOverlay').getByRole('button', { name: 'Закрыть' }).click();
+    const close = page.locator('#lbOverlay').getByRole('button', { name: 'Закрыть' });
+    await expect(close).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(close).toBeFocused();
+    await close.click();
     await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+    const opener = cards.first().locator('.cert-card__open');
+    await expect(opener).toBeFocused();
+    await opener.press('Enter');
+    await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+    await expect(opener).toBeFocused();
+
+    const context = await browser.newContext({
+      baseURL: testInfo.project.use.baseURL,
+      viewport: page.viewportSize(),
+      javaScriptEnabled: false,
+      serviceWorkers: 'block',
+      reducedMotion: 'reduce',
+    });
+    try {
+      const fallback = await context.newPage();
+      await fallback.goto('/certificates/', { waitUntil: 'domcontentloaded' });
+      const staticCards = fallback.locator('.cert-card');
+      await expect(staticCards).toHaveCount(5);
+      for (const card of await staticCards.all()) {
+        await expect(card).toHaveCSS('opacity', '1');
+        const image = card.locator('img');
+        const link = card.getByRole('link');
+        await expect(link).toHaveAttribute('href', await image.getAttribute('src'));
+      }
+      await staticCards.first().getByRole('link').click();
+      await expect(fallback).toHaveURL(/cert_tort_million\.webp$/);
+    } finally { await context.close(); }
   });
 });
 
@@ -1609,16 +1750,72 @@ test.describe('production-measured contrast regressions', () => {
     await assertContrast(page, '.info-btn-primary');
   });
 
-  test('Gatchina measured contrast pairs remain WCAG AA', async ({ page }) => {
-    await useLightTheme(page);
+  test('Gatchina measured contrast and suburb stories remain WCAG AA in both themes', async ({ page }, testInfo) => {
+    test.setTimeout(180000);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem('mc_theme')) localStorage.setItem('mc_theme', 'light');
+    });
     await page.goto('/prigorody/gatchina/', { waitUntil: 'domcontentloaded' });
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
     await assertContrast(page, '.hero .btn-primary.btn-primary--hero');
     await assertContrast(page, '.prigorody-page .calc-options:not(#calcDecor) .calc-opt.selected .opt-label');
+    const cities = testInfo.project.name === 'chromium-desktop'
+      ? ['gatchina', 'kolpino', 'krasnoe-selo', 'kronshtadt', 'kudrovo', 'lomonosov',
+        'murino', 'pavlovsk', 'peterhof', 'pushkin', 'sestroretsk', 'shushary', 'tosno', 'vsevolozhsk']
+      : ['gatchina', 'pushkin'];
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => localStorage.setItem('mc_theme', value), theme);
+      for (const city of cities) {
+        await page.goto('/prigorody/' + city + '/', { waitUntil: 'domcontentloaded' });
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+        await page.locator('.city-story').scrollIntoViewIfNeeded();
+        await expect(page.locator('.city-story__text')).toHaveCSS('opacity', '1');
+        await expect(page.locator('.city-story__text p')).toHaveCount(3);
+        await assertContrast(page, '.city-story__text p');
+      }
+    }
   });
 });
 
 test.describe('suburb links and page-specific resilience', () => {
   test.use({ serviceWorkers: 'block', reducedMotion: 'reduce' });
+
+  test('catalog product names remain intact in image and carousel attributes', async ({ page, browserName }, testInfo) => {
+    // All 15 catalog routes in Chromium desktop; representative home and
+    // generated suburb on narrow screens and the other browser engines.
+    const allCities = ['gatchina', 'kolpino', 'krasnoe-selo', 'kronshtadt', 'kudrovo',
+      'lomonosov', 'murino', 'pavlovsk', 'peterhof', 'pushkin', 'sestroretsk',
+      'shushary', 'tosno', 'vsevolozhsk'];
+    const cities = browserName === 'chromium' && testInfo.project.name === 'chromium-desktop'
+      ? allCities : ['pushkin'];
+    test.setTimeout(180000);
+    const name = 'Пирожное "Павлова"';
+    for (const route of ['/', ...cities.map(city => '/prigorody/' + city + '/')]) {
+      await page.goto(route, { waitUntil: 'domcontentloaded' });
+      await expect(page.locator('#loader')).toBeHidden();
+      await page.locator('#catalogGrid').scrollIntoViewIfNeeded();
+      const card = page.locator('#card-5');
+      await expect(card).toBeVisible();
+      await card.scrollIntoViewIfNeeded();
+      await expect(card.locator('h3')).toHaveText(name);
+      const imgs = card.locator('.slide-img img');
+      await expect(imgs).toHaveCount(3);
+      for (const img of await imgs.all()) await expect(img).toHaveAttribute('alt', name);
+      await expect(card.locator('.slide-prev')).toHaveAccessibleName('Предыдущее фото — ' + name);
+      await expect(card.locator('.slide-next')).toHaveAccessibleName('Следующее фото — ' + name);
+      const malformed = await card.locator('.slide-img img, .slide-btn').evaluateAll(nodes =>
+        nodes.flatMap(node => node.getAttributeNames().filter(attr => /павлова|["']/.test(attr))));
+      expect(malformed, route).toEqual([]);
+      if (route === '/') {
+        await page.locator('#tab-maxi-2').click();
+        await expect(page.locator('#slider-2 .slide-img img')).toHaveAttribute('alt', 'Макси Бенто');
+        await page.locator('#tab-regular-2').click();
+        await expect(page.locator('#slider-2 .slide-img img').first()).toHaveAttribute('alt',
+          await page.locator('#name-2').innerText());
+      }
+    }
+  });
 
   test('a suburb Pavlova link hydrates the catalog; the roll link opens the roll', async ({ page }) => {
     const errors = [];

@@ -1,16 +1,50 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <!-- r19: apply saved theme before paint so day/night works on the gallery too -->
-  <script>(function(){try{var t=localStorage.getItem('mc_theme');if(t)document.documentElement.setAttribute('data-theme',t);else document.documentElement.setAttribute('data-theme','light');}catch(e){}})();</script>
+  <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#3d2b1f" />
+  <style id="theme-canvas">
+    html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
+    </style>
+  <script id="mc-theme-bootstrap">
+    (function(){
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Галерея тортов на заказ в СПб — фото и видео | Milovi Cake</title>
   <meta name="description" content="Портфолио кондитерской Milovi Cake в СПб: 28 HD-фото и 16 видео авторских, свадебных, детских, 3D и бенто-тортов, меренговых рулетов и десертов Павлова." />
   <meta name="keywords" content="торты на заказ СПб фото, галерея тортов СПб, фото тортов на заказ, бенто торт СПб фото, свадебные торты СПб фото, детские торты на заказ фото, 3D торт СПб, меренговый рулет фото" />
   <meta name="robots" content="index, follow" />
-  <meta name="theme-color" content="#c9934a" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#3d2b1f" media="(prefers-color-scheme: dark)" />
+
+
   <link rel="canonical" href="https://milovicake.ru/gallery/" />
 
   <meta property="og:title" content="Галерея тортов на заказ в СПб — фото и видео | Milovi Cake" />
@@ -182,6 +216,8 @@ body,
    decorative grid entrance animation so it cannot gate first paint. */
 #galleryGrid[data-hydrating="true"] { min-height: 100svh; }
 #galleryGrid[data-static-lcp-root="true"] { animation: none; }
+#gxBasicGallery[hidden] { display: none; }
+#gxBasicGallery summary { cursor: pointer; }
 </style>
 <style id="gallery-lcp-media-fastpath">
 /* Eager above-fold photos already have the LCP preload/priority contract. Do not hide
@@ -249,22 +285,22 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
         <svg viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M12.5 15l-5-5 5-5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
         На главную
       </a>
-      <button type="button" class="lp-theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема" onclick="(function(){var d=document.documentElement,n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('mc_theme',n)}catch(e){}})()"><svg class="lp-ti lp-ti-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="lp-ti lp-ti-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+      <button type="button" class="lp-theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема" onclick="toggleTheme()"><svg class="lp-ti lp-ti-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="lp-ti lp-ti-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
       <div class="gx-seal-wrap" aria-hidden="true" id="gxSeal"></div>
       <h1 class="gx-heading">Галерея тортов <em>Milovi Cake</em></h1>
       <div class="gx-divider"><span></span><i></i><span></span></div>
       <p class="gx-subtitle">Каждый торт — авторская работа кондитера Виктории Миловановой. Реальные фото и видео <span id="gxTotalCount">44</span> заказов из Санкт-Петербурга.</p>
       <div class="gx-filter-row" id="gxFilters" role="group" aria-label="Фильтр галереи"></div>
       <div class="gx-counter-row" aria-live="polite">
-        <span class="gx-counter-item" id="photoCount">0 фото</span>
+        <span class="gx-counter-item" id="photoCount">28 фото</span>
         <span class="gx-counter-dot" aria-hidden="true"></span>
-        <span class="gx-counter-item" id="videoCount">0 видео</span>
+        <span class="gx-counter-item" id="videoCount">16 видео</span>
       </div>
     </header>
 
     <main class="gx-main">
       <div class="gallery-grid" id="galleryGrid" data-hydrating="true" data-static-lcp-root="true">
-        <button type="button" class="card col-span-2 row-span-2 is-loaded" data-id="p01" data-static-lcp="p01" aria-label="Шоколадный торт с фигурками животных. Открыть в 3D-галерее" style="animation:none">
+        <button type="button" class="card col-span-2 row-span-2 is-loaded" data-id="p01" data-static-lcp="p01" disabled aria-label="Шоколадный торт с фигурками животных. Открыть в 3D-галерее" style="animation:none">
           <picture>
             <source type="image/avif" srcset="/img/gallery/gallery-01.avif">
             <img class="card-media" alt="" width="667" height="1000" loading="eager" decoding="async" fetchpriority="high" src="/img/gallery/gallery-01.webp">
@@ -277,6 +313,65 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
         <p>В этой категории работы обновляются</p>
         <button type="button" id="resetFilter">Показать все</button>
       </div>
+
+      <section class="gx-seo-panel" id="gxBasicGallery" aria-labelledby="gxBasicGalleryTitle">
+        <h2 id="gxBasicGalleryTitle">Просмотр работ без интерактивной галереи</h2>
+        <p>Откройте любое фото или видео напрямую, даже если интерактивная галерея недоступна.</p>
+        <details>
+          <summary>Все фотографии (28)</summary>
+          <div class="gx-seo-facts">
+            <a data-media-id="p01" href="/img/gallery/gallery-01-hd.webp">Шоколадный торт с фигурками животных</a>
+            <a data-media-id="p02" href="/img/gallery/gallery-02-hd.webp">Розовый торт с цветами</a>
+            <a data-media-id="p03" href="/img/gallery/gallery-03-hd.webp">Детский торт с зайчиком</a>
+            <a data-media-id="p04" href="/img/gallery/gallery-04-hd.webp">3D-торт в прозрачном цилиндре</a>
+            <a data-media-id="p05" href="/img/gallery/gallery-05-hd.webp">Торт для путешественницы</a>
+            <a data-media-id="p06" href="/img/gallery/gallery-06-hd.webp">Чёрно-золотой торт с шарами</a>
+            <a data-media-id="p07" href="/img/gallery/gallery-07-hd.webp">Золотой торт с фактурным декором</a>
+            <a data-media-id="p08" href="/img/gallery/gallery-08-hd.webp">Торт с портретом и надписью</a>
+            <a data-media-id="p09" href="/img/gallery/gallery-09-hd.webp">Праздничный торт в цилиндре</a>
+            <a data-media-id="p10" href="/img/gallery/gallery-10-hd.webp">3D-торт в виде зверька</a>
+            <a data-media-id="p11" href="/img/gallery/gallery-11-hd.webp">Светлый свадебный торт</a>
+            <a data-media-id="p12" href="/img/gallery/gallery-12-hd.webp">Бенто Happy Birthday</a>
+            <a data-media-id="p13" href="/img/gallery/gallery-13-hd.webp">Торт с чёрно-золотым декором</a>
+            <a data-media-id="p14" href="/img/gallery/gallery-14-hd.webp">Шоколадный торт с фактурным декором</a>
+            <a data-media-id="p15" href="/img/gallery/gallery-15-hd.webp">Подарочный десертный набор</a>
+            <a data-media-id="p16" href="/img/gallery/gallery-16-hd.webp">Капкейки с кремовым декором</a>
+            <a data-media-id="p17" href="/img/gallery/gallery-17-hd.webp">Срез меренгового рулета</a>
+            <a data-media-id="p18" href="/img/gallery/gallery-18-hd.webp">Премиальный торт с золотом</a>
+            <a data-media-id="p19" href="/img/gallery/gallery-19-hd.webp">Бенто ко дню рождения</a>
+            <a data-media-id="p22" href="/img/gallery/gallery-22-hd.webp">3D-торт с собаками</a>
+            <a data-media-id="p23" href="/img/gallery/gallery-23-hd.webp">Бенто с романтичной надписью</a>
+            <a data-media-id="p24" href="/img/gallery/gallery-24-hd.webp">3D-торт со сказочным персонажем</a>
+            <a data-media-id="p25" href="/img/gallery/gallery-25-hd.webp">Меренговые рулеты в коробке</a>
+            <a data-media-id="p26" href="/img/gallery/gallery-26-hd.webp">Мини Павлова с кремом</a>
+            <a data-media-id="p27" href="/img/gallery/gallery-27-hd.webp">Бенто «С днём рождения!»</a>
+            <a data-media-id="p28" href="/img/gallery/gallery-28-hd.webp">Павлова с кремовым декором</a>
+            <a data-media-id="p29" href="/img/gallery/gallery-29-hd.webp">Торт к 8 Марта</a>
+            <a data-media-id="p30" href="/img/gallery/gallery-30-hd.webp">Подарочный бенто-торт</a>
+          </div>
+        </details>
+        <details>
+          <summary>Все видео (16)</summary>
+          <div class="gx-seo-facts">
+            <a data-media-id="v01" href="/img/gallery/videos/video-01-knigi.mp4">Видео: 3D-торт «Книги»</a>
+            <a data-media-id="v02" href="/img/gallery/videos/video-02-spb-cakes.mp4">Видео: фактурный торт с золотом</a>
+            <a data-media-id="v03" href="/img/gallery/videos/video-03-bday.mp4">Видео: торт на 20-летие</a>
+            <a data-media-id="v04" href="/img/gallery/videos/video-04-eclair.mp4">Видео: эклеры с золотым декором</a>
+            <a data-media-id="v05" href="/img/gallery/videos/video-05-secret.mp4">Видео: торт с сюрпризом</a>
+            <a data-media-id="v06" href="/img/gallery/videos/video-06-bento-love.mp4">Видео: бенто Love</a>
+            <a data-media-id="v07" href="/img/gallery/videos/video-07-bento-bday.mp4">Видео: бенто на день рождения</a>
+            <a data-media-id="v08" href="/img/gallery/videos/video-08-foxes.mp4">Видео: 3D-торт с лисёнком</a>
+            <a data-media-id="v09" href="/img/gallery/videos/video-09-cupcakes-berry.mp4">Видео: капкейки с кремовым декором</a>
+            <a data-media-id="v10" href="/img/gallery/videos/video-10-cupcakes.mp4">Видео: праздничные капкейки</a>
+            <a data-media-id="v11" href="/img/gallery/videos/video-11-bears.mp4">Видео: торт с мишками</a>
+            <a data-media-id="v12" href="/img/gallery/videos/video-12-wedding-heart.mp4">Видео: оформление торта с малиной</a>
+            <a data-media-id="v13" href="/img/gallery/videos/video-13-bunny.mp4">Видео: детский торт с зайчиком</a>
+            <a data-media-id="v14" href="/img/gallery/videos/video-14-blue-balloons.mp4">Видео: праздничный 3D-торт</a>
+            <a data-media-id="v15" href="/img/gallery/videos/video-15-basketball.mp4">Видео: 3D-торт «Баскетбол»</a>
+            <a data-media-id="v16" href="/img/gallery/videos/video-16-moon-stars.mp4">Видео: торт «Луна и звёзды»</a>
+          </div>
+        </details>
+      </section>
 
       <section class="gx-seo-panel" aria-labelledby="gallerySeoTitle">
         <div class="gx-seo-kicker">Портфолио Milovi Cake · Санкт-Петербург</div>
@@ -313,7 +408,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
     </footer>
   </div>
 
-  <script type="module" src="/js/gallery/main.js?v=20261128r01"></script>
+  <script type="module" src="/js/gallery/main.js?v=20261205r01"></script>
   <script>
     /* FIX r24: Register Service Worker for gallery page.
        Previously SW was only registered on index.html. Direct visits to /gallery/

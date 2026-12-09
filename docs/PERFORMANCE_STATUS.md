@@ -1,6 +1,125 @@
 # Performance: текущее состояние и критерии завершения
 
-## Production 28 ноября 2026 — #190
+## Last verified performance baseline — 9 December 2026 — release `f07352fc` (PR #220)
+
+W525 diagnostic integration and release acceptance complete: exact published SHA `f07352fce6fa8dc9f129a1191c6e10fb17df7170`. [Deploy and smoke](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48222565686), [acceptance](https://github.com/FedorMilovanov/Milovi_Cake/pull/220#issuecomment-7540702360). Main candidate tree matches accepted PR; 939 Chromium tests passed (65 conditional skips), 30/30 exact Pages browser cases, 33 HTML documents audited; 46 live smoke checks OK, zero informational warnings, privacy 200, true 404. No runtime HTML/CSS/JS change in #220.
+
+[Live Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48227874964) and [published artifact Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48227874963): original ZIPs 16249018843 and 16249312141, SHA256 and CRC independently verified, 27 reports per environment, 9 routes x 3 (simulate).
+
+| Route | Live LCP median / max ms | Artifact LCP median / max ms | Live TBT max ms | Artifact TBT max ms |
+| --- | ---: | ---: | ---: | ---: |
+| / | 2533.0 / 2685.1 | 2530.0 / 2657.7 | 809.0 | 934.0 |
+| /gallery/ | 1941.9 / 2009.9 | 1873.6 / 1875.7 | 28.5 | 8.5 |
+| /svadebnye-torty/ | 2104.7 / 2123.7 | 2094.6 / 2100.5 | 30.0 | 9.5 |
+| /meringue-roll/ | 1921.4 / 2405.1 | 2401.8 / 2403.0 | 5.5 | 0.0 |
+| /bento-torty/ | 1822.8 / 1978.3 | 1817.3 / 1952.1 | 0.0 | 0.0 |
+| /zakazat-tort-spb/ | 1821.9 / 1825.3 | 1820.3 / 1864.3 | 0.0 | 0.0 |
+| /o-konditere/ | 1998.3 / 1998.9 | 1985.3 / 2021.9 | 1.5 | 0.0 |
+| /prigorody/gatchina/ | 2312.9 / 2708.4 | 2305.1 / 2310.1 | 154.5 | 52.0 |
+| /privacy/ | 1053.1 / 1057.6 | 1054.2 / 1069.5 | 0.0 | 0.0 |
+
+LCP medians meet 2500 ms on 8/9 routes in both environments; homepage remains narrowly above budget and has TBT tails. TBT medians meet 300 ms on all nine routes in both simulate matrices. These are lab observations, not field CrUX p75, and cross-release variation is not runtime optimization evidence.
+
+**Terminal DevTools batch completed:** [run 48231106162](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48231106162), original ZIP 16250547776 SHA256 `44594e8c59cc661ea9d6a71a8c6a9f396b04dc0439c477423ba0dcbc83e1b5cf`, CRC clean, exact before/after release witnesses and nine distinct verified navigation/FCP/LCP anchor triples. No blocklist. Three repeats per route: home LCP median/max 2282.1/2903.0 ms, TBT median/max 393.79/1101.07 ms; Gatchina LCP 2192.8/2196.9 ms, TBT 352.00/368.73 ms; order LCP 2029.6/2056.6 ms, TBT 0/1.87 ms. All nine LCP nodes images, observed FCP=LCP; no consent LCP in this batch. DevTools and Lantern simulate are distinct modes.
+
+[Raw diagnosis](https://github.com/FedorMilovanov/Milovi_Cake/issues/100#issuecomment-7540970562) confirms post-LCP main.js/forced-layout tasks. Further inspection: _syncScrollUi scrollY read triggers Layout 62.8/74.1/76.1 ms in three Gatchina traces; home outlier also contains a pageshow scroll-position read. Existing W31 geometry invalidation and #214 restoration guards already address earlier repeated-read/state defects. A forced layout is not automatically avoidable work; do not remove required scroll/swipe/dock geometry checks or infer additive TBT savings. No specific repeatable LCP fix established. A new TBT-only change would require a distinguishable controlled A/B and unchanged scroll restoration, touch, dock and protected UI contracts, not another speculative edit.
+
+**Disposition:** #100 closed after #220 merge; agreed diagnostic sequence completed, not a claim that every laboratory tail or field p75 meets budget. Keep measured residual explicit; stop repeated unchanged-source experiments. All three raw ZIPs backed up to `E:\MiloviCake_Performance\w525-evidence\release-f07352fc` with verified SHA256 and manifest. This section records the last measured release, not the identity of every subsequent documentation/dependency-only release.
+
+## Historical production - 8 December 2026 - main `1fc60630` - PR #219
+
+Exact published release `1fc606301efdef8bf2c7f3de2033a58232a74a5d`. [Deploy](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47999655140) and independent [ASTRO acceptance](https://github.com/FedorMilovanov/Milovi_Cake/issues/218#issuecomment-7509606656): exact live SHA, 46 smoke checks, zero informational warnings, privacy 200 and true 404. System integration #218 closed; [AuditRepo #687](https://github.com/FedorMilovanov/AuditRepo/pull/687) merged.
+
+[Live Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48005370821) and [published artifact Lighthouse](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/48005370746) both SUCCESS. Original artifact 16143482411 SHA256 53d3d44cf94373c6ad8a5a0672dcc4304bc2223b3c7eff158d9ae5c939ce7d46 and 16144091417 SHA256 748b51a41f14b57cc7f6afe5fcff9ed4c334fdf7582d8f5854864a9509c17422 independently verified; ZIP CRC OK, 27 distinct LHRs per environment, 9 routes x 3, Lighthouse 12.6.1 simulate.
+
+| Route | Live LCP median / max ms | Artifact LCP median / max ms | Live TBT max ms | Artifact TBT max ms |
+| --- | ---: | ---: | ---: | ---: |
+| / | 2268.4 / 2538.0 | 2512.5 / 2546.4 | 140.0 | 84.5 |
+| /gallery/ | 1901.0 / 1920.9 | 1858.2 / 1872.7 | 86.5 | 10.5 |
+| /svadebnye-torty/ | 2115.3 / 2180.2 | 2082.1 / 2086.6 | 23.0 | 6.5 |
+| /meringue-roll/ | 2514.0 / 2667.1 | 2401.9 / 2402.8 | 38.0 | 0.0 |
+| /bento-torty/ | 1969.7 / 2038.6 | 1813.9 / 1816.5 | 24.0 | 0.0 |
+| /zakazat-tort-spb/ | 1818.5 / 1826.9 | 1820.5 / 1991.0 | 0.0 | 0.0 |
+| /o-konditere/ | 1994.5 / 2023.2 | 1984.7 / 1992.3 | 20.5 | 0.0 |
+| /prigorody/gatchina/ | 3078.3 / 3079.7 | 2295.2 / 2295.9 | 196.0 | 28.0 |
+| /privacy/ | 1051.2 / 1053.1 | 1052.8 / 1053.7 | 0.0 | 0.0 |
+
+LCP medians meet 2500 ms on live 7/9, artifact 8/9; TBT maxima all <=300 ms in both environments. These are laboratory observations, not field CrUX p75 or proof of a causal improvement.
+
+Gatchina LCP candidate identity differs: live 2474.5 ms measured hero picture img; live 3079.7 and 3078.3 ms measured `p#mc-consent-description` (reported render delay 2475 ms both); all three artifact samples measured hero picture img. Do not compare image-only phases across different LCP elements, infer a delay cause from simulated breakdown, suppress consent, or change privacy behavior to improve a metric. The home artifact LCP picture remains the same in all three samples.
+
+**#100 OPEN.** W525 reconstructed strict diagnostic analyzer has passed 60/60 real pairs and rejected 60/60 mismatches; original archives are preserved on the owner workstation. Integration requires mandatory exact-candidate QA. Then execute the existing bounded current-release DevTools batch (home/Gatchina/order, three each, no blocked patterns), recording LCP element identity and measured release; only evidence-supported controlled A/B may justify a runtime fix. No new hiding, threshold relaxation or repeated historical replay.
+
+## Historical production — 6 December 2026 · main `359b2454` · PR #213
+
+PR #213 is merged. Exact published release: `359b2454a4b2c4f82f287278fde147584bde103d`. [Canonical Pages deploy #47593751649](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47593751649) completed successfully; exact live release proof before and after deployment, transport/content smoke, privacy and true-404 checks all passed.
+
+The post-deploy [live Lighthouse #47596418287](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47596418287) proved the exact release SHA before and after measurement. It contains 27 original LHRs (9 routes × 3). The separate [immutable Pages artifact #47596418269](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47596418269) also proves the exact published payload and contains 27 original LHRs. Both ZIP SHA-256 values match GitHub artifact metadata.
+
+### Production live — median / maximum, milliseconds
+
+| URL | LCP median / max | TBT median / max |
+| --- | ---: | ---: |
+| / | 2338 / 3094 | 72 / 1478 |
+| /gallery/ | 1856 / 2442 | 23 / 24 |
+| /svadebnye-torty/ | 2107 / 2185 | 14 / 31 |
+| /meringue-roll/ | 2425 / 2442 | 14 / 25 |
+| /bento-torty/ | 1823 / 1975 | 0 / 0 |
+| /zakazat-tort-spb/ | 1819 / 1820 | 0 / 0 |
+| /o-konditere/ | 2001 / 2005 | 0 / 2 |
+| /prigorody/gatchina/ | 2329 / 2781 | 81 / 108 |
+| /privacy/ | 1052 / 1080 | 0 / 0 |
+
+All nine production live route medians meet LCP ≤2500 ms and TBT ≤300 ms. The Pages artifact medians also pass 9/9; homepage 2258/124 ms and Gatchina 2315/137 ms (LCP/TBT). Retain the live homepage and Gatchina tails above; do not hide them behind median-only summaries.
+
+**Issue #100 remains OPEN.** Production Lighthouse medians pass in this laboratory run, but field CrUX p75 is not established. LCP/TBT assertions remain WARN; a green workflow is not proof that every individual sample passes or that field Core Web Vitals pass.
+
+## Historical candidate #214 — W434 · 6 December 2026 · former HOLD (since merged)
+
+Measured runtime source SHA: `ba578e24654f38000ee783448fea5fecf5f08e37`, based on production main `359b2454a4b2c4f82f287278fde147584bde103d`. The W434 runtime change is limited to the homepage header-restoration script and its regression test. The following metadata/documentation sync does not change runtime HTML, CSS, JS, images, or generated suburb pages.
+
+[Exact-source Lighthouse artifact #47654106913](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/47654106913) completed SUCCESS. Artifact `15989359395`, SHA-256 `87d5c1883b57d6fac951512b4356bc01dbf7093e4295d1a48e54d580eeae05c0`, verified against GitHub artifact metadata. The archive contains 27 original LHRs (9 routes × 3), built from the exact source SHA and served over the production-like HTTPS/HTTP2 audit server. This is a candidate artifact audit, not a production deployment.
+
+### Route-level Lighthouse — median / maximum
+
+| URL | LCP ms | TBT ms | CLS max |
+| --- | ---: | ---: | ---: |
+| / | 2432 / 2510 | 24 / 505 | 0.000000 |
+| /gallery/ | 1853 / 1860 | 0.5 / 27 | 0.068818 |
+| /svadebnye-torty/ | 2077 / 2081 | 2.5 / 9 | 0.000000 |
+| /meringue-roll/ | 2402 / 2702 | 0 / 0 | 0.001881 |
+| /bento-torty/ | 1999 / 1999 | 0 / 0 | 0.000000 |
+| /zakazat-tort-spb/ | 1817 / 1818 | 0 / 0 | 0.000000 |
+| /o-konditere/ | 1983 / 1987 | 0 / 0 | 0.000000 |
+| /prigorody/gatchina/ | 2327 / 2328 | 24 / 26 | 0.000021 |
+| /privacy/ | 1053 / 1057 | 0 / 0 | 0.000000 |
+
+All nine route medians meet LCP ≤2500 ms and TBT ≤300 ms. Do not hide tails: homepage LCP max 2509.9 ms and TBT max 505 ms; meringue-roll LCP max 2702.4 ms. CLS remains below 0.1 on every route.
+
+### Homepage controlled comparison
+
+| Metric | Production Pages `359b2454` | #214 before W434 `1aee0678` | W434 `ba578e24` |
+|---|---:|---:|---:|
+| LCP median | 2258 ms | 2535 ms | **2432 ms** |
+| TBT median | 124 ms | 103 ms | **24 ms** |
+| FCP median | 1656 ms | 1657 ms | 1653 ms |
+| LCP render-delay median | 1650 ms | 1832 ms | **1708 ms** |
+
+W434 versus the previous candidate: LCP improved by 103.5 ms, render delay by 123.6 ms, and TBT median by 78.5 ms. The candidate is now below the 2500 ms LCP median budget, but remains 174 ms slower than the production Pages artifact median. One of three homepage LCP samples remains just above 2500 ms, and a 505 ms TBT outlier remains.
+
+The LCP element is `section#home > div.hero-art > picture > img` (`hero-poster-cake.avif`), 790×1087 displayed at 412×567. It is discoverable in the initial document, fetchpriority=high, and not lazy-loaded. In the retained original LHR, image load delay is 0 ms and load time 36–148 ms; render delay is 1689–1758 ms. The remaining signal is predominantly element rendering, not late discovery.
+
+One run estimates ~496 ms of savings from render-blocking `style.css` and `v20-dark-and-fixes.css`; the image-delivery audit estimates 27 KiB of potential savings from responsive sizing. These are Lighthouse opportunities, not measured improvements. No CSS deferral, image replacement, or asset change is authorized by those estimates alone; they require a separate controlled experiment.
+
+### W434 change and disposition
+
+The homepage now skips the redundant `pageshow` animation frame only on a fresh top-of-page navigation. Reload, back/forward, BFCache, hash and nonzero-scroll synchronization remain covered by the focused regression contract. The measurable improvement supports retaining this narrow change for now.
+
+**Historical W434 HOLD (superseded): #214 subsequently merged as \`d19dfb722d6cfec3094f6dde7fbd34af652be355\`.** At the time of this older candidate measurement, The exact-source Lighthouse workflow passed, but the full Cake Sanity and Deep Polish runs on this source SHA stopped at `audit:sitemap-lastmod`: the root HTML fingerprint was stale after the homepage edit. The root fingerprint is synchronized in the metadata-only follow-up; full exact-HEAD CI must pass before release. Browser compatibility checks are also required. Issue #100 remains OPEN because field CrUX p75 is not established. The preceding restrictions described that historical candidate only; the current release verdict is above.
+
+---
+
+## Historical production 28 November 2026 — #190
 
 Точный опубликованный SHA \`624b00d7e8f4ff2717151bdce3fcb67b952794ef\`, [Pages deploy 46132843905](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/46132843905), smoke 46/46, IndexNow 29 URL. [Live 46135505556](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/46135505556) и [artifact 46135505530](https://github.com/FedorMilovanov/Milovi_Cake/actions/runs/46135505530): по 27 валидных независимых LHR, 9 URL × 3. Полнота подтверждена новым валидатором.
 

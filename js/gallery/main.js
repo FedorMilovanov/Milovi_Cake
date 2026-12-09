@@ -132,6 +132,8 @@ function scheduleGridBatch(callback) {
 function finishGridRender(grid, renderToken) {
   if (renderToken !== state.gridRenderToken) return;
   grid.removeAttribute('data-hydrating');
+  const basic = $('#gxBasicGallery');
+  if (basic) basic.hidden = true;
   if(document.readyState==='complete') setupVideoObserver();
   else if(!state.videoObserverPending){
     state.videoObserverPending=true;
@@ -188,6 +190,7 @@ function renderGrid(){
           staticCard.addEventListener('click',()=>openLightbox(0));
           attachCardTilt(staticCard);
           staticCard.dataset.hydrated = 'true';
+          staticCard.disabled = false;
         }
         continue;
       }

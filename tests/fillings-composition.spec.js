@@ -218,27 +218,35 @@ test('catalog CTA row keeps one baseline on wide screens', async ({ page }) => {
   for (const width of [1440, 820]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await page.evaluate(() => {
-      const grid = document.querySelector('.catalog-grid');
-      if (grid) grid.scrollIntoView({ block: 'center', behavior: 'instant' });
+    // Scroll the real section, not the initially empty deferred grid.
+    await page.locator('#catalog').evaluate(el =>
+      el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    const cards = page.locator('#catalogGrid .product-card');
+    await expect(cards).toHaveCount(6);
+    await expect(cards.locator('.product-footer .btn-add')).toHaveCount(6);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     });
-    await page.waitForTimeout(500);
 
-    const rows = await page.evaluate(() => {
-      const cards = [...document.querySelectorAll('.catalog-grid .product-card')];
-      const groups = new Map();
-      cards.forEach((card) => {
+    const rows = await cards.evaluateAll(elements => {
+      const groups = [];
+      for (const card of elements) {
         const footer = card.querySelector('.product-footer');
-        if (!footer) return;
-        const top = Math.round(footer.getBoundingClientRect().top);
-        const key = Math.round(card.getBoundingClientRect().top / 1000);
-        if (!groups.has(key)) groups.set(key, []);
-        groups.get(key).push(top);
-      });
-      return [...groups.values()];
+        const rect = card.getBoundingClientRect();
+        const top = rect.top;
+        let row = groups.find(group => Math.abs(group.top - top) <= 1);
+        if (!row) {
+          row = { top, footers: [] };
+          groups.push(row);
+        }
+        if (footer) row.footers.push(footer.getBoundingClientRect().top);
+      }
+      return groups.map(group => group.footers);
     });
 
-    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.flat()).toHaveLength(6);
+    expect(rows.every(tops => tops.length >= 2), 'all cards participate in a multi-column row').toBe(true);
     rows.forEach((tops) => {
       if (tops.length < 2) return;
       expect(Math.max(...tops) - Math.min(...tops), `кнопки в ряду на ${width}px стоят на одной линии`).toBeLessThanOrEqual(1);

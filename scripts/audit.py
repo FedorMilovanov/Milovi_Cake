@@ -28,6 +28,7 @@ from datetime import datetime, timezone
 from collections import Counter
 
 from faq_contract import compare_faq
+from audit_link_paths import internal_link_path
 
 # ─── Configuration ────────────────────────────────────────────────────────
 
@@ -857,10 +858,7 @@ with R.section("7. Internal Link Integrity"):
         for kind, href in parsed.links:
             if kind == "canonical" or not href:
                 continue
-            if href.startswith(("http://", "https://", "mailto:", "tel:", "javascript:", "#", "data:")):
-                continue
-
-            clean = unquote(href.split("#")[0].split("?")[0]).lstrip("/")
+            clean = internal_link_path(rel, href)
             if not clean:
                 continue
 

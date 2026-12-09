@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -23,6 +23,10 @@ jobs:
     env:
       RELEASE_SHA: ${{ github.sha }}
     steps:
+      - name: Reject deployment from non-canonical ref
+        if: github.ref != 'refs/heads/main'
+        run: exit 1
+
       - name: Checkout exact source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,7 +34,7 @@ jobs:
           persist-credentials: false
 
       - name: Setup pinned Node
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22.23.1'
           cache: npm
@@ -60,6 +64,20 @@ jobs:
       - name: Audit exact Pages artifact
         run: npm run audit:pages
 
+      - name: Run critical browser contracts on exact Pages artifact
+        id: pages_browser
+        run: npm run test:pages
+
+      - name: Upload Pages browser evidence
+        if: always() && steps.pages_browser.outcome != 'skipped'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: pages-browser-${{ github.run_id }}-${{ github.run_attempt }}
+          path: test-results/pages-artifact/
+          if-no-files-found: warn
+          retention-days: 7
+          include-hidden-files: false
+
       - name: Upload exact Pages artifact
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
@@ -80,8 +98,8 @@ jobs:
         id: deployment
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
 
-  live-proof-smoke-indexnow:
-    name: Prove live release, smoke production, notify IndexNow
+  live-proof-smoke:
+    name: Prove live release and smoke production
     needs: deploy
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -92,7 +110,7 @@ jobs:
       EXPECTED_RELEASE_SHA: ${{ github.sha }}
       LIVE_BASE: https://milovicake.ru
     steps:
-      - name: Checkout the same source for smoke and IndexNow
+      - name: Checkout the same source for smoke
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
@@ -120,6 +138,3 @@ jobs:
 
       - name: Verify exact release, privacy and true 404
         run: python3 scripts/production_release_smoke.py --retries 3 --delay 10
-
-      - name: Notify IndexNow only after all live gates succeed
-        run: python3 scripts/submit_indexnow.py

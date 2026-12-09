@@ -751,6 +751,103 @@ test('cart restores legacy conflicts without merging types or dropping valid qua
     .toHaveAttribute('style', /background:var\(--gold\)/);
 });
 
+test('cart refuses incompatible decor charges without losing saved quantities', async ({ page }, testInfo) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const key = '1:regular:Микс ягод:Авторский декор';
+  const legacy = '1:regular:Микс ягод 🍓:Авторский декор';
+  const entry = (qty, fill, decorAdd) => ({ qty, fill, decor: 'Авторский декор', decorAdd, mode: 'regular' });
+  const entries = { [key]: entry(2, 'Микс ягод', 1500), [legacy]: entry(3, 'Микс ягод 🍓', 1000) };
+  await page.evaluate(value => localStorage.setItem('milovicake_cart', JSON.stringify(value)), entries);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openCartByUser(page, testInfo);
+  const items = page.locator('#cartDrawer .cart-item');
+  await expect(items.locator('.qty-val')).toHaveText(['2 кг', '3 кг']);
+  await expect(page.locator('.cart-inline-total')).toContainText(/16\s?500\s*₽/);
+  const readStored = () => page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
+  const before = await readStored();
+  expect(Object.values(before).map(x => x.decorAdd)).toEqual([1500, 1000]);
+  const select = items.last().locator('select');
+  await select.selectOption({ label: 'Ванильная вишня' });
+  const changed = await readStored();
+  await items.last().locator('select').selectOption({ label: 'Микс ягод' });
+  await expect(page.locator('#toast')).toContainText('Разная стоимость декора');
+  await expect(items.last().locator('select')).toHaveValue('Ванильная вишня');
+  expect(await readStored()).toEqual(changed);
+  await page.locator('#cartDrawer .cart-close').click();
+  const added = await page.evaluate(() => {
+    const decor = document.querySelector('#calcDecor .calc-opt[data-price="1000"]');
+    if (!decor) throw new Error('Missing author decor option');
+    document.querySelectorAll('#calcDecor .calc-opt').forEach(el => el.classList.toggle('selected', el === decor));
+    return addCalcToCart();
+  });
+  expect(added).toBe(false);
+  expect(await readStored()).toEqual(changed);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openCartByUser(page, testInfo);
+  await expect(items.locator('.qty-val')).toHaveText(['2 кг', '3 кг']);
+  await expect(page.locator('.cart-inline-total')).toContainText(/16\s?500\s*₽/);
+  expect(await readStored()).toEqual(changed);
+});
+
+test('cart keeps bulk quantities and checkout total without a 20-piece ceiling', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    localStorage.setItem('milovi_analytics_consent_v1', 'denied');
+    window.__cartHandoffs = [];
+    window.open = url => { window.__cartHandoffs.push(url); return {}; };
+  });
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => { addToCart(6); addToCart(5); openCart(); });
+  const items = page.locator('#cartDrawer .cart-item');
+  const cupcakes = items.filter({ hasText: 'Капкейки' });
+  const pavlova = items.filter({ hasText: 'Павлова' });
+  const input = cupcakes.getByRole('spinbutton', { name: 'Количество, шт.' });
+  await expect(input).toHaveValue('6');
+  await input.fill('150');
+  await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart'))['6:regular'].qty)).toBe(150);
+  await expect(input).toBeFocused();
+  await input.press('Enter');
+  await expect(input).toHaveValue('150');
+  await expect(input).toBeFocused();
+  await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
+  const other = pavlova.getByRole('spinbutton', { name: 'Количество, шт.' });
+  await other.fill('1');
+  await page.locator('#cartStep1Footer button').click();
+  await expect(other).toBeFocused();
+  await expect(page.locator('#cartBody')).toBeVisible();
+  await other.fill('40');
+  await page.locator('#cartStep1Footer button').click();
+  await expect(page.locator('#cartFooter')).toBeVisible();
+  await expect(page.locator('#cartTotal')).toContainText(/66\s?500\s*₽/);
+  await page.locator('#cphone').fill('+7 911 555 44 33');
+  await page.locator('#btnWA').click();
+  const url = await page.evaluate(() => window.__cartHandoffs[0]);
+  const message = new URL(url).searchParams.get('text');
+  expect(message).toContain('150 шт.');
+  expect(message).toContain('40 шт.');
+  expect(message).toMatch(/66\s?500\s*₽/);
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
+  expect(saved['6:regular'].qty).toBe(150);
+  expect(saved['5:regular'].qty).toBe(40);
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => openCart());
+  await expect(input).toHaveValue('150');
+  await expect(other).toHaveValue('40');
+  await input.fill('160');
+  await page.evaluate(() => addToCart(2));
+  await expect(input).toHaveValue('160');
+  await page.locator('[data-cart-id="2:regular"] .qty-btn').last().click();
+  await expect(input).toHaveValue('160');
+  await page.locator('[data-cart-id="2:regular"] .del-btn').click();
+  await expect(page.locator('[data-cart-id="2:regular"]')).toHaveCount(0);
+  await expect(input).toHaveValue('160');
+  await page.evaluate(() => { closeCart(); openCart(); });
+  await expect(input).toHaveValue('160');
+  await expect(page.locator('.cart-inline-total')).toContainText(/70\s?000\s*₽/);
+});
+
 test('cart keeps the total honest when several safe item prices overflow the precise range', async ({ page }, testInfo) => {
   const entries = {
     '5:regular': { qty: 25734855007186, fill: '' },

@@ -10,6 +10,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from html.parser import HTMLParser
 
 HOST = 'https://milovicake.ru'
 TIMEOUT = 20
@@ -25,15 +26,79 @@ def expected_sha() -> str:
         raise RuntimeError(f'cannot resolve expected release SHA: {exc}')
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        # The gate certifies the requested route, not a redirect destination.
+        return None
+
+
 def request(path: str) -> tuple[int, str]:
     req = urllib.request.Request(HOST + path, headers={'User-Agent': 'MiloviCakeReleaseSmoke/1.0', 'Cache-Control': 'no-cache'})
     try:
-        with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
+        with urllib.request.build_opener(NoRedirect()).open(req, timeout=TIMEOUT) as response:
             body = response.read(600_000).decode(response.headers.get_content_charset() or 'utf-8', errors='replace')
             return response.status, body
     except urllib.error.HTTPError as exc:
-        body = exc.read(600_000).decode(exc.headers.get_content_charset() or 'utf-8', errors='replace')
-        return exc.code, body
+        with exc:
+            body = exc.read(600_000).decode(exc.headers.get_content_charset() or 'utf-8', errors='replace')
+            return exc.code, body
+
+
+class MissingPageMetadata(HTMLParser):
+    """Check real metadata, not substrings in comments or inert HTML."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.in_head = False
+        self.inert: list[str] = []
+        self.canonical = False
+        self.noindex = False
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('template', 'noscript', 'title', 'textarea', 'script', 'style'):
+            self.inert.append(tag)
+            return
+        if self.inert:
+            return
+        if tag == 'head':
+            self.in_head = True
+        elif tag == 'body':
+            self.in_head = False
+        # Browsers keep the first occurrence of duplicate HTML attributes.
+        values = {}
+        for name, value in attrs:
+            values.setdefault(name, value or '')
+        if tag == 'link' and 'canonical' in values.get('rel', '').lower().split():
+            self.canonical = True
+        if tag == 'meta' and self.in_head and values.get('name', '').lower() == 'robots':
+            directives = {part.strip().lower() for part in values.get('content', '').split(',')}
+            if directives.intersection({'noindex', 'none'}):
+                self.noindex = True
+
+    def handle_endtag(self, tag):
+        if self.inert:
+            if tag == self.inert[-1]:
+                self.inert.pop()
+            return
+        if tag == 'head':
+            self.in_head = False
+
+    def handle_startendtag(self, tag, attrs):
+        self.handle_starttag(tag, attrs)
+        # HTML void elements are unaffected by the optional slash.
+        # Non-void HTML elements do not self-close in text/html.
+
+
+def missing_page_errors(document: str) -> list[str]:
+    metadata = MissingPageMetadata()
+    metadata.feed(document)
+    metadata.close()
+    errors = []
+    if metadata.canonical:
+        errors.append('404 response must not emit canonical')
+    if not metadata.noindex:
+        errors.append('404 response must contain noindex')
+    return errors
 
 
 def run_once(expected: str) -> list[str]:
@@ -59,11 +124,7 @@ def run_once(expected: str) -> list[str]:
     status, missing = request('/__milovi_release_smoke_missing__/')
     if status != 404:
         errors.append(f'unknown route must return 404, got {status}')
-    low = missing.lower()
-    if '<link rel="canonical"' in low or "<link rel='canonical'" in low:
-        errors.append('404 response must not emit canonical')
-    if 'noindex' not in low:
-        errors.append('404 response must contain noindex')
+    errors.extend(missing_page_errors(missing))
     return errors
 
 

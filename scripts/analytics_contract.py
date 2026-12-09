@@ -340,6 +340,21 @@ def apply_fixes() -> int:
     return changed
 
 
+def check_security_scripts(scripts: dict, errors: list[str]) -> None:
+    if scripts.get('audit:security') != 'npm audit --audit-level=high':
+        errors.append('package.json must define audit:security at high severity')
+    # The canonical QA delegates to one fail-closed static chain. A substring
+    # match would accept echo, conditional execution or a swallowed failure.
+    if scripts.get('qa') != 'npm run audit:all && npm run test:playwright':
+        errors.append('package.json qa must run audit:all before Playwright')
+    commands = scripts.get('audit:all', '').split(' && ')
+    names = [re.fullmatch(r'npm run ([a-z0-9:-]+)', command) for command in commands]
+    if (not all(names) or commands.count('npm run audit:security') != 1
+            or any(match.group(1) not in scripts or match.group(1) in ('qa', 'audit:all')
+                   for match in names if match)):
+        errors.append('package.json audit:all must enforce audit:security exactly once in a fail-closed npm run chain')
+
+
 def check_workflow_pins(errors: list[str]) -> None:
     exact_sha = re.compile(r'^[0-9a-f]{40}$', re.I)
     for workflow in sorted((ROOT / '.github' / 'workflows').glob('*.yml')):
@@ -444,10 +459,7 @@ def check() -> list[str]:
 
     package = json.loads((ROOT / 'package.json').read_text('utf-8'))
     scripts = package.get('scripts', {})
-    if scripts.get('audit:security') != 'npm audit --audit-level=high':
-        errors.append('package.json must define audit:security at high severity')
-    if 'npm run audit:security' not in scripts.get('qa', ''):
-        errors.append('package.json qa must enforce audit:security')
+    check_security_scripts(scripts, errors)
 
     audit = (ROOT / 'scripts' / 'audit.py').read_text('utf-8')
     if '"js/consent-analytics.js"' not in audit:

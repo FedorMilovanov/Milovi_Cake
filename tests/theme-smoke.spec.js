@@ -193,6 +193,230 @@ test.describe('light/dark UI smoke', () => {
   }
 });
 
+test.describe('privacy stylesheet failure', () => {
+  // This scenario must start without the shared suite's pre-seeded denied choice.
+  test.use({ serviceWorkers: 'block', storageState: { cookies: [], origins: [] } });
+
+  for (const theme of ['light', 'dark']) {
+    test('privacy keeps a usable reduced-motion dialog when shared UI CSS fails (' + theme + ')', async ({ page, browser }) => {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      if (page.viewportSize().width > 768) await page.setViewportSize({ width: 700, height: 900 });
+      await applyTheme(page, theme, null);
+      const verifyDialog = async (targetPage, fallback) => {
+        const overlay = targetPage.locator('.mc-consent-overlay');
+        const modal = targetPage.getByRole('dialog', { name: 'Настройки аналитики' });
+        await expect(targetPage.locator('#milovi-consent-fallback')).toHaveCount(fallback ? 1 : 0);
+        await expect(overlay).toHaveClass(/is-open/);
+        await expect(overlay).toHaveCSS('position', 'fixed');
+        const reducedMotion = await targetPage.evaluate(() => {
+          const durations = (value) => value.split(',').map(part => {
+            const item = part.trim();
+            const amount = Number.parseFloat(item);
+            return item.endsWith('ms') ? amount / 1000 : amount;
+          });
+          return Array.from(document.querySelectorAll('.mc-consent-overlay, .mc-consent-dialog')).map(el => {
+            const style = getComputedStyle(el);
+            return { property: style.transitionProperty, durations: durations(style.transitionDuration) };
+          });
+        });
+        expect(reducedMotion).toHaveLength(2);
+        for (const motion of reducedMotion) {
+          expect(motion.property).toBe('none');
+          // Firefox may serialize transition:none as 10 microseconds.
+          // That is effectively zero; keep the assertion semantic and cross-engine.
+          expect(motion.durations.every(duration => duration <= 0.0001)).toBe(true);
+        }
+        await expect(modal).toBeVisible();
+        const bounds = await modal.boundingBox();
+        const viewport = targetPage.viewportSize();
+        expect(bounds.x).toBeGreaterThanOrEqual(-1);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(viewport.width + 1);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(viewport.height + 1);
+        // Both gradient endpoints must pass. These opaque gold stops increase
+        // monotonically in all channels, so the lighter stop is worst-case.
+        const palette = await modal.evaluate((el) => {
+          const s = getComputedStyle(el);
+          const allow = getComputedStyle(el.querySelector('.mc-consent-button--allow'));
+          const link = getComputedStyle(el.querySelector('.mc-consent-text a'));
+          const rgb = (hex) => 'rgb(' + hex.trim().slice(1).match(/../g).map(x => parseInt(x, 16)).join(', ') + ')';
+          return {
+            foreground: allow.color,
+            stops: allow.backgroundImage.match(/rgba?\([^)]*\)/g) || [],
+            link: link.color,
+            surfaces: ['--mc-consent-surface', '--mc-consent-surface-2'].map(key => rgb(s.getPropertyValue(key))),
+          };
+        });
+        expect(palette.stops).toHaveLength(2);
+        for (const stop of palette.stops) expect(contrastRatio(palette.foreground, stop)).toBeGreaterThanOrEqual(4.5);
+        for (const surface of palette.surfaces) expect(contrastRatio(palette.link, surface)).toBeGreaterThanOrEqual(4.5);
+        await expect(modal.getByRole('button', { name: 'Без аналитики' })).toHaveCSS('min-height', '50px');
+        await modal.getByRole('button', { name: 'Без аналитики' }).click();
+        await expect(overlay).toBeHidden();
+        await expect(targetPage.locator('body')).not.toHaveClass(/mc-consent-open/);
+        expect(await targetPage.evaluate(() => localStorage.getItem('milovi_analytics_consent_v1'))).toBe('denied');
+        await expect(targetPage.locator('script[data-milovi-ga], script[data-milovi-ym]')).toHaveCount(0);
+      };
+
+      // This describe uses an explicitly empty storageState, so the baseline
+      // navigation is a genuine first visit rather than the suite-wide denied state.
+      await page.goto('/', { waitUntil: 'domcontentloaded' });
+      await verifyDialog(page, false);
+
+      // Each scenario gets a fresh browser context so a successful stylesheet
+      // response from the baseline visit cannot satisfy a later failure case
+      // from Firefox/WebKit's memory cache. The homepage loads shared UI CSS,
+      // while /privacy/ intentionally has no v20-fixes.css link at all.
+      const fallbackScenarios = [
+        { routePath: '/', sharedStylesheet: 'network-failure' },
+        { routePath: '/privacy/', sharedStylesheet: 'absent' },
+      ];
+      for (const scenario of fallbackScenarios) {
+        const context = await browser.newContext({
+          viewport: page.viewportSize(),
+          reducedMotion: 'reduce',
+          serviceWorkers: 'block',
+        });
+        try {
+          const fallbackPage = await context.newPage();
+          await applyTheme(fallbackPage, theme, null);
+          let blocked = 0;
+          let sharedRequests = 0;
+          fallbackPage.on('request', request => {
+            if (new URL(request.url()).pathname === '/css/v20-fixes.css') sharedRequests++;
+          });
+          if (scenario.sharedStylesheet === 'network-failure') {
+            // Register the abort before navigation: this proves a real failed
+            // request rather than relying on an already cached stylesheet.
+            await fallbackPage.route('**/css/v20-fixes.css?*', route => {
+              blocked++;
+              return route.abort();
+            });
+          }
+          await fallbackPage.goto(new URL(scenario.routePath, page.url()).href, { waitUntil: 'domcontentloaded' });
+          if (scenario.sharedStylesheet === 'network-failure') {
+            expect(sharedRequests).toBeGreaterThan(0);
+            expect(blocked).toBeGreaterThan(0);
+          } else {
+            // /privacy/ relies on style.css and the consent loader's inline
+            // fallback; it must not pretend that a nonexistent request failed.
+            expect(sharedRequests).toBe(0);
+            expect(blocked).toBe(0);
+            await expect(fallbackPage.locator('link[rel~="stylesheet"][href*="css/v20-fixes.css"]')).toHaveCount(0);
+          }
+          await verifyDialog(fallbackPage, true);
+        } finally {
+          await context.close();
+        }
+      }
+    });
+  }
+});
+
+test.describe('cart and consent visual acceptance matrix', () => {
+  test.use({ serviceWorkers: 'block', storageState: { cookies: [], origins: [] } });
+
+  const widths = [360, 390, 414, 561, 600, 768, 900, 1024];
+  for (const width of widths) {
+    for (const theme of ['light', 'dark']) {
+      test(`@layout-matrix consent fallback ${width}px ${theme}: dialog stays inside viewport`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.emulateMedia({ reducedMotion: 'reduce' });
+        await applyTheme(page, theme, null);
+        await page.route('**/css/v20-fixes.css?*', route => route.abort());
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+        const overlay = page.locator('.mc-consent-overlay');
+        const dialog = page.getByRole('dialog', { name: 'Настройки аналитики' });
+        await expect(page.locator('#milovi-consent-fallback')).toHaveCount(1);
+        await expect(overlay).toHaveClass(/is-open/);
+        await expect(dialog).toBeVisible();
+
+        const bounds = await dialog.boundingBox();
+        expect(bounds).not.toBeNull();
+        expect(bounds.x).toBeGreaterThanOrEqual(-1);
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+        expect(bounds.y).toBeGreaterThanOrEqual(-1);
+        expect(bounds.y + bounds.height).toBeLessThanOrEqual(901);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+
+        await page.screenshot({
+          path: proofPath(testInfo, `consent-fallback-${width}-${theme}`),
+          fullPage: false,
+        });
+      });
+
+      test(`@layout-matrix bulk cart ${width}px ${theme}: 150 cupcakes and 40 Pavlovas remain readable`, async ({ page }, testInfo) => {
+        await page.setViewportSize({ width, height: 900 });
+        await applyTheme(page, theme, 'denied');
+        await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+        // A fresh context can still present the first-visit decision dialog.
+        // Explicitly exercise the visitor's denial choice before testing the cart,
+        // so the consent overlay cannot hide the cart screenshot or its geometry.
+        const consentOverlay = page.locator('.mc-consent-overlay');
+        if (await consentOverlay.isVisible()) {
+          await consentOverlay.getByRole('button', { name: 'Без аналитики' }).click();
+        }
+        await expect.poll(() => page.evaluate(() => window.MiloviConsent?.getChoice())).toBe('denied');
+        await expect(consentOverlay).toBeHidden();
+
+        await page.evaluate(() => { addToCart(6); addToCart(5); openCart(); });
+
+        const drawer = page.locator('#cartDrawer');
+        const items = drawer.locator('.cart-item');
+        const cupcakes = items.filter({ hasText: 'Капкейки' });
+        const pavlova = items.filter({ hasText: 'Павлова' });
+        const cupcakeQty = cupcakes.getByRole('spinbutton', { name: 'Количество, шт.' });
+        const pavlovaQty = pavlova.getByRole('spinbutton', { name: 'Количество, шт.' });
+
+        await expect(drawer).toBeVisible();
+        await expect(drawer).toHaveClass(/open/);
+        await expect(page.locator('#cartOverlay')).toHaveClass(/open/);
+        // Measure the settled panel, not its 350–360 ms opening transform.
+        await drawer.evaluate(async el => {
+          await Promise.all(el.getAnimations().map(animation => animation.finished.catch(() => {})));
+        });
+        await expect(drawer).toHaveAttribute('aria-hidden', 'false');
+        await cupcakeQty.fill('150');
+        await pavlovaQty.fill('40');
+        await expect(cupcakes.locator('.cart-line-total')).toContainText(/52\s?500\s*₽/);
+        await expect(pavlova.locator('.cart-line-total')).toContainText(/14\s?000\s*₽/);
+        await expect(drawer.locator('.cart-inline-total')).toContainText(/66\s?500\s*₽/);
+
+        const geometry = await drawer.evaluate(el => {
+          const rect = el.getBoundingClientRect();
+          const body = document.body.getBoundingClientRect();
+          const root = document.documentElement.getBoundingClientRect();
+          const drawerStyle = getComputedStyle(el);
+          const bodyStyle = getComputedStyle(document.body);
+          return {
+            left: rect.left,
+            right: rect.right,
+            width: rect.width,
+            scrollWidth: el.scrollWidth,
+            clientWidth: el.clientWidth,
+            viewport: { innerWidth, clientWidth: document.documentElement.clientWidth },
+            body: { left: body.left, right: body.right, width: body.width, position: bodyStyle.position, leftStyle: bodyStyle.left, rightStyle: bodyStyle.right, widthStyle: bodyStyle.width, paddingRight: bodyStyle.paddingRight },
+            root: { left: root.left, right: root.right, width: root.width, overflowX: getComputedStyle(document.documentElement).overflowX },
+            drawerStyle: { position: drawerStyle.position, left: drawerStyle.left, right: drawerStyle.right, width: drawerStyle.width, maxWidth: drawerStyle.maxWidth, boxSizing: drawerStyle.boxSizing, transform: drawerStyle.transform },
+            consentOverlayVisible: !!document.querySelector('.mc-consent-overlay:not([hidden])'),
+          };
+        });
+        console.log('CART_GEOMETRY', JSON.stringify({ width, theme, geometry }));
+        expect(geometry.left).toBeGreaterThanOrEqual(-1);
+        expect(geometry.right).toBeLessThanOrEqual(width + 1);
+        expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.clientWidth + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+
+        await page.screenshot({
+          path: proofPath(testInfo, `bulk-cart-${width}-${theme}`),
+          fullPage: false,
+        });
+      });
+    }
+  }
+});
+
 test.describe('contact, privacy and mobile application contracts', () => {
   test('minimal phone icon and social divider survive light → dark → light', async ({ page }, testInfo) => {
     await applyTheme(page, 'light');

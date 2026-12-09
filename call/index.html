@@ -1,25 +1,49 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="light">
 <head>
+  <meta charset="UTF-8" />
 
   <!-- ANTI-FOUC v1: instant background match, no document-wide paint gate -->
+  <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#3d2b1f" />
   <style id="anti-fouc">
-    html{background:#f5f0e8;color-scheme:light}
-    html[data-theme="dark"]{background:#1a1108;color-scheme:dark}
+    html[data-theme="light"]{background:var(--cream,#fdf6ee);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
     body{background:inherit}
   </style>
-  <script>
+  <script id="mc-theme-bootstrap">
     (function(){
-      try{var t=localStorage.getItem('mc_theme');
-        if(t)document.documentElement.setAttribute('data-theme',t);
-        else document.documentElement.setAttribute('data-theme','light');}catch(e){}
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
     })();
   </script>
 
-  <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#c9934a" media="(prefers-color-scheme: light)" />
-  <meta name="theme-color" content="#3d2b1f" media="(prefers-color-scheme: dark)" />
+
+
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-cyrillic-wght-normal.woff2" />
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jost-cyrillic-wght-normal.woff2" />
 <link rel="stylesheet" href="/css/fonts.css?v=20261102r01" />
@@ -133,7 +157,7 @@
   <link rel="stylesheet" href="/css/premium-overrides.css?v=20261116r40" />
   <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261120r28">
   <link rel="canonical" href="https://milovicake.ru/call/" />
-  <link rel="stylesheet" href="/css/v20-fixes.css?v=20261128r03">
+  <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01">
   <!-- loading screen: анимация живёт в head, <style> в body невалиден -->
 <style>
 @keyframes loaderPulse{0%,100%{opacity:0.8;transform:scale(0.97)}50%{opacity:1;transform:scale(1.03)}}

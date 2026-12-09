@@ -1,16 +1,16 @@
 # Assignment brief — Milovi School / Patisserie Russe
 
-**Это предметный assignment brief, не самостоятельный Arena-промпт.** AuditRepo [#630](https://github.com/FedorMilovanov/AuditRepo/pull/630) уже объединён с main; используй единый [ARENA_CORE_PROMPT.md](https://github.com/FedorMilovanov/AuditRepo/blob/main/references/ARENA_CORE_PROMPT.md), заполни MISSION ASSIGNMENT и подключи отсюда только выбранный scope. Задание относится к репозиторию **FedorMilovanov/Milovi_School** и сайту https://french.milovicake.ru/; оно не меняет репозиторий основного сайта Milovi Cake. Сам brief не выдаёт write, deploy, payment или provider permissions.
+**Это предметный assignment brief, не самостоятельный Arena-промпт.** AuditRepo [#630](https://github.com/FedorMilovanov/AuditRepo/pull/630) уже объединён с main; используй единый [ARENA_CORE_PROMPT.md](https://github.com/FedorMilovanov/AuditRepo/blob/main/references/ARENA_CORE_PROMPT.md), достаточно обычного поручения владельца; при передаче задачи зафиксируй цель, границы ответственности и критерий готовности, а отсюда подключи только выбранный scope. Задание относится к репозиторию **FedorMilovanov/Milovi_School** и сайту https://french.milovicake.ru/; оно не меняет репозиторий основного сайта Milovi Cake. Сам brief не выдаёт write, deploy, payment или provider permissions.
 
 ---
 
-## Пример заполнения MISSION ASSIGNMENT
+## Пример предметного задания (не обязательная анкета)
 
 - **PROJECT / REPOSITORY:** FedorMilovanov/Milovi_School; https://french.milovicake.ru/.
 - **MISSION / OUTCOME:** выбери один bounded workstream из каталога ниже (SEO, E-E-A-T, structured data, rights, monetization research, distribution, visual/UX). Не запускай все направления одновременно, если владелец прямо не назначил широкий аудит.
 - **SCOPE / NON-GOALS:** перечисли точные страницы, маршруты, компоненты, источники или гипотезы; не смешивай образовательную библиотеку с ассортиментом кондитерской.
 - **METHOD / QUALITY REFERENCE:** при необходимости укажи существующий визуальный QA, SEO или editorial protocol; переносить только применимые методы, не чужие права и scope.
-- **WRITE AUTHORITY:** READ_ONLY по умолчанию; для implementation укажи точный repo/ref/allowed paths. Production/provider changes требуют отдельного решения владельца.
+- **WRITE AUTHORITY:** Разрешённая запись определяется поручением владельца и действующими правилами проекта; аудит без полномочий записи остаётся read-only. При передаче implementation-задачи укажи repo/ref/allowed paths там, где они существенны. Production/provider changes требуют отдельного решения владельца.
 - **ACCEPTANCE:** проверяемые source facts, exact HEAD, relevant build/tests/browser evidence и явные ограничения.
 
 ## Project context and scope catalogue
@@ -35,7 +35,7 @@ Milovi School — **образовательная библиотека** о ф�
 ## Порядок работы
 
 - Сначала проведи анализ источников и репозитория, составь список проблем с подтверждением, приоритетом и риском. Приводи ссылки на проверенные официальные руководства; не имитируй исследование и не придумывай число запросов или просмотров.
-- Реализуй безопасные и обоснованные улучшения только если MISSION ASSIGNMENT явно разрешает запись и перечисляет scope; иначе представь точные findings/patch proposal. Не меняй существующий визуальный стиль и не добавляй ненужных зависимостей. Спорные факты, коммерческие условия и права пометь как требующие подтверждения.
+- Реализуй безопасные и обоснованные улучшения в пределах разрешённой поручением и правилами проекта области записи; если полномочий нет, представь точные findings/patch proposal. Не требуй отдельной формальной анкеты для обычной разрешённой задачи. Не меняй существующий визуальный стиль и не добавляй ненужных зависимостей. Спорные факты, коммерческие условия и права пометь как требующие подтверждения.
 - Не создавай массовые SEO-страницы без самостоятельной пользы, не наполняй тексты ключевыми словами и не переписывай материалы просто ради AI-поиска. Сохраняй честные ссылки на источники и возможность удобного чтения.
 - Добавь или обнови регрессионные проверки там, где это уместно. Запусти проектные сборку и тесты, проверь мобильную и десктопную версии в браузере, если окружение позволяет. Отдельно укажи, чего не удалось проверить.
 - Не меняй приватность, согласия, правила обучающих AI-роботов, домен, платежи или production-конфигурацию без осознанного решения владельца. Не выполняй деплой или внешние действия без разрешения.

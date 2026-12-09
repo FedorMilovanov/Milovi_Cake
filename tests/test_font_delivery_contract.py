@@ -111,6 +111,18 @@ class FontDeliveryContract(unittest.TestCase):
                 )
         self.assertGreaterEqual(checked, 17, 'страницы с курсивом не найдены — проверка ничего не проверила')
 
+    def test_roll_preloads_jost_but_not_cormorant(self) -> None:
+        # Exact paired lab 47258134423: Cormorant preload competes with the
+        # high-priority hero; dropping Jost as well causes a consent CLS > .19.
+        html = (ROOT / 'meringue-roll' / 'index.html').read_text('utf-8')
+        tags = re.findall(r'<link\b[^>]*>', html, re.I)
+        preloads = [tag for tag in tags if 'rel="preload"' in tag and 'as="font"' in tag]
+        self.assertEqual(len([tag for tag in preloads if
+            '/fonts/jost-cyrillic-wght-normal.woff2' in tag]), 1)
+        self.assertFalse(any('cormorant-garamond-cyrillic-wght-normal.woff2' in tag
+                             for tag in preloads))
+        self.assertIn('href="/css/fonts.css?v=', html)
+
     def test_deferred_sheet_is_precached_with_the_same_revision(self) -> None:
         sw = (ROOT / 'sw.js').read_text('utf-8')
         precache = re.search(r'const\s+PRECACHE\s*=\s*\[([^\]]+)\]', sw, re.S)

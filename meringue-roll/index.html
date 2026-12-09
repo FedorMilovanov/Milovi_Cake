@@ -1,32 +1,55 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
+  <meta charset="UTF-8" />
 
   <!-- ANTI-FOUC v1: instant background match, no document-wide paint gate -->
   <!-- r11: Meringue page is DARK BY DEFAULT (honours explicit user theme choice) -->
+  <noscript><style>html body .reveal{opacity:1;transform:none}</style></noscript>
+  <meta name="theme-color" content="#0e0806" data-light="#f5ede0" data-dark="#0e0806" />
   <style id="anti-fouc">
-    html{background:#1a1108;color-scheme:dark}
-    html[data-theme="light"]{background:#f5f0e8;color-scheme:light}
+    html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
+    html[data-theme="dark"]{background:var(--cream,#0e0905);color-scheme:dark}
     body{background:inherit}
   </style>
-  <noscript><style>html body .reveal{opacity:1;transform:none}</style></noscript>
-  <script>
+  <script id="mc-theme-bootstrap">
     (function(){
-      try{var t=localStorage.getItem('mc_theme');
-        // Meringue defaults to DARK: respect an explicit choice, otherwise force dark.
-        document.documentElement.setAttribute('data-theme', t==='light' ? 'light' : 'dark');
-      }catch(e){ document.documentElement.setAttribute('data-theme','dark'); }
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
     })();
   </script>
 
-  <meta charset="UTF-8" />
   <link rel="icon" href="/favicon.svg?v=20260728r27" type="image/svg+xml">
   <link rel="icon" href="/icon-192.png?v=20260728r27" type="image/png" sizes="192x192">
   <link rel="apple-touch-icon" href="/icon-apple.png?v=20260728r27" />
   <meta name="format-detection" content="telephone=no" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0e0806" media="(prefers-color-scheme: dark)" />
-  <meta name="theme-color" content="#f5ede0" media="(prefers-color-scheme: light)" />
+
+
 
   <title>Меренговый рулет на заказ в СПб — 2 500 ₽ | Milovi Cake</title>
   <meta name="description" content="Меренговый рулет на заказ в СПб — воздушная меренга, нежный крем-чиз и свежая малина. Вес 1 100 г — 2 500 ₽. Доставка по СПб и ЛО." />
@@ -165,7 +188,6 @@
 <link rel="preload" as="image" type="image/avif" media="(min-width: 1025px)"
       imagesrcset="../img/meringue_roll-hero-d.avif 760w, ../img/meringue_roll-hero-d2x.avif 1024w"
       imagesizes="50vw" fetchpriority="high" />
-  <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-cyrillic-wght-normal.woff2" />
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jost-cyrillic-wght-normal.woff2" />
 <link rel="stylesheet" href="/css/fonts.css?v=20261102r01" />
 <style>
@@ -1829,7 +1851,7 @@
 
   <link rel="stylesheet" href="/css/premium-overrides.css?v=20261116r40" />
   <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261120r28">
-  <link rel="stylesheet" href="/css/v20-fixes.css?v=20261128r03">
+  <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01">
   <link rel="stylesheet" href="/css/final-fixes.css?v=20261128r04" />
 <style id="lp-theme-toggle-css">
 .lp-theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;border-radius:50%;border:1px solid rgba(201,147,74,.3);background:rgba(255,255,255,.04);color:var(--gold,#c9934a);cursor:pointer;padding:0;flex-shrink:0;margin-left:auto;-webkit-tap-highlight-color:transparent;transition:border-color .2s,background .2s,transform .15s}
@@ -1932,7 +1954,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   <div class="hdr-right">
     <a href="https://milovicake.ru/" class="hdr-back">← На главную</a>
     <a href="#order" class="hdr-order">Заказать</a>
-  <button type="button" class="lp-theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема" onclick="(function(){var d=document.documentElement,n=d.getAttribute('data-theme')==='dark'?'light':'dark';d.setAttribute('data-theme',n);try{localStorage.setItem('mc_theme',n)}catch(e){}})()"><svg class="lp-ti lp-ti-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="lp-ti lp-ti-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
+  <button type="button" class="lp-theme-toggle" aria-label="Переключить тему" title="Светлая / тёмная тема" onclick="toggleTheme()"><svg class="lp-ti lp-ti-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg><svg class="lp-ti lp-ti-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></button>
   </div>
 </header>
 
@@ -2099,8 +2121,8 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
     <div class="split-overlay"></div>
   </div>
   <div class="split-text split-text--light" style="position:relative;overflow:hidden;">
-    <picture><source type="image/avif" srcset="../img/meringue_rolls_cut-sm.avif 400w, ../img/meringue_rolls_cut.avif 500w" sizes="(max-width: 1024px) 90vw, 28vw"><img class="roll-float" src="../img/meringue_rolls_cut.webp" srcset="../img/meringue_rolls_cut-sm.webp 400w, ../img/meringue_rolls_cut.webp 500w" sizes="(max-width: 1024px) 90vw, 28vw" alt="" aria-hidden="true" width="500" height="500"  decoding="async"  loading="lazy" /></picture>
-    <picture><source type="image/avif" srcset="../img/meringue_box_nobg-sm.avif 280w, ../img/meringue_box_nobg.avif 408w" sizes="(max-width: 1024px) 44vw, 26vw"><img class="box-float" src="../img/meringue_box_nobg.webp" srcset="../img/meringue_box_nobg-sm.webp 280w, ../img/meringue_box_nobg.webp 408w" sizes="(max-width: 1024px) 44vw, 26vw" alt="" aria-hidden="true" width="408" height="612"  decoding="async"  loading="lazy" /></picture>
+    <picture><source type="image/avif" srcset="../img/meringue_rolls_cut-sm-alpha.avif 400w, ../img/meringue_rolls_cut-alpha.avif 500w" sizes="(max-width: 1024px) 90vw, 28vw"><img class="roll-float" src="../img/meringue_rolls_cut.webp" srcset="../img/meringue_rolls_cut-sm-alpha.webp 400w, ../img/meringue_rolls_cut.webp 500w" sizes="(max-width: 1024px) 90vw, 28vw" alt="" aria-hidden="true" width="500" height="500"  decoding="async"  loading="lazy" /></picture>
+    <picture><source type="image/avif" srcset="../img/meringue_box_nobg-sm-alpha.avif 280w, ../img/meringue_box_nobg-alpha.avif 408w" sizes="(max-width: 1024px) 44vw, 26vw"><img class="box-float" src="../img/meringue_box_nobg.webp" srcset="../img/meringue_box_nobg-sm-alpha.webp 280w, ../img/meringue_box_nobg.webp 408w" sizes="(max-width: 1024px) 44vw, 26vw" alt="" aria-hidden="true" width="408" height="612"  decoding="async"  loading="lazy" /></picture>
     <span class="sec-label reveal" style="display:inline-block;transition:color 0.4s,letter-spacing 0.4s,text-shadow 0.4s;cursor:default;" onmouseenter="this.style.color='#e8b87a';this.style.letterSpacing='0.4em';this.style.textShadow='0 0 16px rgba(201,147,74,0.2)'" onmouseleave="this.style.color='';this.style.letterSpacing='';this.style.textShadow=''">Детали заказа</span>
     <h2 class="sec-title reveal rd1">
       <span class="ht-word ht-word-wide">Вес и цена</span><br><em class="ht-em">меренгового рулета</em>
@@ -2132,7 +2154,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
     </div>
     <!-- Коробка — только мобиль, под списком -->
     <div class="box-float-mobile-wrap">
-      <picture><source type="image/avif" srcset="../img/meringue_box_nobg-sm.avif 280w, ../img/meringue_box_nobg.avif 408w" sizes="140px"><img class="box-float-mobile" src="../img/meringue_box_nobg.webp" srcset="../img/meringue_box_nobg-sm.webp 280w, ../img/meringue_box_nobg.webp 408w" sizes="140px" alt="Фирменная коробка Milovi Cake" width="408" height="612"  decoding="async"  loading="lazy" /></picture>
+      <picture><source type="image/avif" srcset="../img/meringue_box_nobg-sm-alpha.avif 280w, ../img/meringue_box_nobg-alpha.avif 408w" sizes="140px"><img class="box-float-mobile" src="../img/meringue_box_nobg.webp" srcset="../img/meringue_box_nobg-sm-alpha.webp 280w, ../img/meringue_box_nobg.webp 408w" sizes="140px" alt="Фирменная коробка Milovi Cake" width="408" height="612"  decoding="async"  loading="lazy" /></picture>
     </div>
   </div>
 </div>
