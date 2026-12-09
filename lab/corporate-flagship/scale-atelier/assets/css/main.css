@@ -77,7 +77,7 @@
   --ink: #241a12;
   --ink-2: #4a3a2b;
   --ink-3: #6a5744;
-  --ink-4: #8d7a66;
+  --ink-4: #7a6753;
 
   --gold: #b98a45;
   --gold-deep: #8a6330;
@@ -121,7 +121,7 @@
   --ink: #f1e6d5;
   --ink-2: #d3c0a9;
   --ink-3: #ab9681;
-  --ink-4: #88745f;
+  --ink-4: #98846d;
 
   --gold: #d3a869;
   --gold-deep: #e2bd85;
@@ -325,14 +325,20 @@ p { text-wrap: pretty; }
 .btn--solid:hover { --btn-bg: var(--gold-deep); --btn-bd: var(--gold-deep); }
 
 .btn--gold {
-  --btn-bg: var(--gold);
+  --btn-bg: var(--gold-deep);
   --btn-fg: #fff;
+  --btn-bd: var(--gold-deep);
+}
+[data-theme='dark'] .btn--gold {
+  --btn-bg: var(--gold);
+  --btn-fg: var(--espresso);
   --btn-bd: var(--gold);
 }
 .btn--gold:hover { --btn-bg: var(--gold-deep); --btn-bd: var(--gold-deep); }
 
 .btn--ghost:hover { --btn-bd: var(--line-strong); background: rgba(36, 26, 18, 0.04); }
 [data-theme='dark'] .btn--ghost:hover { background: rgba(242, 231, 214, 0.06); }
+[data-theme='dark'] .reference__body a { color: var(--gold-deep); }
 
 .btn--sm { min-height: 44px; padding: 0 20px; font-size: 13px; }
 
@@ -748,6 +754,9 @@ html.menu-open, html.menu-open body { overflow: hidden; }
   line-height: 1.1;
   color: var(--ink);
 }
+.measure-card dl { margin: 0; }
+.measure-card__more { margin-top: 7px; }
+.measure-card__more a { border-bottom: 1px solid var(--line-mid); }
 .measure-card dd small { font-family: var(--sans); font-size: 12.5px; letter-spacing: 0.02em; color: var(--ink-2); }
 .measure-card::after {
   content: '';
@@ -1555,7 +1564,7 @@ input[type='range']::-moz-range-thumb {
   margin-bottom: 12px;
   break-inside: avoid;
 }
-.reference__body a { color: var(--gold-deep); border-bottom: 1px solid color-mix(in srgb, var(--gold-deep) 40%, transparent); }
+.reference__body a { color: #75501f; border-bottom: 1px solid color-mix(in srgb, var(--gold-deep) 40%, transparent); }
 .reference__body a:hover { border-color: currentColor; }
 .reference__links {
   grid-column: 1 / -1;
@@ -1569,7 +1578,7 @@ input[type='range']::-moz-range-thumb {
 }
 .reference__links a { color: var(--ink-2); border-bottom: 1px solid var(--line-mid); padding-bottom: 2px; font-size: 13.5px; }
 @media (min-width: 861px) { .reference__links { gap: 10px 26px; } }
-.reference__links a:hover { color: var(--gold-deep); border-color: currentColor; }
+.reference__links a:hover { color: #75501f; border-color: currentColor; }
 
 /* 16. FOOTER & MOBILE CTA ------------------------------------------------- */
 .footer {

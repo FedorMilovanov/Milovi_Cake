@@ -101,7 +101,7 @@
   --ink: #241a12;
   --ink-2: #4a3a2b;
   --ink-3: #6a5744;
-  --ink-4: #8d7a66;
+  --ink-4: #7a6753;
 
   --gold: #b98a45;
   --gold-deep: #8a6330;
@@ -145,7 +145,7 @@
   --ink: #f1e6d5;
   --ink-2: #d3c0a9;
   --ink-3: #ab9681;
-  --ink-4: #88745f;
+  --ink-4: #98846d;
 
   --gold: #d3a869;
   --gold-deep: #e2bd85;
@@ -349,14 +349,20 @@ p { text-wrap: pretty; }
 .btn--solid:hover { --btn-bg: var(--gold-deep); --btn-bd: var(--gold-deep); }
 
 .btn--gold {
-  --btn-bg: var(--gold);
+  --btn-bg: var(--gold-deep);
   --btn-fg: #fff;
+  --btn-bd: var(--gold-deep);
+}
+[data-theme='dark'] .btn--gold {
+  --btn-bg: var(--gold);
+  --btn-fg: var(--espresso);
   --btn-bd: var(--gold);
 }
 .btn--gold:hover { --btn-bg: var(--gold-deep); --btn-bd: var(--gold-deep); }
 
 .btn--ghost:hover { --btn-bd: var(--line-strong); background: rgba(36, 26, 18, 0.04); }
 [data-theme='dark'] .btn--ghost:hover { background: rgba(242, 231, 214, 0.06); }
+[data-theme='dark'] .reference__body a { color: var(--gold-deep); }
 
 .btn--sm { min-height: 44px; padding: 0 20px; font-size: 13px; }
 
@@ -772,6 +778,9 @@ html.menu-open, html.menu-open body { overflow: hidden; }
   line-height: 1.1;
   color: var(--ink);
 }
+.measure-card dl { margin: 0; }
+.measure-card__more { margin-top: 7px; }
+.measure-card__more a { border-bottom: 1px solid var(--line-mid); }
 .measure-card dd small { font-family: var(--sans); font-size: 12.5px; letter-spacing: 0.02em; color: var(--ink-2); }
 .measure-card::after {
   content: '';
@@ -1579,7 +1588,7 @@ input[type='range']::-moz-range-thumb {
   margin-bottom: 12px;
   break-inside: avoid;
 }
-.reference__body a { color: var(--gold-deep); border-bottom: 1px solid color-mix(in srgb, var(--gold-deep) 40%, transparent); }
+.reference__body a { color: #75501f; border-bottom: 1px solid color-mix(in srgb, var(--gold-deep) 40%, transparent); }
 .reference__body a:hover { border-color: currentColor; }
 .reference__links {
   grid-column: 1 / -1;
@@ -1593,7 +1602,7 @@ input[type='range']::-moz-range-thumb {
 }
 .reference__links a { color: var(--ink-2); border-bottom: 1px solid var(--line-mid); padding-bottom: 2px; font-size: 13.5px; }
 @media (min-width: 861px) { .reference__links { gap: 10px 26px; } }
-.reference__links a:hover { color: var(--gold-deep); border-color: currentColor; }
+.reference__links a:hover { color: #75501f; border-color: currentColor; }
 
 /* 16. FOOTER & MOBILE CTA ------------------------------------------------- */
 .footer {
@@ -2136,11 +2145,13 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
           <div class="crop-marks" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
         </div>
 
-        <dl class="measure-card">
-          <dt>Ориентир по весу</dt>
-          <dd>15 кг <small>≈ 85–100 порций</small></dd>
-          <a class="mono-note" href="#scale" style="display:inline-block;margin-top:6px;border-bottom:1px solid var(--line-mid)">рассчитать свой масштаб</a>
-        </dl>
+        <div class="measure-card">
+          <dl>
+            <dt>Ориентир по весу</dt>
+            <dd>15 кг <small>≈ 85–100 порций</small></dd>
+          </dl>
+          <div class="measure-card__more"><a class="mono-note" href="#scale">рассчитать свой масштаб</a></div>
+        </div>
 
         <figcaption class="hero__caption">
           <span>Работа Milovi Cake · торт с чёрно-золотым декором</span>
@@ -3268,6 +3279,7 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
     parts.push('<text class="dw-text-strong" x="' + (svgW - 24) + '" y="30" text-anchor="end">' + data.g + ' порций</text>');
     parts.push('<text class="dw-text" x="' + (svgW - 24) + '" y="46" text-anchor="end">по 150–180 г</text>');
 
+    parts.unshift('<title id="drawingTitle">Схема торта для ' + data.g + ' гостей</title>', '<desc id="drawingDesc">Условный разрез многоярусного торта: ' + data.tiers + ' ярус(а), диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.</desc>');
     drawingSvg.innerHTML = parts.join('');
     if (drawingTotal) drawingTotal.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
     if (drawingMeta) drawingMeta.textContent = 'Ø ≈ ' + baseDcm + ' см · H ≈ ' + Math.round(totalH) + ' см';

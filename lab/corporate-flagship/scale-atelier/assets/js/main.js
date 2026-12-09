@@ -277,6 +277,7 @@
     parts.push('<text class="dw-text-strong" x="' + (svgW - 24) + '" y="30" text-anchor="end">' + data.g + ' порций</text>');
     parts.push('<text class="dw-text" x="' + (svgW - 24) + '" y="46" text-anchor="end">по 150–180 г</text>');
 
+    parts.unshift('<title id="drawingTitle">Схема торта для ' + data.g + ' гостей</title>', '<desc id="drawingDesc">Условный разрез многоярусного торта: ' + data.tiers + ' ярус(а), диаметр около ' + baseDcm + ' см, высота около ' + Math.round(totalH) + ' см. Схема, не фотография.</desc>');
     drawingSvg.innerHTML = parts.join('');
     if (drawingTotal) drawingTotal.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
     if (drawingMeta) drawingMeta.textContent = 'Ø ≈ ' + baseDcm + ' см · H ≈ ' + Math.round(totalH) + ' см';
