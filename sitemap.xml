@@ -377,4 +377,10 @@
     <loc>https://milovicake.ru/privacy/</loc>
     <lastmod>2026-12-05</lastmod>
   </url>
+  <url>
+    <loc>https://milovicake.ru/korporativnye-torty/</loc>
+    <changefreq>weekly</changefreq>
+    <lastmod>2026-12-09</lastmod>
+    <priority>0.8</priority>
+  </url>
 </urlset>
