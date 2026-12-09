@@ -550,6 +550,7 @@
     var data = computeGuests(g);
 
     if (guestsOut) guestsOut.innerHTML = g + ' <small>чел.</small>';
+    if (range) range.setAttribute('aria-valuetext', g + ' гостей');
     if (resWeight) resWeight.textContent = num(data.weightMin, 1).replace(',0', '') + '–' + num(data.weightMax, 1).replace(',0', '') + ' кг';
     if (resPortions) resPortions.innerHTML = g + ' <small>по 150–180 г</small>';
     if (resPrice) resPrice.innerHTML = 'от ' + fmt(data.price) + RUB;
@@ -931,12 +932,16 @@
     var est = briefEstimate();
     if (preview) preview.textContent = text;
     if (briefTotal) {
-      briefTotal.innerHTML = est.html + (est.weight
-        ? ' <small>· ' + est.weight + '</small>'
-        : ' <small>· ' + est.note + '</small>');
       /* длинные формулировки («уточним по весу или числу гостей») не должны
-         ломаться в две строки крупным кеглем */
-      briefTotal.classList.toggle('is-long', String(est.total).length > 16);
+         ломаться крупным кеглем вдобавок к пояснению: хвост-пояснение дублирует
+         саму фразу и на телефоне вылезал за карточку */
+      var longTotal = String(est.total).length > 16;
+      /* в хвосте — только короткая единица (вес, штуки); длинные пояснения
+         живут в подписи под итогом и в подсказках у полей */
+      var suffixText = est.weight || (String(est.note || '').length <= 16 ? est.note : '');
+      var suffix = suffixText ? ' <small>· ' + suffixText + '</small>' : '';
+      briefTotal.innerHTML = est.html + suffix;
+      briefTotal.classList.toggle('is-long', longTotal);
       var totalNotes = [];
       if (est.hypothetical) totalNotes.push('Формат ещё не выбран — ориентир для бисквитного торта');
       if (est.caution) totalNotes.push(est.caution.charAt(0).toUpperCase() + est.caution.slice(1));
@@ -1137,9 +1142,12 @@
     }
   }
 
-  var copyBtn = $('#copyBrief');
-  if (copyBtn) {
-    copyBtn.addEventListener('click', function () {
+  /* кнопка копирования — submit-кнопка формы: клик и Enter в поле дают одно
+     и то же действие, а форма остаётся формой для скринридеров (wcag/h32) */
+  var briefForm = $('#briefForm');
+  if (briefForm) {
+    briefForm.addEventListener('submit', function (e) {
+      e.preventDefault();
       copyText(buildBriefText(), 'Текст заявки скопирован — вставьте его в сообщение.');
     });
   }
@@ -1216,7 +1224,11 @@
       /* «публичная» — только будущая боевая страница, а не превью и не localhost */
       var CANON_HOST = 'milovicake.ru';
       var CANON_PATH = '/korporativnye-torty/';
-      var publicPage = location.protocol === 'https:' && location.hostname === CANON_HOST &&
+      /* www.milovicake.ru — тот же сайт: Pages отдаёт его без редиректа, а ссылка
+         остаётся канонической (apex). Иначе посетитель с www вместо ссылки
+         получал «публичной страницы пока нет». */
+      var host = location.hostname.replace(/^www\./, '');
+      var publicPage = location.protocol === 'https:' && host === CANON_HOST &&
         /^\/korporativnye-torty\/?$/.test(location.pathname);
       if (!publicPage) {
         var copied = legacyCopy(buildBriefText());

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru" data-theme="light">
 <head>
-<meta charset="utf-8">
+<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Корпоративные торты на заказ в СПб от 2 800 ₽/кг — Milovi Cake</title>
 <meta name="description" content="Торты и десерты для корпоративных событий в Петербурге: расчёт по числу гостей, торт с логотипом, капкейки. Чек НПД, оплата по реквизитам, от 2 800 ₽/кг.">
@@ -26,17 +26,41 @@
 <link rel="apple-touch-icon" href="/icon-apple.png?v=20260728r27">
 <link rel="manifest" href="/manifest.json">
 <link rel="preload" as="image" href="/img/corporate/hero-main-1180.webp" imagesrcset="/img/corporate/hero-main-780.webp 780w, /img/corporate/hero-main-1180.webp 1180w" imagesizes="(min-width: 1024px) 46vw, 100vw">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-cyrillic-wght-normal.woff2">
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jost-cyrillic-wght-normal.woff2">
 <link rel="stylesheet" href="/css/fonts.css?v=20261102r01">
 <link rel="stylesheet" href="corporate.css?v=20261209r01">
 
-<script>
-(function () {
-  try {
-    var saved = localStorage.getItem('mc_theme');
-    if (saved === 'dark' || saved === 'light') document.documentElement.setAttribute('data-theme', saved);
-  } catch (e) {}
-})();
-</script>
+<script id="mc-theme-bootstrap">
+    (function(){
+      var root = document.documentElement;
+      var fallback = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      var meta = document.querySelector('meta[name="theme-color"]');
+      function syncThemeControls() {
+        var dark = root.getAttribute('data-theme') === 'dark';
+        meta.setAttribute('content', dark ? meta.dataset.dark : meta.dataset.light);
+        document.querySelectorAll('[data-theme-set]').forEach(function(button){
+          button.setAttribute('aria-pressed', (button.dataset.themeSet === 'dark') === dark ? 'true' : 'false');
+        });
+        document.querySelectorAll('#themeToggleBtn, .lp-theme-toggle').forEach(function(button){
+          button.setAttribute('aria-label', dark ? 'Включить светлую тему' : 'Включить тёмную тему');
+        });
+      }
+      function applyTheme(theme, persist) {
+        var next = theme === 'dark' ? 'dark' : 'light';
+        root.setAttribute('data-theme', next);
+        if (persist) { try { localStorage.setItem('mc_theme', next); } catch(e) {} }
+        syncThemeControls();
+      }
+      window.syncThemeControls = syncThemeControls;
+      window.setTheme = function(theme){ applyTheme(theme, true); };
+      window.toggleTheme = function(){ window.setTheme(root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); };
+      var saved;
+      try { saved = localStorage.getItem('mc_theme'); } catch(e) {}
+      applyTheme(saved === 'light' || saved === 'dark' ? saved : fallback, false);
+      document.addEventListener('DOMContentLoaded', syncThemeControls, {once:true});
+    })();
+  </script>
 
 <script type="application/ld+json">
 {
@@ -260,7 +284,7 @@
 <main id="main">
 
   <!-- ── Hero ──────────────────────────────────────────────────────────── -->
-  <section class="hero" aria-labelledby="heroTitle">
+  <section class="hero" id="home" aria-labelledby="heroTitle">
     <div class="container hero__grid">
       <div class="hero__lead">
         <p class="eyebrow">
@@ -292,7 +316,7 @@
           </div>
           <div class="specs__item">
             <dt>Срок изготовления</dt>
-            <dd>от 2 дней</dd>
+            <dd>по согласованию</dd>
           </div>
           <div class="specs__item">
             <dt>Документы</dt>
@@ -694,9 +718,9 @@
 
         <div>
           <div class="logo-tabs" role="tablist" aria-label="Способ нанесения логотипа">
-            <button role="tab" id="tabPrint" aria-selected="true" aria-controls="panelPrint" tabindex="0">Печать</button>
-            <button role="tab" id="tabPaint" aria-selected="false" aria-controls="panelPaint" tabindex="-1">Роспись и трафарет</button>
-            <button role="tab" id="tabVolume" aria-selected="false" aria-controls="panelVolume" tabindex="-1">Объёмный элемент</button>
+            <button type="button" role="tab" id="tabPrint" aria-selected="true" aria-controls="panelPrint" tabindex="0">Печать</button>
+            <button type="button" role="tab" id="tabPaint" aria-selected="false" aria-controls="panelPaint" tabindex="-1">Роспись и трафарет</button>
+            <button type="button" role="tab" id="tabVolume" aria-selected="false" aria-controls="panelVolume" tabindex="-1">Объёмный элемент</button>
           </div>
 
           <div class="logo-panel" role="tabpanel" id="panelPrint" aria-labelledby="tabPrint" tabindex="0">
@@ -1030,9 +1054,10 @@
             <dd id="briefTotal">от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> <small>· 15–18 кг</small></dd>
           </dl>
           <p class="brief-total__note" id="briefTotalNote" hidden></p>
+          <p class="brief-total__note" id="briefTotalHint">Предварительная арифметика по каталогу: итоговую стоимость, состав и сроки подтверждаем после согласования.</p>
 
           <div class="brief-actions">
-            <button class="btn btn--solid" type="button" id="copyBrief">
+            <button class="btn btn--solid" type="submit" form="briefForm" id="copyBrief">
               Скопировать текст заявки
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15" stroke-linecap="round"/></svg>
             </button>
@@ -1109,10 +1134,10 @@
       <div class="reference__body">
         <h3>Для каких событий</h3>
         <p>Корпоративные торты на заказ в СПб заказывают на юбилей компании, открытие офиса, награждение сотрудников, конференцию, форум или деловой приём. В одном заказе можно соединить большой торт и десерты для кофе-брейка: капкейки, «Павлову», меренговые рулеты и бенто для подарков.</p>
-        <p>Если событие камерное, достаточно торта от 2 кг — например, для дня рождения отдела. Для большого зала нужен другой масштаб: 15 кг и больше, несколько ярусов или несколько тортов. Ориентиры по форматам собраны на этой странице, а фотографии изделий — в <a href="https://milovicake.ru/gallery/">галерее работ</a>.</p>
+        <p>Если событие камерное, достаточно торта от 2 кг — например, для дня рождения отдела. Для большого зала нужен другой масштаб: несколько ярусов или несколько тортов. Ориентиры по форматам собраны на этой странице, а фотографии изделий — в <a href="https://milovicake.ru/gallery/">галерее работ</a>.</p>
 
         <h3>Как рассчитать вес и стоимость</h3>
-        <p>Базовый ориентир — 150–180 г на гостя. Для 50 человек это 7,5–9 кг, для 100 — 15–18 кг, для 150 — 22,5–27 кг. Если на столе есть другие десерты, вес торта уменьшают примерно на четверть. Калькулятор выше показывает минимум по весу и стоимости, но окончательный расчёт зависит от декора и конструкции.</p>
+        <p>Базовый ориентир — 150–180 г на гостя. Для 50 человек это 7,5–9 кг, для 100 — 15–18 кг, для 150 — 22,5–27 кг. Если на столе есть другие десерты, вес можно уменьшить по согласованию. Калькулятор выше показывает минимум по весу и стоимости, но окончательный расчёт зависит от декора и конструкции.</p>
         <p>Бисквитный торт — от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, свадебный — от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, скульптурный 3D — от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг). Капкейки — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за штуку (от 6 штук одного вкуса), «Павлова» — от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за штуку (от 2 штук), меренговый рулет — 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за 1 100 г. Доставка по адресу и дополнительный декор считаются отдельно. Подробные условия — на странице <a href="https://milovicake.ru/dostavka-i-oplata/">«Доставка и оплата»</a>.</p>
 
         <h3>Торт с логотипом и брендированные десерты</h3>
@@ -1126,7 +1151,7 @@
         <p>Смежные страницы: <a href="https://milovicake.ru/zakazat-tort-spb/">заказать торт в СПб</a>, <a href="https://milovicake.ru/tort-na-den-rozhdeniya/">торт на день рождения и юбилей</a>, <a href="https://milovicake.ru/svadebnye-torty/">свадебные торты</a>, <a href="https://milovicake.ru/bento-torty/">бенто-торты</a>, <a href="https://milovicake.ru/o-konditere/">о кондитере</a>.</p>
       </div>
 
-      <div class="reference__links" aria-label="Смежные разделы сайта">
+      <nav class="reference__links" aria-label="Смежные разделы сайта">
         <a href="https://milovicake.ru/zakazat-tort-spb/">Заказать торт в СПб</a>
         <a href="https://milovicake.ru/tort-na-den-rozhdeniya/">Торт на день рождения</a>
         <a href="https://milovicake.ru/svadebnye-torty/">Свадебные торты</a>
@@ -1139,7 +1164,7 @@
         <a href="https://milovicake.ru/meringue-roll/">Меренговый рулет</a>
         <a href="https://milovicake.ru/gallery/">Галерея работ</a>
         <a href="https://milovicake.ru/o-konditere/">О кондитере</a>
-      </div>
+      </nav>
     </div>
   </section>
 </main>

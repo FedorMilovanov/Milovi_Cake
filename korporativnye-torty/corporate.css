@@ -1531,12 +1531,13 @@ input[type='range']::-moz-range-thumb {
   padding-top: 14px;
   border-top: 1px solid var(--line);
 }
-.brief-total dt { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
-.brief-total dd { font-family: var(--serif); font-size: clamp(24px, 2.6vw, 32px); line-height: 1; font-variant-numeric: tabular-nums; }
+.brief-total dt { flex: 0 0 auto; font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); }
+.brief-total dd { min-width: 0; font-family: var(--serif); font-size: clamp(24px, 2.6vw, 32px); line-height: 1; font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
 .brief-total dd.is-long { font-size: clamp(17px, 1.6vw, 20px); line-height: 1.25; letter-spacing: 0.005em; }
 .brief-total__note { margin-top: 6px; font-size: 11.5px; line-height: 1.5; color: var(--ink-3); }
 .brief-total__note[hidden] { display: none; }
 .brief-total dd small { font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3); margin-left: 0.3em; white-space: nowrap; }
+.brief-total dd.is-long small { display: block; margin: 4px 0 0; white-space: normal; }
 
 .brief-actions { display: grid; gap: 10px; margin-top: 18px; }
 .brief-actions .btn { width: 100%; }
