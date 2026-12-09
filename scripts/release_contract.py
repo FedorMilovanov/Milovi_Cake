@@ -5,6 +5,11 @@ from __future__ import annotations
 import re
 import sys
 from pathlib import Path
+
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -38,7 +43,7 @@ def parse_precache() -> dict[str, str]:
 def iter_html():
     for path in ROOT.rglob('*.html'):
         parts = path.relative_to(ROOT).parts
-        if any(part in EXCLUDED for part in parts):
+        if is_lab_source(path.relative_to(ROOT)) or any(part in EXCLUDED for part in parts):
             continue
         yield path
 
@@ -123,7 +128,7 @@ def main() -> int:
     import_re = re.compile(r'\bimport\s+(?:[^;\'\"]*?\s+from\s+)?[\'\"]([^\'\"]+\.js(?:\?[^\'\"]*)?)[\'\"]')
     for js in ROOT.rglob('*.js'):
         parts = js.relative_to(ROOT).parts
-        if any(part in EXCLUDED for part in parts) or js.name == 'sw.js':
+        if is_lab_source(js.relative_to(ROOT)) or any(part in EXCLUDED for part in parts) or js.name == 'sw.js':
             continue
         text = js.read_text('utf-8', errors='replace')
         for raw in import_re.findall(text):

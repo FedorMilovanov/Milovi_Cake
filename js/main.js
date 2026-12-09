@@ -84,11 +84,12 @@ function decodeCartPart(s) {
 function buildCartKey(numId, mode, hasMaxi, fillName, decorName, biscuit) {
   const m = hasMaxi ? (mode || 'regular') : 'regular';
   const hasDecor = !!decorName;
-  // Если декор есть, а начинки нет, второй сегмент всё равно нужен пустой:
-  // иначе «:декор» читался как начинка и декор терялся при разборе.
-  const f = (fillName || hasDecor) ? ':' + encodeCartPart(fillName || '') : '';
-  const d = hasDecor ? ':' + encodeCartPart(decorName) : '';
-  const b = (biscuit === 'choco' || biscuit === 'vanilla') ? ':' + biscuit : '';
+  const hasBiscuit = numId === 2 && (biscuit === 'choco' || biscuit === 'vanilla');
+  // Preserve all slots before the last known field; only trailing empty
+  // slots may be omitted. Never invent a biscuit for legacy or other products.
+  const f = (fillName || hasDecor || hasBiscuit) ? ':' + encodeCartPart(fillName || '') : '';
+  const d = (hasDecor || hasBiscuit) ? ':' + encodeCartPart(decorName || '') : '';
+  const b = hasBiscuit ? ':' + biscuit : '';
   return numId + ':' + m + f + d + b;
 }
 
@@ -141,6 +142,10 @@ function addCartQty(entry, amount, product, isAuthor = false, decorAdd = 0) {
   if ((entry.decorAdd || 0) !== decorAdd) { showToast('Разная стоимость декора — позиции не объединены'); return false; }
   const qty = entry.qty + amount;
   if (!isSafeCartQty(qty, product)) { showToast('Слишком большое количество'); return false; }
+  // Apply the same existing per-line limit as the cart stepper, including
+  // add from catalogue, repeated calculator adds and user-initiated merges.
+  // Restored over-limit entries remain intact and can be reduced, not increased.
+  if (qty > cartQuantityMax(product)) { showToast('Максимум: ' + cartQuantityMax(product) + (product.unit === 'кг' ? ' кг' : ' шт.')); return false; }
   entry.qty = qty;
   return true;
 }
@@ -680,8 +685,9 @@ function isBulkCartProduct(product) {
 function cartQuantityMax(product){
   // Bulk desserts have published minima, not a 20-piece order ceiling.
   if (isBulkCartProduct(product)) return Math.floor(Number.MAX_SAFE_INTEGER / product.priceNum);
-  // Preserve the established cake and roll stepper limits.
-  return product.unit === 'кг' ? (product.maxiVariant ? 5 : 20) : 20;
+  // The calculator range is a single configuration, not the order-line cap.
+  // Preserve the established non-bulk line limit in kg or pieces.
+  return 20;
 }
 // Validate every pending bulk quantity before applying any, including on checkout.
 function isValidBulkCartQuantity(qty, product) {

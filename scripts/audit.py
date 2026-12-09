@@ -22,6 +22,11 @@ import html.parser
 import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
+
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
 from urllib.parse import urlparse, unquote
 from urllib.robotparser import RobotFileParser
 from datetime import datetime, timezone
@@ -156,7 +161,7 @@ def is_excluded_path(p: Path) -> bool:
         rel_parts = p.relative_to(ROOT).parts
     except ValueError:
         rel_parts = p.parts
-    return any(part in EXCLUDED_AUDIT_DIRS for part in rel_parts)
+    return is_lab_source(Path(*rel_parts)) or any(part in EXCLUDED_AUDIT_DIRS for part in rel_parts)
 
 
 # ─── Minimal HTML Parser ──────────────────────────────────────────────────

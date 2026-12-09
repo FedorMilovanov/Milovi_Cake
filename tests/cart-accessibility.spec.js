@@ -1528,3 +1528,23 @@ test('cart quantity keyboard focus survives rerender and maximum is explicit', a
   await expect(card.locator('.qty-val')).toHaveText(quantity);
   await expect(card.locator('.qty-ctrl .qty-btn').last()).toHaveAttribute('title','Максимум: 20 шт.');
 });
+
+test('all cart additions respect the existing line cap without truncating legacy or bulk orders', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const outcome = await page.evaluate(() => {
+    // Exercise the common transition used by catalogue, calculator and filling merges.
+    const cake = products.find(p => p.id === 1);
+    const bento = products.find(p => p.id === 2);
+    const bulk = products.find(p => p.id === 6);
+    const a = { qty: 18 }, b = { qty: 20 }, legacy = { qty: 21 }, pieces = { qty: 144 };
+    const accepted = addCartQty(a, 2, cake);
+    const refused = addCartQty(a, 0.5, cake);
+    const refusedPieces = addCartQty(b, 1, bento);
+    const refusedLegacy = addCartQty(legacy, 0.5, cake);
+    const acceptedBulk = addCartQty(pieces, 6, bulk);
+    return { accepted, refused, refusedPieces, refusedLegacy, acceptedBulk,
+      cake: a.qty, bento: b.qty, legacy: legacy.qty, bulk: pieces.qty };
+  });
+  expect(outcome).toEqual({ accepted: true, refused: false, refusedPieces: false,
+    refusedLegacy: false, acceptedBulk: true, cake: 20, bento: 20, legacy: 21, bulk: 150 });
+});

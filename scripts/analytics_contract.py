@@ -14,6 +14,11 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+
+if __package__:
+    from .source_scope import LAB_ROOT, is_lab_source
+else:
+    from source_scope import LAB_ROOT, is_lab_source
 from html.parser import HTMLParser
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -43,7 +48,8 @@ EXCLUDED_PARTS = {
 
 
 def is_excluded(path: Path) -> bool:
-    return any(part in EXCLUDED_PARTS for part in path.relative_to(ROOT).parts)
+    relative = path.relative_to(ROOT)
+    return is_lab_source(relative) or any(part in EXCLUDED_PARTS for part in relative.parts)
 
 
 def is_verification_html(path: Path) -> bool:
