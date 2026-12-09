@@ -148,6 +148,18 @@
   ]
 }
 </script>
+  <noscript>
+    <style>
+      /* без JS: открываем все свёрнутые панели и убираем нерабочие кнопки */
+      .format__panel[hidden], .logo-panel[hidden] { display: block !important; }
+      .format__toggle { display: none; }
+      .format__head { cursor: default; pointer-events: none; }
+      #copyBrief, #printBrief, #printBriefTop, #copyLink, #scaleToBrief,
+      #linkStatus, .slider-wrap, .scale-presets, #guardNoJs { display: none !important; }
+      .brief-aside { display: none !important; }
+      .noscript-note { display: block; }
+    </style>
+  </noscript>
 </head>
 
 <body id="top">
@@ -881,6 +893,16 @@
           <p class="section-head__note">Заполните то, что уже известно. Страница сформирует текст заявки — его можно скопировать и отправить в WhatsApp, Telegram или продиктовать по телефону.</p>
         </div>
       </div>
+
+      <noscript>
+        <p class="noscript-note">
+          <strong>JavaScript выключен.</strong> Расчёт веса и сборка текста заявки работают в браузере,
+          поэтому здесь их нет. Цены, форматы и работы — на этой же странице; заявку пришлите напрямую:
+          <a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>,
+          <a href="https://wa.me/79119038886">WhatsApp</a>,
+          <a href="https://t.me/MiloviCake">Telegram</a>.
+        </p>
+      </noscript>
 
       <div class="brief-grid">
         <form class="brief-form" id="briefForm" novalidate ym-hide-content>

@@ -1519,6 +1519,17 @@ input[type='range']::-moz-range-thumb {
 .field-error { margin-top: 7px; font-size: 12px; line-height: 1.45; color: var(--error); }
 .field-error[hidden] { display: none; }
 
+.noscript-note {
+  margin: 0 0 22px;
+  padding: 14px 16px;
+  border-left: 2px solid var(--gold);
+  background: color-mix(in srgb, var(--paper-sunk) 60%, transparent);
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--ink-2);
+}
+.noscript-note a { color: var(--ink); text-decoration-color: var(--gold); }
+
 .field-hint {
   margin: 8px 0 0;
   font-size: 12px;
@@ -2261,6 +2272,18 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
   ]
 }
 </script>
+  <noscript>
+    <style>
+      /* без JS: открываем все свёрнутые панели и убираем нерабочие кнопки */
+      .format__panel[hidden], .logo-panel[hidden] { display: block !important; }
+      .format__toggle { display: none; }
+      .format__head { cursor: default; pointer-events: none; }
+      #copyBrief, #printBrief, #printBriefTop, #copyLink, #scaleToBrief,
+      #linkStatus, .slider-wrap, .scale-presets, #guardNoJs { display: none !important; }
+      .brief-aside { display: none !important; }
+      .noscript-note { display: block; }
+    </style>
+  </noscript>
 </head>
 
 <body id="top">
@@ -2992,6 +3015,16 @@ input[type='number'] { -moz-appearance: textfield; appearance: textfield; }
           <p class="section-head__note">Заполните то, что уже известно. Страница сформирует текст заявки — его можно скопировать и отправить в WhatsApp, Telegram или продиктовать по телефону.</p>
         </div>
       </div>
+
+      <noscript>
+        <p class="noscript-note">
+          <strong>JavaScript выключен.</strong> Расчёт веса и сборка текста заявки работают в браузере,
+          поэтому здесь их нет. Цены, форматы и работы — на этой же странице; заявку пришлите напрямую:
+          <a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>,
+          <a href="https://wa.me/79119038886">WhatsApp</a>,
+          <a href="https://t.me/MiloviCake">Telegram</a>.
+        </p>
+      </noscript>
 
       <div class="brief-grid">
         <form class="brief-form" id="briefForm" novalidate ym-hide-content>
