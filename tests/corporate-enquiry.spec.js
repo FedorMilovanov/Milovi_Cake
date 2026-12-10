@@ -220,3 +220,22 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     await expect(page.locator('#' + id)).toBeEnabled();
   }
 });
+
+test('corporate guest sizing stays individual outside the calculator and all messengers are in the mobile menu', { tag: '@pages-artifact' }, async ({ page }) => {
+  await page.goto(route);
+  const publicCopy = [
+    ...(await page.locator('.faq-grid').allTextContents()),
+    ...(await page.locator('.reference__body').allTextContents())
+  ].join(' ');
+  expect(publicCopy).not.toMatch(/150\s*[–-]\s*180\s*г|15\s*[–-]\s*18\s*кг|100\s*человек|для\s+100/iu);
+  await expect(page.locator('.faq-item summary').filter({
+    hasText: 'Как рассчитать количество торта для гостей?'
+  })).toHaveCount(1);
+
+  const links = page.locator('#mobileMenu .mobile-menu__links a');
+  await expect(links).toHaveCount(3);
+  await expect(links.nth(0)).toHaveAttribute('href', 'https://wa.me/79119038886');
+  await expect(links.nth(1)).toHaveAttribute('href', 'https://t.me/milovi_cake');
+  await expect(links.nth(2)).toHaveAttribute('href',
+    'https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs');
+});
