@@ -61,7 +61,11 @@ async function openMenu(page) {
   await more.click({ timeout: TIMEOUT });
   await page.locator('#mcSheet.mc-open').waitFor({ state: 'visible', timeout: TIMEOUT });
   await page.waitForFunction(() => document.getElementById('mcMoreBtn')?.getAttribute('aria-expanded') === 'true', null, { timeout: TIMEOUT });
-  await page.waitForTimeout(420);
+  await page.waitForFunction(() => {
+    const menu = document.getElementById('mcSheet');
+    return menu && menu.getAnimations().every(animation => animation.playState !== 'running');
+  }, null, { timeout: TIMEOUT });
+  await page.waitForTimeout(40);
 }
 
 function measure() {
