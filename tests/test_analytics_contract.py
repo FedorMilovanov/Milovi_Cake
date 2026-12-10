@@ -299,5 +299,22 @@ class AnalyticsContractTest(unittest.TestCase):
             ))
 
 
+    def test_landing_smoke_consent_grants_block_live_analytics_transport(self):
+        source = (ROOT / "tests" / "landing-smoke.spec.js").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn("milovi_analytics_consent_v1", source)
+        self.assertIn("granted", source)
+        self.assertIn("page.context().route", source)
+        self.assertIn("route.abort('blockedbyclient')", source)
+        for host in (
+            r"googletagmanager\.com",
+            r"google-analytics\.com",
+            r"doubleclick\.net",
+            r"mc\.yandex\.",
+        ):
+            self.assertIn(host, source)
+
+
 if __name__ == '__main__':
     unittest.main()

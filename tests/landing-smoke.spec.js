@@ -1,6 +1,14 @@
 const { test, expect } = require('@playwright/test');
 const { productionTest, productionURL } = require('./analytics-origin.fixture.cjs');
 
+// Consent-granted visual smoke cases run on localhost. Block real provider
+// hosts at the context boundary so CI cannot write synthetic GA4/Yandex data
+// even if the production-origin guard regresses.
+const ANALYTICS_PROVIDER_URL = /^(?:https:\/\/(?:[a-z0-9-]+\.)*(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net)\/|https:\/\/mc\.yandex\.(?:ru|com)\/)/i;
+test.beforeEach(async ({ page }) => {
+  await page.context().route(ANALYTICS_PROVIDER_URL, route => route.abort('blockedbyclient'));
+});
+
 async function weddingWhatsAppUrl(page) {
   const link = page.locator('#wedBrief .btn-hero-wa');
   const generic = new URL(await link.getAttribute('href'));
