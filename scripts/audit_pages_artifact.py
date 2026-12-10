@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import os
 import sys
 import subprocess
@@ -38,6 +39,38 @@ FORBIDDEN_ANALYTICS = (
     'G-94ZZ5B8YNY',
     '106945185',
 )
+
+FORBIDDEN_ANALYTICS_CALLS = (
+    re.compile(r'\b(?:window\.)?gtag\s*\(', re.I),
+    re.compile(r'\b(?:window\.)?ym\s*\(', re.I),
+)
+
+
+def check_html_analytics_text(relative: str, text: str, errors: list[str]) -> None:
+    lowered = text.lower()
+    for token in FORBIDDEN_ANALYTICS:
+        if token.lower() in lowered:
+            errors.append(f'{relative}: direct analytics token leaked into HTML: {token}')
+    for pattern in FORBIDDEN_ANALYTICS_CALLS:
+        if pattern.search(text):
+            errors.append(f'{relative}: direct analytics call leaked into HTML ({pattern.pattern})')
+
+
+def check_runtime_javascript(site: Path, errors: list[str]) -> None:
+    """Inspect every JavaScript file that will actually be published to Pages."""
+    for path in sorted(site.rglob('*.js')):
+        relative = path.relative_to(site).as_posix()
+        if relative == 'js/consent-analytics.js':
+            continue
+        text = path.read_text('utf-8', errors='replace').lower()
+        for token in FORBIDDEN_ANALYTICS:
+            if token.lower() in text:
+                errors.append(
+                    f'{relative}: direct analytics token leaked into runtime JavaScript: {token}'
+                )
+        for pattern in FORBIDDEN_ANALYTICS_CALLS:
+            if pattern.search(text):
+                errors.append(f'{relative}: direct analytics call leaked into runtime JavaScript ({pattern.pattern})')
 
 
 class RefParser(HTMLParser):
@@ -152,9 +185,7 @@ def main() -> int:
             loader_count = text.count('/js/consent-analytics.js')
             if loader_count != 1:
                 errors.append(f'{relative}: expected one consent loader, found {loader_count}')
-            for token in FORBIDDEN_ANALYTICS:
-                if token in text:
-                    errors.append(f'{relative}: direct analytics token leaked: {token}')
+            check_html_analytics_text(relative.as_posix(), text, errors)
 
         if relative.as_posix() == '404.html' and parser.canonical:
             errors.append('404.html must not emit canonical')
@@ -168,6 +199,8 @@ def main() -> int:
         for attr, ref in parser.refs:
             if not local_target_exists(page, ref):
                 errors.append(f'{relative}: broken local {attr}={ref!r}')
+
+    check_runtime_javascript(SITE, errors)
 
     try:
         root = ET.fromstring((SITE / 'sitemap.xml').read_text('utf-8'))

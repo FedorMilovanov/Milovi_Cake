@@ -9,6 +9,7 @@ an over-broad edit can never silently become the source of truth.
 from __future__ import annotations
 
 import argparse
+import ast
 import json
 import re
 import subprocess
@@ -29,6 +30,11 @@ FORBIDDEN_ANALYTICS = (
     'mc.yandex.ru/watch/',
     'G-94ZZ5B8YNY',
     '106945185',
+)
+
+FORBIDDEN_ANALYTICS_CALLS = (
+    re.compile(r'\b(?:window\.)?gtag\s*\(', re.I),
+    re.compile(r'\b(?:window\.)?ym\s*\(', re.I),
 )
 LEGACY_HTML_MARKERS = (
     'id="privacyOverlay"', "id='privacyOverlay'",
@@ -55,6 +61,62 @@ def is_excluded(path: Path) -> bool:
 def is_verification_html(path: Path) -> bool:
     name = path.name.lower()
     return name.startswith('yandex_') or name.startswith('google') or 'verification' in name
+
+
+def collect_runtime_js() -> list[Path]:
+    """Reuse the canonical published-JS inventory from scripts/audit.py."""
+    audit_path = ROOT / 'scripts' / 'audit.py'
+    module = ast.parse(audit_path.read_text('utf-8'), filename=str(audit_path))
+    allowed = None
+    for node in module.body:
+        if isinstance(node, ast.Assign):
+            targets = node.targets
+        elif isinstance(node, ast.AnnAssign):
+            targets = [node.target]
+        else:
+            continue
+        if any(isinstance(target, ast.Name) and target.id == 'ALLOWED_JS' for target in targets):
+            allowed = ast.literal_eval(node.value)
+            break
+    if not isinstance(allowed, (set, list, tuple)):
+        raise RuntimeError('scripts/audit.py ALLOWED_JS must be a literal runtime inventory')
+    paths = {
+        ROOT / relative for relative in allowed
+        if isinstance(relative, str) and relative.endswith('.js')
+    }
+    paths.add(ROOT / 'sw.js')
+    return sorted(paths)
+
+
+def check_runtime_analytics_tokens(files: list[tuple[Path, str]], errors: list[str]) -> None:
+    """Only the exact canonical consent loader may contain provider URLs or IDs."""
+    for path, text in files:
+        relative = path.relative_to(ROOT)
+        if relative == Path('js/consent-analytics.js'):
+            continue
+        lowered = text.lower()
+        for token in FORBIDDEN_ANALYTICS:
+            if token.lower() in lowered:
+                errors.append(
+                    f'{relative}: analytics must live only in js/consent-analytics.js ({token})'
+                )
+        for pattern in FORBIDDEN_ANALYTICS_CALLS:
+            if pattern.search(text):
+                errors.append(f'{relative}: direct analytics call outside consent loader ({pattern.pattern})')
+
+
+def check_corporate_runtime_mask(source: str, errors: list[str]) -> None:
+    # The clipboard fallback creates a temporary textarea outside the static
+    # HTML. Keep it hidden from replay and keyboard capture as well.
+    pattern = re.compile(
+        r"\bta\.className\s*=\s*['\"]"
+        r"(?=[^'\"]*ym-hide-content)(?=[^'\"]*ym-disable-keys)[^'\"]*['\"]"
+    )
+    if not pattern.search(source):
+        errors.append(
+            'korporativnye-torty/corporate.js: generated clipboard textarea must carry '
+            'ym-hide-content and ym-disable-keys'
+        )
 
 
 def remove_script_blocks(text: str) -> str:
@@ -378,27 +440,43 @@ def check_workflow_pins(errors: list[str]) -> None:
 
 def check_private_fields(path: Path, text: str, errors: list[str]) -> None:
     rel = path.relative_to(ROOT)
+    required_hidden: set[str] = set()
     if rel == Path('index.html') or rel == Path('prigorody/_template.html') or (
         len(rel.parts) == 3 and rel.parts[0] == 'prigorody' and rel.name == 'index.html'
     ):
         required = {'fname', 'fphone', 'fcomment', 'cname', 'cphone', 'cdate', 'ccomment'}
     elif rel == Path('svadebnye-torty/index.html'):
         required = {'wedDate', 'wedDateRecoveryText', 'wedBriefExportText'}
+    elif rel == Path('korporativnye-torty/index.html'):
+        required = {
+            'briefQty', 'briefDate', 'briefGuests', 'briefWeight',
+            'briefCompany', 'briefContact', 'briefComment',
+        }
+        required_hidden = {'briefForm', 'briefPreview', 'printBriefBlock'}
     else:
         return
 
     class Fields(HTMLParser):
         def handle_starttag(self, tag, attrs):
             values = dict(attrs)
-            if tag in ('input', 'textarea') and values.get('id') in required:
-                if 'ym-disable-keys' not in (values.get('class') or '').split():
-                    errors.append(f"{rel}: unmasked private field {values['id']}")
-                seen.add(values['id'])
+            element_id = values.get('id')
+            classes = (values.get('class') or '').split()
+            if element_id in required_hidden:
+                if 'ym-hide-content' not in classes:
+                    errors.append(f'{rel}: unmasked private container {element_id}')
+                hidden_seen.add(element_id)
+            if tag in ('input', 'textarea') and element_id in required:
+                if 'ym-disable-keys' not in classes:
+                    errors.append(f'{rel}: unmasked private field {element_id}')
+                seen.add(element_id)
 
-    seen = set()
+    seen: set[str] = set()
+    hidden_seen: set[str] = set()
     Fields().feed(text)
     for missing in sorted(required - seen):
         errors.append(f'{rel}: expected private field missing: {missing}')
+    for missing in sorted(required_hidden - hidden_seen):
+        errors.append(f'{rel}: expected private container missing: {missing}')
 
 
 def check() -> list[str]:
@@ -414,9 +492,7 @@ def check() -> list[str]:
         text = path.read_text('utf-8')
         rel = path.relative_to(ROOT)
         check_private_fields(path, text, errors)
-        for token in FORBIDDEN_ANALYTICS:
-            if token in text:
-                errors.append(f'{rel}: legacy analytics token remains: {token}')
+        check_runtime_analytics_tokens([(path, text)], errors)
         count = len(re.findall(r'/js/consent-analytics\.js', text, flags=re.I))
         if count != 1:
             errors.append(f'{rel}: expected one consent loader, found {count}')
@@ -428,14 +504,30 @@ def check() -> list[str]:
         if path.name == '404.html' and re.search(r'<link\s+rel=["\']canonical["\']', text, flags=re.I):
             errors.append('404.html must not emit canonical')
 
+    try:
+        runtime_paths = collect_runtime_js()
+    except (OSError, SyntaxError, TypeError, ValueError, RuntimeError) as error:
+        errors.append(f'cannot read published JavaScript inventory: {error}')
+        runtime_paths = []
+    runtime_files = []
+    for path in runtime_paths:
+        if not path.is_file():
+            errors.append(f'published JavaScript inventory file missing: {path.relative_to(ROOT)}')
+            continue
+        runtime_files.append((path, path.read_text('utf-8')))
+    check_runtime_analytics_tokens(runtime_files, errors)
+
+    corporate_js = ROOT / 'korporativnye-torty' / 'corporate.js'
+    if corporate_js.is_file():
+        check_corporate_runtime_mask(corporate_js.read_text('utf-8'), errors)
+    else:
+        errors.append('korporativnye-torty/corporate.js is missing')
+
     for path in sorted((ROOT / 'js').rglob('*.js')):
-        if path.name == 'consent-analytics.js':
+        if path == ROOT / 'js' / 'consent-analytics.js':
             continue
         text = path.read_text('utf-8')
         rel = path.relative_to(ROOT)
-        for token in FORBIDDEN_ANALYTICS:
-            if token in text:
-                errors.append(f'{rel}: analytics must live only in consent-analytics.js ({token})')
         for symbol in LEGACY_JS_SYMBOLS:
             if re.search(rf'\b{re.escape(symbol)}\b', text):
                 errors.append(f'{rel}: legacy consent symbol remains: {symbol}')
@@ -454,6 +546,9 @@ def check() -> list[str]:
     loader = (ROOT / 'js' / 'consent-analytics.js').read_text('utf-8')
     for required in (
         'milovi_analytics_consent_v1',
+        "location.origin === 'https://milovicake.ru'",
+        "!productionOrigin || loaded || state !== 'granted'",
+        "!productionOrigin || state !== 'granted'",
         'googletagmanager.com/gtag/js',
         'mc.yandex.ru/metrika/tag.js',
         'window.MiloviConsent',

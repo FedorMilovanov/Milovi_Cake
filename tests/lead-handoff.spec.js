@@ -1,4 +1,5 @@
-const { test, expect } = require('@playwright/test');
+const { expect } = require('@playwright/test');
+const { productionTest: test, productionURL } = require('./analytics-origin.fixture.cjs');
 
 /* [r39] Нижний бар появляется после начала прокрутки: на первом экране его нет,
    поэтому перед кликом по нему страницу надо прокрутить — как живой пользователь. */
@@ -39,7 +40,7 @@ async function leads(page) {
 
 test('a contact click is not a lead; only validated, opened homepage/suburb forms count', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page);
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto(productionURL('/'), { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => {
     const link = document.querySelector('.site-footer a[href="https://wa.me/79119038886"]');
     link.addEventListener('click', (event) => event.preventDefault(), { once: true });
@@ -49,7 +50,7 @@ test('a contact click is not a lead; only validated, opened homepage/suburb form
   expect(await page.evaluate(() => window.__goals.some(([type, name]) => type === 'event' && name === 'lp_wa_click'))).toBe(true);
 
   for (const route of ['/', '/prigorody/pushkin/']) {
-    if (route !== '/') await page.goto(route, { waitUntil: 'domcontentloaded' });
+    if (route !== '/') await page.goto(productionURL(route), { waitUntil: 'domcontentloaded' });
     const form = page.locator('form:has(#fphone)');
     await form.locator('button[type="submit"]').click();
     await form.locator('#fphone').fill('123');
@@ -73,7 +74,7 @@ test('a contact click is not a lead; only validated, opened homepage/suburb form
 
 test('wedding date form counts a lead only for a valid WhatsApp handoff', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page);
-  await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
+  await page.goto(productionURL('/svadebnye-torty/'), { waitUntil: 'domcontentloaded' });
   const form = page.locator('.wed-date-form');
   await form.locator('#wedDate').fill('2020-01-01');
   await form.locator('button').click();
@@ -94,7 +95,7 @@ test('wedding date form counts a lead only for a valid WhatsApp handoff', { tag:
 
 test('cart records each validated WhatsApp/Telegram handoff only when the tab opens', { tag: '@pages-artifact' }, async ({ page }, testInfo) => {
   await watchHandoffs(page);
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto(productionURL('/'), { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => addToCart(2));
   if (testInfo.project.name === 'chromium-mobile') await revealMobileAppBar(page); // [r39]
   const trigger = page.locator(testInfo.project.name === 'chromium-mobile'
@@ -122,7 +123,7 @@ test('cart records each validated WhatsApp/Telegram handoff only when the tab op
 
 test('denied consent suppresses lead events even for a real validated handoff', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page, 'denied');
-  await page.goto('/prigorody/pushkin/', { waitUntil: 'domcontentloaded' });
+  await page.goto(productionURL('/prigorody/pushkin/'), { waitUntil: 'domcontentloaded' });
   const form = page.locator('form:has(#fphone)');
   await form.locator('#fphone').fill('+7 911 555 44 33');
   await form.locator('button[type="submit"]').click();
