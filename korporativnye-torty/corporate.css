@@ -1553,7 +1553,7 @@ input[type='range']::-moz-range-thumb {
 
 .brief-actions { display: grid; gap: 10px; margin-top: 18px; }
 /* Three equal channels, independent of the viewport and card width.
-   Keep the hit targets stationary; brand tint is the only hover motion. */
+   Keep hit targets stationary; channel tint and one-pass sheen are the only hover feedback. */
 .brief-actions .btn { width: 100%; min-width: 0; transform: none; }
 .brief-actions .btn:disabled { opacity: 0.55; cursor: default; }
 .brief-actions__row {
@@ -1573,9 +1573,36 @@ input[type='range']::-moz-range-thumb {
   font-size: 12.5px;
   letter-spacing: 0.01em;
   line-height: 1.15;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   transition: background-color 0.24s var(--ease), color 0.24s var(--ease), border-color 0.24s var(--ease);
 }
 .brief-messenger svg { color: var(--channel-ink); }
+.brief-actions__row .brief-messenger > * { position: relative; z-index: 1; }
+.brief-actions__row .brief-messenger::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  top: -55%;
+  bottom: -55%;
+  left: -40%;
+  width: 42%;
+  border-radius: inherit;
+  background: linear-gradient(110deg, transparent 0%,
+    color-mix(in srgb, var(--channel) 28%, transparent) 28%,
+    color-mix(in srgb, var(--channel) 38%, white 62%) 44%,
+    rgba(255, 255, 255, 0.92) 50%,
+    color-mix(in srgb, var(--channel) 38%, white 62%) 56%,
+    transparent 100%);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-140%) skewX(-18deg);
+}
+@keyframes messenger-shimmer {
+  from { transform: translateX(-140%) skewX(-18deg); }
+  to { transform: translateX(430%) skewX(-18deg); }
+}
 .brief-actions__row .brief-messenger:focus-visible,
 .brief-actions__row .brief-messenger:active {
   --btn-bg: color-mix(in srgb, var(--channel) 15%, var(--paper-raised));
@@ -1592,6 +1619,11 @@ input[type='range']::-moz-range-thumb {
     --btn-fg: var(--channel-ink);
     --btn-bd: var(--channel-ink);
   }
+  .brief-actions__row .brief-messenger:hover::after,
+  .brief-actions__row .brief-messenger:focus-visible::after {
+    opacity: 0.88;
+    animation: messenger-shimmer 760ms linear both;
+  }
 }
 @container (min-width: 380px) {
   .brief-actions__row .brief-messenger {
@@ -1605,6 +1637,7 @@ input[type='range']::-moz-range-thumb {
 #printBrief { min-height: 46px; }
 @media (prefers-reduced-motion: reduce) {
   .brief-actions .btn { transition: none; }
+  .brief-actions__row .brief-messenger::after { display: none; }
 }
 @media (forced-colors: active) {
   .brief-actions__row .brief-messenger:focus-visible { outline-color: Highlight; }

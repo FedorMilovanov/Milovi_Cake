@@ -36,7 +36,7 @@ const PRECACHE = [
   '/favicon.svg',
   '/gallery/',
   '/korporativnye-torty/',
-  '/korporativnye-torty/corporate.css?v=20261210r02',
+  '/korporativnye-torty/corporate.css?v=20261210r03',
   '/korporativnye-torty/corporate.js?v=20261210r01'
 ];
 

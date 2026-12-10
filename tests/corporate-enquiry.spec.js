@@ -135,6 +135,9 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     })).toBe(true);
     const colors = await channels.evaluateAll(links => links.map(a => getComputedStyle(a.querySelector('svg')).color));
     expect(new Set(colors).size).toBe(3);
+    const channelColors = await channels.evaluateAll(links =>
+      links.map(a => getComputedStyle(a).getPropertyValue('--channel').trim()));
+    expect(channelColors).toEqual(['#25d366', '#229ed9', '#7b5ee8']);
     if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
       for (const link of await channels.all()) {
         await link.scrollIntoViewIfNeeded();
@@ -142,12 +145,26 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         const bg = await link.evaluate(a => getComputedStyle(a).backgroundColor);
         await link.hover();
         await expect.poll(() => link.evaluate(a => getComputedStyle(a).backgroundColor)).not.toBe(bg);
+        await expect.poll(() => link.evaluate(a => getComputedStyle(a, '::after').animationName)).toBe('messenger-shimmer');
+        const sheen = await link.evaluate(a => ({
+          opacity: getComputedStyle(a, '::after').opacity,
+          transform: getComputedStyle(a).transform
+        }));
+        expect(sheen.opacity).toBe('0.88');
+        expect(sheen.transform).toBe('none');
         const after = await link.boundingBox();
+        expect(Math.abs(after.x - before.x)).toBeLessThan(1);
         expect(Math.abs(after.y - before.y)).toBeLessThan(1);
         expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+        expect(Math.abs(after.height - before.height)).toBeLessThan(1);
         await page.mouse.move(1, 1);
       }
     }
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await channels.first().hover();
+    await expect.poll(() => channels.first().evaluate(a =>
+      getComputedStyle(a, '::after').display)).toBe('none');
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
   await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), originalTheme);
   for (const id of ['briefForm', 'briefPreview', 'printBriefBlock']) {
