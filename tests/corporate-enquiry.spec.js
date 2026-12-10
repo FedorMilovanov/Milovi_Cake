@@ -206,6 +206,13 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     const settle = link => link.evaluate(async a => {
       await Promise.all(a.getAnimations({ subtree: true }).map(animation => animation.finished));
     });
+    // Foreground and backing must switch atomically; interpolating ink across
+    // opposite theme surfaces creates unreadable transitional frames.
+    const colorTransitions = await channels.evaluateAll(links => links.flatMap(a =>
+      [a, a.querySelector('svg')].flatMap(el =>
+        getComputedStyle(el).transitionProperty.split(',').map(p => p.trim())
+          .filter(p => p === 'color' || p === 'all'))));
+    expect(colorTransitions).toEqual([]);
     for (const link of await channels.all()) checkContrast(await readChannel(link), 'idle');
     if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
       for (const link of await channels.all()) {

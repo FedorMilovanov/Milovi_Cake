@@ -1583,7 +1583,7 @@ input[type='range']::-moz-range-thumb {
   font-weight: 400;
   letter-spacing: .035em;
   line-height: 1.2;
-  transition: color .22s var(--ease);
+  transition: none;
 }
 .brief-actions__row .brief-messenger:not(:first-child)::before {
   content: '';
@@ -1601,7 +1601,7 @@ input[type='range']::-moz-range-thumb {
   height: 36px;
   display: block;
   color: var(--channel-ink);
-  transition: color .22s var(--ease),transform .22s var(--ease);
+  transition: transform .22s var(--ease);
 }
 [data-theme='dark'] .brief-messenger svg {
   color: color-mix(in srgb,var(--channel) 64%,var(--channel-ink));
