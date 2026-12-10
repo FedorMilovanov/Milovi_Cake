@@ -2487,6 +2487,13 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
   html:not([data-theme="dark"]) body.mc-home .hero-trust-rating {
     color: var(--brown);
   }
+  /* [r36] Подпись «Индивидуальный подход» справа от рейтингов осталась от
+     тёмного героя: pale-gold rgba(255,235,185,.65) на кремовом фоне даёт
+     контраст ~1.2:1 — текст читается как пылинка. В светлой теме красим в
+     коричневый (≈7:1), тёмная тема не меняется: там под фото палево уместно. */
+  html:not([data-theme="dark"]) body.mc-home .hero-trust .hero-trust-count {
+    color: var(--brown-light);
+  }
   html:not([data-theme="dark"]) body.mc-home .hero-msg-caption {
     color: rgba(74, 52, 35, .82);
   }
