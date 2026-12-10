@@ -45,6 +45,16 @@ FORBIDDEN_ANALYTICS_CALLS = (
 )
 
 
+def check_html_analytics_text(relative: str, text: str, errors: list[str]) -> None:
+    lowered = text.lower()
+    for token in FORBIDDEN_ANALYTICS:
+        if token.lower() in lowered:
+            errors.append(f'{relative}: direct analytics token leaked into HTML: {token}')
+    for pattern in FORBIDDEN_ANALYTICS_CALLS:
+        if pattern.search(text):
+            errors.append(f'{relative}: direct analytics call leaked into HTML ({pattern.pattern})')
+
+
 def check_runtime_javascript(site: Path, errors: list[str]) -> None:
     """Inspect every JavaScript file that will actually be published to Pages."""
     for path in sorted(site.rglob('*.js')):
@@ -174,9 +184,7 @@ def main() -> int:
             loader_count = text.count('/js/consent-analytics.js')
             if loader_count != 1:
                 errors.append(f'{relative}: expected one consent loader, found {loader_count}')
-            for token in FORBIDDEN_ANALYTICS:
-                if token in text:
-                    errors.append(f'{relative}: direct analytics token leaked: {token}')
+            check_html_analytics_text(relative.as_posix(), text, errors)
 
         if relative.as_posix() == '404.html' and parser.canonical:
             errors.append('404.html must not emit canonical')

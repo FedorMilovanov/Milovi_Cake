@@ -44,6 +44,23 @@ class AnalyticsContractTest(unittest.TestCase):
         self.assertTrue(any('corporate.js' in error for error in errors))
         self.assertTrue(any('sw.js' in error for error in errors))
 
+
+    def test_source_guard_rejects_inline_html_analytics_calls_case_insensitively(self):
+        errors = []
+        source_contract.check_runtime_analytics_tokens(
+            [(ROOT / 'korporativnye-torty' / 'index.html',
+              '<script>window.ym(106945185, "hit")</script>')],
+            errors,
+        )
+        self.assertEqual(len(errors), 1)
+        errors = []
+        source_contract.check_runtime_analytics_tokens(
+            [(ROOT / 'index.html',
+              '<script src="https://GOOGLETAGMANAGER.COM/gtag/js?id=bad"></script>')],
+            errors,
+        )
+        self.assertEqual(len(errors), 1)
+
     def test_corporate_private_fields_and_containers_are_masked(self):
         fields = (
             'briefQty', 'briefDate', 'briefGuests', 'briefWeight',
@@ -115,6 +132,20 @@ class AnalyticsContractTest(unittest.TestCase):
         )
         self.assertTrue(any('generated clipboard textarea' in error for error in errors))
 
+
+
+    def test_pages_artifact_html_guard_rejects_inline_analytics_bypasses(self):
+        errors = []
+        artifact_contract.check_html_analytics_text(
+            'index.html', '<script>window.gtag("event", "generate_lead")</script>', errors)
+        self.assertEqual(len(errors), 1)
+        errors = []
+        artifact_contract.check_html_analytics_text(
+            'index.html',
+            '<script src="https://GOOGLETAGMANAGER.COM/gtag/js?id=bad"></script>',
+            errors,
+        )
+        self.assertEqual(len(errors), 1)
 
     def test_pages_artifact_guard_rejects_direct_provider_calls(self):
         with tempfile.TemporaryDirectory() as temporary:

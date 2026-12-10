@@ -492,9 +492,7 @@ def check() -> list[str]:
         text = path.read_text('utf-8')
         rel = path.relative_to(ROOT)
         check_private_fields(path, text, errors)
-        for token in FORBIDDEN_ANALYTICS:
-            if token in text:
-                errors.append(f'{rel}: legacy analytics token remains: {token}')
+        check_runtime_analytics_tokens([(path, text)], errors)
         count = len(re.findall(r'/js/consent-analytics\.js', text, flags=re.I))
         if count != 1:
             errors.append(f'{rel}: expected one consent loader, found {count}')
