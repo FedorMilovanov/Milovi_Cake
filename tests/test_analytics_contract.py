@@ -2,6 +2,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'scripts'))
@@ -245,6 +246,57 @@ class AnalyticsContractTest(unittest.TestCase):
             self.assertEqual(len(errors), 2)
             self.assertTrue(any('corporate.js' in error for error in errors))
             self.assertTrue(any('sw.js' in error for error in errors))
+
+
+    def test_source_audit_checks_inline_html_direct_calls_end_to_end(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'privacy').mkdir()
+            (root / 'privacy' / 'index.html').write_text('', encoding='utf-8')
+            (root / 'js').mkdir()
+            markers = (
+                'milovi_analytics_consent_v1',
+                "location.origin === 'https://milovicake.ru'",
+                "!productionOrigin || loaded || state !== 'granted'",
+                "!productionOrigin || state !== 'granted'",
+                'googletagmanager.com/gtag/js',
+                'mc.yandex.ru/metrika/tag.js',
+                'window.MiloviConsent',
+                'openDialog(true)',
+                "sendGoal('generate_lead'",
+            )
+            (root / 'js' / 'consent-analytics.js').write_text(
+                '\\n'.join(markers), encoding='utf-8')
+            (root / 'korporativnye-torty').mkdir()
+            (root / 'korporativnye-torty' / 'corporate.js').write_text('', encoding='utf-8')
+            (root / 'scripts').mkdir()
+            (root / 'scripts' / 'audit.py').write_text(
+                '"js/consent-analytics.js"', encoding='utf-8')
+            (root / 'sitemap.xml').write_text(
+                'https://milovicake.ru/privacy/', encoding='utf-8')
+            (root / 'package.json').write_text(
+                '{"scripts":{}}', encoding='utf-8')
+            html = root / 'index.html'
+            html.write_text(
+                '<script>gtag("event", "generate_lead")</script>\\n'
+                '<script defer src="/js/consent-analytics.js"></script>',
+                encoding='utf-8')
+
+            with (
+                patch.object(source_contract, 'ROOT', root),
+                patch.object(source_contract, 'collect_html', return_value=[html]),
+                patch.object(source_contract, 'collect_runtime_js', return_value=[]),
+                patch.object(source_contract, 'collect_css', return_value=[]),
+                patch.object(source_contract, 'check_corporate_runtime_mask'),
+                patch.object(source_contract, 'check_security_scripts'),
+                patch.object(source_contract, 'check_workflow_pins'),
+            ):
+                errors = source_contract.check()
+
+            self.assertTrue(any(
+                'index.html' in error and 'direct analytics call' in error
+                for error in errors
+            ))
 
 
 if __name__ == '__main__':
