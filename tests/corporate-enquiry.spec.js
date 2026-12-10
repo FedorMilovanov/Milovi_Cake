@@ -161,6 +161,12 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         await link.hover();
         await expect.poll(() => link.evaluate(a => getComputedStyle(a).backgroundColor)).not.toBe(bg);
 
+        // Let the button's color/background transitions settle before measuring contrast.
+        await link.evaluate(async a => {
+          const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
+          await Promise.all(transitions.map(animation => animation.finished));
+        });
+
         // Check the actual computed hover surface against WCAG 2.2 AA contrast.
         const contrast = await link.evaluate(a => {
           const channels = value => {
