@@ -2194,10 +2194,10 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
   /* Медальон сертификатов уступает место меню: ссылка на /certificates/
      остаётся в футере, поэтому доступ к странице не теряется. */
   .header-trust { display: none; }
-  .header-nav { gap: 8px; min-width: 0; }
+  .header-nav { gap: clamp(9px, -21.36px + 3.947vw, 24px); min-width: 0; }
   /* Ссылки не сжимаются: иначе «Заказать» обрезался до «ЗА» внутри пилюли. */
-  .header-nav a { flex: 0 0 auto; font-size: 12px; letter-spacing: 0.02em; white-space: nowrap; }
-  .header-nav a.header-order { padding: 8px 14px; }
+  .header-nav a { flex: 0 0 auto; font-size: clamp(12px, 7.96px + 0.526vw, 14px); letter-spacing: 0.02em; white-space: nowrap; }
+  .header-nav a.header-order { padding: 8px clamp(12px, -8.1px + 2.63vw, 18px); }
   .header-nav .theme-toggle,
   .header-nav .header-cart-btn { flex: 0 0 auto; }
 }
