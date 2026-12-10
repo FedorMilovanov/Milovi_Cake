@@ -31,6 +31,19 @@ class AnalyticsContractTest(unittest.TestCase):
         self.assertTrue(any('corporate.js' in error for error in errors))
         self.assertTrue(any('sw.js' in error for error in errors))
 
+
+    def test_source_guard_rejects_direct_gtag_and_ym_calls(self):
+        files = [
+            (ROOT / 'korporativnye-torty' / 'corporate.js', "window.gtag('event', 'generate_lead')"),
+            (ROOT / 'sw.js', "window.ym(106945185, 'hit')"),
+            (ROOT / 'js' / 'consent-analytics.js', "window.gtag('event', 'allowed')"),
+        ]
+        errors = []
+        source_contract.check_runtime_analytics_tokens(files, errors)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any('corporate.js' in error for error in errors))
+        self.assertTrue(any('sw.js' in error for error in errors))
+
     def test_corporate_private_fields_and_containers_are_masked(self):
         fields = (
             'briefQty', 'briefDate', 'briefGuests', 'briefWeight',
@@ -101,6 +114,24 @@ class AnalyticsContractTest(unittest.TestCase):
             errors,
         )
         self.assertTrue(any('generated clipboard textarea' in error for error in errors))
+
+
+    def test_pages_artifact_guard_rejects_direct_provider_calls(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary)
+            (site / 'js').mkdir()
+            (site / 'korporativnye-torty').mkdir()
+            (site / 'js' / 'consent-analytics.js').write_text(
+                "window.gtag('event', 'allowed')", encoding='utf-8')
+            (site / 'korporativnye-torty' / 'corporate.js').write_text(
+                "window.gtag('event', 'blocked')", encoding='utf-8')
+            (site / 'sw.js').write_text(
+                "window.ym(106945185, 'hit')", encoding='utf-8')
+            errors = []
+            artifact_contract.check_runtime_javascript(site, errors)
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any('corporate.js' in error for error in errors))
+            self.assertTrue(any('sw.js' in error for error in errors))
 
     def test_pages_artifact_guard_scans_published_js_and_exempts_only_loader(self):
         with tempfile.TemporaryDirectory() as temporary:

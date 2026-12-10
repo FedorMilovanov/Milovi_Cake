@@ -31,6 +31,11 @@ FORBIDDEN_ANALYTICS = (
     'G-94ZZ5B8YNY',
     '106945185',
 )
+
+FORBIDDEN_ANALYTICS_CALLS = (
+    re.compile(r'\\b(?:window\\.)?gtag\\s*\\(', re.I),
+    re.compile(r'\\b(?:window\\.)?ym\\s*\\(', re.I),
+)
 LEGACY_HTML_MARKERS = (
     'id="privacyOverlay"', "id='privacyOverlay'",
     'id="privacyModal"', "id='privacyModal'",
@@ -95,6 +100,9 @@ def check_runtime_analytics_tokens(files: list[tuple[Path, str]], errors: list[s
                 errors.append(
                     f'{relative}: analytics must live only in js/consent-analytics.js ({token})'
                 )
+        for pattern in FORBIDDEN_ANALYTICS_CALLS:
+            if pattern.search(text):
+                errors.append(f'{relative}: direct analytics call outside consent loader ({pattern.pattern})')
 
 
 def check_corporate_runtime_mask(source: str, errors: list[str]) -> None:

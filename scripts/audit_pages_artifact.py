@@ -39,6 +39,11 @@ FORBIDDEN_ANALYTICS = (
     '106945185',
 )
 
+FORBIDDEN_ANALYTICS_CALLS = (
+    re.compile(r'\\b(?:window\\.)?gtag\\s*\\(', re.I),
+    re.compile(r'\\b(?:window\\.)?ym\\s*\\(', re.I),
+)
+
 
 def check_runtime_javascript(site: Path, errors: list[str]) -> None:
     """Inspect every JavaScript file that will actually be published to Pages."""
@@ -52,6 +57,9 @@ def check_runtime_javascript(site: Path, errors: list[str]) -> None:
                 errors.append(
                     f'{relative}: direct analytics token leaked into runtime JavaScript: {token}'
                 )
+        for pattern in FORBIDDEN_ANALYTICS_CALLS:
+            if pattern.search(text):
+                errors.append(f'{relative}: direct analytics call leaked into runtime JavaScript ({pattern.pattern})')
 
 
 class RefParser(HTMLParser):
