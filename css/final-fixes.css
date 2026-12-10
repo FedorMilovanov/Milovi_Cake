@@ -2410,3 +2410,156 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
   max-width: calc((100% - 12px) / 2);
   justify-self: auto;
 }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   DESKTOP HERO — CREAM SCENE  ·  2026-12-10
+   Главная, только десктоп (≥769px). Мобильный постер .hero-art не затронут.
+
+   Почему файл вообще появился: раньше фото героя было ночное, поэтому текст
+   был светлый, а поверх лежал затемняющий скрим. Теперь фото кремовое —
+   скрим становится кремовым «роделем» под текст, текст и шапка темнеют.
+
+   Три рамки, чтобы ничего не поехало:
+     1. min-width:769px            → мобильный hero живёт как жил;
+     2. body.mc-home               → только главная (пригороды, лендинги — как были);
+     3. :not([data-theme="dark"])  → тёмная тема остаётся прежней и получает
+                                     ночной кадр head_desktop.
+   ═════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · Свет: кремовый родель вместо эспрессо-скрима (широкие экраны) ──── */
+@media (min-width: 769px) {
+  html:not([data-theme="dark"]) body.mc-home .hero-photo-bg::after {
+    background:
+      linear-gradient(to bottom, rgba(245, 240, 232, .55) 0%, rgba(245, 240, 232, 0) 20%),
+      linear-gradient(to right,
+        rgba(245, 240, 232, .97) 0%,
+        rgba(245, 240, 232, .93) 26%,
+        rgba(245, 240, 232, .62) 43%,
+        rgba(245, 240, 232, .18) 58%,
+        rgba(245, 240, 232, 0) 70%),
+      linear-gradient(to top, var(--cream) 0%, rgba(245, 240, 232, 0) 26%);
+  }
+}
+
+/* ── 3 · Текст, шапка, рейтинги — всё в тёмное ─────────────────────────── */
+@media (min-width: 769px) {
+  html:not([data-theme="dark"]) body.mc-home .hero-photo-bg img {
+    object-position: 78% center;
+  }
+
+  html:not([data-theme="dark"]) body.mc-home .hero-title {
+    color: var(--brown);
+    text-shadow: none;
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero-title .hero-title-seo {
+    color: var(--brown-light);
+  }
+
+  /* premium-overrides задаёт цвет подзаголовка через !important — снимаем */
+  html:not([data-theme="dark"]) body.mc-home .hero-subtitle {
+    color: var(--brown-light) !important;
+    text-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero-subtitle .w,
+  html:not([data-theme="dark"]) body.mc-home .hero .wave-text .w.near,
+  html:not([data-theme="dark"]) body.mc-home .hero-text p {
+    color: var(--brown-light);
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero .wave-text .w:hover {
+    color: var(--gold-ink);
+  }
+
+  html:not([data-theme="dark"]) body.mc-home .hero-feature-item span {
+    color: #4a3423;
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero-feature-item svg {
+    stroke: #a9711f;
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero-feature-item:hover span {
+    color: var(--text);
+  }
+
+  html:not([data-theme="dark"]) body.mc-home .hero-trust-badge {
+    background: rgba(61, 43, 31, .05);
+    border-color: rgba(201, 147, 74, .28);
+    color: var(--brown);
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero-trust-rating {
+    color: var(--brown);
+  }
+  html:not([data-theme="dark"]) body.mc-home .hero-msg-caption {
+    color: rgba(74, 52, 35, .82);
+  }
+}
+
+@media (min-width: 1181px) {
+  html:not([data-theme="dark"]) body.mc-home .hero-msg-caption {
+    color: rgba(107, 76, 56, .78);
+  }
+}
+
+/* ── 4 · Шапка над светлым фото (пока не прилипла к верху) ──────────────── */
+@media (min-width: 769px) {
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-logo {
+    color: var(--brown);
+    text-shadow: none;
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-logo-sub {
+    color: #8a6a4a;
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-nav a {
+    color: var(--brown-light);
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-trust-badge {
+    background: rgba(61, 43, 31, .05);
+    border-color: rgba(201, 147, 74, .25);
+    color: var(--brown-light) !important;
+    opacity: 1 !important;
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .trust-label {
+    color: var(--brown-light);
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .trust-stars {
+    color: var(--gold);
+  }
+  /* premium-overrides красит тумблер темы в !important светло-золотым */
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .theme-toggle,
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-cart-btn {
+    color: var(--brown-light) !important;
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .theme-toggle:hover {
+    color: var(--gold-ink) !important;
+  }
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .theme-toggle svg,
+  html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-cart-btn svg {
+    stroke: currentColor;
+  }
+}
+
+/* ── 5 · Тёмная тема: возвращаем прежний ночной кадр ────────────────────── */
+@media (min-width: 769px) {
+  /* v20-dark-and-fixes ставит .hero-photo-bg background:#080503 !important,
+     поэтому не спорим с ним, а рисуем кадр отдельным слоем выше фона. */
+  [data-theme="dark"] body.mc-home .hero-photo-bg::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: url("../img/head_desktop.webp") 68% center / cover no-repeat;
+  }
+  [data-theme="dark"] body.mc-home .hero-photo-bg img {
+    position: relative;
+    z-index: 1;
+    opacity: 0;
+  }
+}
+
+/* ── 6 · Шапка в диапазоне 1000–1300: «О НАС» ломалось на две строки ──────
+   Баг был и до светлого героя: при 1200–1300 px нав не влезал рядом с
+   плашкой «Сертификаты обучения» и переносился внутри пункта. Держим пункты
+   в одну строку, а плашку убираем раньше, чем она начинает давить. */
+.header-nav a { white-space: nowrap; }
+.header-logo-sub { white-space: nowrap; }
+@media (max-width: 1359px) and (min-width: 901px) {
+  .header-trust { display: none; }
+}

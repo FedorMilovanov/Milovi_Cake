@@ -67,8 +67,10 @@ for below_fold in ('img/bento_maxi.webp', 'img/cake_3d.webp', 'img/cake_3d_2.web
     require(f'<link rel="prefetch" href="{below_fold}"' not in home,
             f'homepage prefetch competes with the critical path: {below_fold}')
 # The parser-discoverable LCP hero must never participate in the generic pre-load fade.
+# [2026-12-10] desktop-герой переехал на img/hero-desk-cream-*: проверяем сам
+# контракт (parser-discoverable <img class="hero-img"> из img/), а не имя файла.
 require(
-    '<img class="hero-img" src="img/head_desktop.webp"' in home,
+    re.search(r'<img class="hero-img" src="img/[^"]+"', home) is not None,
     'homepage LCP hero is not explicitly excluded from the generic image fade',
 )
 main_js = read('js/main.js')
