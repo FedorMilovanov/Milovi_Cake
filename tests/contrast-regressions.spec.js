@@ -115,6 +115,26 @@ test.describe('production-measured contrast regressions', () => {
     for (const selector of selectors) await assertContrast(page, selector);
   });
 
+  test.describe('dark hero trust caption contrast', () => {
+    for (const width of [769, 900, 1024, 1150, 1440, 1920]) {
+      test(`${width}px: dark hero trust caption stays WCAG AA without layout overflow`, async ({ page }) => {
+        await page.setViewportSize({ width, height: 900 });
+        await page.addInitScript(() => { localStorage.setItem('mc_theme', 'dark'); });
+        await page.goto('/');
+        const caption = page.locator('.hero-trust-count');
+        await expect(caption).toBeVisible();
+        await assertContrast(page, '.hero-trust-count');
+        const bounds = await caption.evaluate((element) => {
+          const rect = element.getBoundingClientRect();
+          const parent = element.parentElement.getBoundingClientRect();
+          return { right: rect.right, parentRight: parent.right };
+        });
+        expect(bounds.right).toBeLessThanOrEqual(bounds.parentRight + 1);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+      });
+    }
+  });
+
   test('about-page primary CTAs stay WCAG AA', async ({ page }) => {
     await page.goto('/o-konditere/');
     await assertContrast(page, '.info-btn-primary');

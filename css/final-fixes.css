@@ -2570,3 +2570,19 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
 @media (max-width: 1359px) and (min-width: 901px) {
   .header-trust { display: none; }
 }
+
+
+/* [r04] Dark hero trust caption: preserve the warm editorial tone while giving the label a stable opaque contrast surface. */
+@media (min-width: 769px) {
+  html[data-theme="dark"] body.mc-home .hero-trust .hero-trust-count {
+    color: #fff5df !important;
+    background: rgba(17, 10, 7, .90);
+    border: 1px solid rgba(212, 167, 106, .22);
+    border-radius: 999px;
+    padding: 3px 8px;
+    line-height: 1.2;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    text-shadow: none;
+  }
+}
