@@ -10,6 +10,8 @@ const REPORT = path.join(OUTPUT, 'report.json');
 const SHARED = [
   ['corporate-enquiry.spec.js', 'corporate enquiry keeps formats, invalid inputs and prices in sync'],
   ['corporate-enquiry.spec.js', 'corporate enquiry hands off the same draft without changing contact URLs'],
+  ['lcp-consent.spec.js', 'first-visit bento LCP is buffered but sent exactly once only after opt-in'],
+  ['analytics-origin.spec.js', 'nonproduction bento with persisted consent never loads providers or starts LCP'],
   ['a11y-catalog-nojs.spec.js', 'catalog remains actionable with JavaScript disabled and real source prices'],
   ['cart-pricing.spec.js', 'maxi bento quotes author decor separately in the preview, cart and message'],
   ['cart-pricing.spec.js', 'cart line keeps type, filling, decor, biscuit and quantity of every position'],

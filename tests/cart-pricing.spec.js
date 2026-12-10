@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { productionTest, productionURL } = require('./analytics-origin.fixture.cjs');
 
 /* [r39] Нижний бар появляется после начала прокрутки: на первом экране его нет,
    поэтому перед кликом по нему страницу надо прокрутить — как живой пользователь. */
@@ -134,13 +135,13 @@ async function orderMessage(page, testInfo) {
   });
 }
 
-async function prepare(page, testInfo) {
+async function prepare(page, testInfo, url = '/') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => {
     window.__cartHandoffs = [];
     window.open = (url) => { window.__cartHandoffs.push(url); return {}; };
   });
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.goto(url, { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => localStorage.removeItem('milovicake_cart'));
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect(page.locator('#calcType .calc-type-card').first()).toBeAttached();
@@ -348,7 +349,7 @@ test('a different biscuit is a different position (protected cart key)', async (
 
 /* Checkout must preserve the complete order when a browser blocks a handoff. */
 async function prepareRecoveryForm(page, testInfo, options = {}) {
-  await prepare(page, testInfo);
+  await prepare(page, testInfo, options.originURL || '/');
   await page.evaluate(({ popupBlocked, fallbackWorks }) => {
     window.__cartHandoffs = [];
     window.__cartCopies = [];
@@ -401,7 +402,7 @@ test('oversized WhatsApp order offers the entire text without an oversized popup
   await expect(recovery).toHaveCount(0);
 });
 
-test('blocked WhatsApp popup keeps the form and supplies an exact retry link', async ({ page }, testInfo) => {
+productionTest('blocked WhatsApp popup keeps the form and supplies an exact retry link', async ({ page }, testInfo) => {
   // Synthetic opt-in only: exercise real goal handlers against stubs, never
   // send a test order or a real analytics request.
   await page.route('https://www.googletagmanager.com/**', route => route.abort());
@@ -413,7 +414,7 @@ test('blocked WhatsApp popup keeps the form and supplies an exact retry link', a
     window.ym = (...args) => window.__privacyGoals.push(['ym', ...args]);
     window.gtag = (...args) => window.__privacyGoals.push(['gtag', ...args]);
   });
-  await prepareRecoveryForm(page, testInfo, { popupBlocked: true });
+  await prepareRecoveryForm(page, testInfo, { popupBlocked: true, originURL: productionURL('/') });
   const marker = 'QA_PRIVATE_ORDER_7D93';
   await page.locator('#cname').fill(marker);
   await page.locator('#ccomment').fill(marker + ' synthetic comment');
