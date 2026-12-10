@@ -149,7 +149,7 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         // Check the actual computed hover surface against WCAG 2.2 AA contrast.
         const contrast = await link.evaluate(a => {
           const channels = value => {
-            const values = value.match(/[\\d.]+/g)?.slice(0, 3).map(Number);
+            const values = value.match(/[\d.]+/g)?.slice(0, 3).map(Number);
             if (!values || values.length !== 3) throw new Error('Unsupported computed CSS color: ' + value);
             return value.startsWith('color(srgb') ? values.map(v => v * 255) : values;
           };
