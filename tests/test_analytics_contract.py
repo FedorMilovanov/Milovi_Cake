@@ -47,6 +47,36 @@ class AnalyticsContractTest(unittest.TestCase):
         self.assertTrue(any('sw.js' in error for error in errors))
 
 
+    def test_source_guard_catches_bare_calls_and_ignores_longer_identifiers(self):
+        files = [
+            (ROOT / 'korporativnye-torty' / 'corporate.js', "gtag('event', 'generate_lead')"),
+            (ROOT / 'sw.js', "ym('counter', 'hit')"),
+            (ROOT / 'js' / 'consent-analytics.js',
+             "gtag('event', 'allowed'); ym('counter', 'hit')"),
+            (ROOT / 'near-match.js',
+             "mygtag('event', 'not a call'); myym('counter', 'not a call')"),
+        ]
+        errors = []
+        source_contract.check_runtime_analytics_tokens(files, errors)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any('corporate.js' in error and 'direct analytics call' in error for error in errors))
+        self.assertTrue(any('sw.js' in error and 'direct analytics call' in error for error in errors))
+        self.assertFalse(any('near-match.js' in error for error in errors))
+
+        html_errors = []
+        source_contract.check_runtime_analytics_tokens(
+            [(ROOT / 'index.html', '<script>gtag("event"); ym("counter", "hit")</script>')],
+            html_errors,
+        )
+        self.assertEqual(len(html_errors), 2)
+        html_errors = []
+        source_contract.check_runtime_analytics_tokens(
+            [(ROOT / 'index.html', '<script>mygtag("event"); myym("counter")</script>')],
+            html_errors,
+        )
+        self.assertEqual(html_errors, [])
+
+
     def test_source_guard_rejects_inline_html_analytics_calls_case_insensitively(self):
         errors = []
         source_contract.check_runtime_analytics_tokens(
@@ -169,6 +199,35 @@ class AnalyticsContractTest(unittest.TestCase):
             self.assertTrue(any('106945185' in error for error in errors))
             self.assertTrue(any('corporate.js' in error for error in errors))
             self.assertTrue(any('sw.js' in error for error in errors))
+
+    def test_pages_artifact_guards_catch_bare_calls_and_ignore_longer_identifiers(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary)
+            (site / 'js').mkdir()
+            (site / 'js' / 'consent-analytics.js').write_text(
+                "gtag('event', 'allowed'); ym('counter', 'allowed')", encoding='utf-8')
+            (site / 'corporate.js').write_text(
+                "gtag('event', 'blocked')", encoding='utf-8')
+            (site / 'sw.js').write_text(
+                "ym('counter', 'hit')", encoding='utf-8')
+            (site / 'near-match.js').write_text(
+                "mygtag('event', 'not a call'); myym('counter', 'not a call')", encoding='utf-8')
+            errors = []
+            artifact_contract.check_runtime_javascript(site, errors)
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any('corporate.js' in error and 'direct analytics call' in error for error in errors))
+            self.assertTrue(any('sw.js' in error and 'direct analytics call' in error for error in errors))
+            self.assertFalse(any('near-match.js' in error for error in errors))
+
+        html_errors = []
+        artifact_contract.check_html_analytics_text(
+            'index.html', '<script>gtag("event"); ym("counter", "hit")</script>', html_errors)
+        self.assertEqual(len(html_errors), 2)
+        html_errors = []
+        artifact_contract.check_html_analytics_text(
+            'index.html', '<script>mygtag("event"); myym("counter")</script>', html_errors)
+        self.assertEqual(html_errors, [])
+
 
     def test_pages_artifact_guard_scans_published_js_and_exempts_only_loader(self):
         with tempfile.TemporaryDirectory() as temporary:
