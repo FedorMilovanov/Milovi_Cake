@@ -10,6 +10,8 @@ const REPORT = path.join(OUTPUT, 'report.json');
 const SHARED = [
   ['corporate-enquiry.spec.js', 'corporate enquiry keeps formats, invalid inputs and prices in sync'],
   ['corporate-enquiry.spec.js', 'corporate enquiry hands off the same draft without changing contact URLs'],
+  ['corporate-enquiry.spec.js', 'corporate guest sizing stays individual outside the calculator and all messengers are in the mobile menu'],
+  ['corporate-enquiry.spec.js', 'corporate mobile menu locks the page, exposes all channels and restores focus'],
   ['a11y-catalog-nojs.spec.js', 'catalog remains actionable with JavaScript disabled and real source prices'],
   ['cart-pricing.spec.js', 'maxi bento quotes author decor separately in the preview, cart and message'],
   ['cart-pricing.spec.js', 'cart line keeps type, filling, decor, biscuit and quantity of every position'],
