@@ -138,6 +138,21 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     const channelColors = await channels.evaluateAll(links =>
       links.map(a => getComputedStyle(a).getPropertyValue('--channel').trim()));
     expect(channelColors).toEqual(['#25d366', '#229ed9', '#7b5ee8']);
+    const labelsFit = await channels.evaluateAll(links => links.every(a => {
+      const label = a.querySelector('span');
+      const icon = a.querySelector('svg');
+      const box = a.getBoundingClientRect();
+      const range = document.createRange();
+      range.selectNodeContents(label);
+      const textRects = [...range.getClientRects()].filter(rect => rect.width && rect.height);
+      const iconBox = icon.getBoundingClientRect();
+      return label.scrollWidth <= label.clientWidth + 1 &&
+        textRects.every(rect => rect.left >= box.left - 1 && rect.right <= box.right + 1 &&
+          rect.top >= box.top - 1 && rect.bottom <= box.bottom + 1) &&
+        iconBox.left >= box.left - 1 && iconBox.right <= box.right + 1 &&
+        iconBox.top >= box.top - 1 && iconBox.bottom <= box.bottom + 1;
+    }));
+    expect(labelsFit).toBe(true);
     if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
       for (const link of await channels.all()) {
         await link.scrollIntoViewIfNeeded();
@@ -200,6 +215,28 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         expect(Math.abs(after.height - before.height)).toBeLessThan(1);
         await page.mouse.move(1, 1);
       }
+      // Safari may skip links in its default Tab sequence unless the user's
+      // macOS keyboard preference includes all controls. Preserve keyboard
+      // modality, then focus the anchor to verify its :focus-visible treatment.
+      await page.locator('#copyBrief').focus();
+      await page.keyboard.press('Tab');
+      const firstChannel = channels.first();
+      if (await firstChannel.evaluate(a => a !== document.activeElement)) {
+        await firstChannel.focus();
+      }
+      await expect(firstChannel).toBeFocused();
+      const keyboardFocus = await firstChannel.evaluate(a => ({
+        visible: a.matches(':focus-visible'),
+        animation: getComputedStyle(a, '::after').animationName,
+        outlineStyle: getComputedStyle(a).outlineStyle,
+        outlineWidth: getComputedStyle(a).outlineWidth,
+      }));
+      expect(keyboardFocus).toEqual({
+        visible: true,
+        animation: 'messenger-shimmer',
+        outlineStyle: 'solid',
+        outlineWidth: '2px',
+      });
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await channels.first().hover();
@@ -383,7 +420,7 @@ test('@layout-matrix corporate page keeps section geometry inside every desktop 
           }
         }
         const textOverflow = [];
-        for (const selector of ['.format__head', '.faq-item summary', '.brief-actions__row', '.brief-messenger', '.hero__actions']) {
+        for (const selector of ['.format__head', '.faq-item summary', '.brief-actions__row', '.brief-messenger', '.hero__actions', '.hero__actions .btn']) {
           for (const el of document.querySelectorAll(selector)) {
             if (!visible(el)) continue;
             const box = el.getBoundingClientRect();
@@ -403,16 +440,35 @@ test('@layout-matrix corporate page keeps section geometry inside every desktop 
             }
           }
         }
+        const iconOverflow = [];
+        for (const el of document.querySelectorAll('.brief-messenger')) {
+          if (!visible(el)) continue;
+          const box = el.getBoundingClientRect();
+          const icon = el.querySelector('svg');
+          if (!icon) continue;
+          const r = icon.getBoundingClientRect();
+          if (r.left < box.left - 1 || r.right > box.right + 1 ||
+              r.top < box.top - 1 || r.bottom > box.bottom + 1) {
+            iconOverflow.push({
+              left: Math.round(r.left), right: Math.round(r.right),
+              top: Math.round(r.top), bottom: Math.round(r.bottom),
+              boxLeft: Math.round(box.left), boxRight: Math.round(box.right),
+              boxTop: Math.round(box.top), boxBottom: Math.round(box.bottom)
+            });
+          }
+        }
         return {
           viewport: innerWidth,
           scrollWidth: document.documentElement.scrollWidth,
           outside,
-          textOverflow
+          textOverflow,
+          iconOverflow
         };
       });
       expect(report.scrollWidth - width, width + 'px ' + theme + ': document overflow').toBeLessThanOrEqual(1);
       expect(report.outside, width + 'px ' + theme + ': elements outside viewport').toEqual([]);
       expect(report.textOverflow, width + 'px ' + theme + ': text outside its component').toEqual([]);
+      expect(report.iconOverflow, width + 'px ' + theme + ': messenger icon outside its button').toEqual([]);
     }
   }
 });
