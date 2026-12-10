@@ -241,3 +241,59 @@ test('corporate guest sizing stays individual outside the calculator and all mes
   await expect(links.nth(2)).toHaveAttribute('href',
     'https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs');
 });
+
+test('corporate mobile menu locks the page, exposes all channels and restores focus', { tag: '@pages-artifact' }, async ({ page }) => {
+  for (const width of [1440, 1024, 961, 960, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    if (page.url() === 'about:blank') await page.goto(route);
+    const trigger = page.locator('#menuBtn');
+    const nav = page.locator('.nav');
+    if (width > 960) {
+      await expect(nav).toBeVisible();
+      await expect(trigger).toBeHidden();
+      const brandBox = await page.locator('.brand').boundingBox();
+      const navBox = await nav.boundingBox();
+      const actionsBox = await page.locator('.masthead__actions').boundingBox();
+      expect(brandBox).not.toBeNull();
+      expect(navBox).not.toBeNull();
+      expect(actionsBox).not.toBeNull();
+      expect(brandBox.x + brandBox.width).toBeLessThanOrEqual(navBox.x + 1);
+      expect(navBox.x + navBox.width).toBeLessThanOrEqual(actionsBox.x + 1);
+      expect(actionsBox.x + actionsBox.width).toBeLessThanOrEqual(width + 1);
+      continue;
+    }
+    await expect(nav).toBeHidden();
+    await expect(trigger).toBeVisible();
+    await trigger.click();
+    const menu = page.locator('#mobileMenu');
+    await expect(menu).toBeVisible();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.locator('main')).toHaveAttribute('inert', '');
+    await expect(page.locator('.footer')).toHaveAttribute('inert', '');
+    await expect(page.locator('html')).toHaveClass(/\bmenu-open\b/);
+    await expect(page.locator('html')).toHaveCSS('overflow', 'hidden');
+    await expect(menu.locator('nav a').first()).toBeFocused();
+    const geometry = await menu.evaluate(el => ({
+      width: el.clientWidth,
+      scrollWidth: el.scrollWidth,
+      links: [...el.querySelectorAll('.mobile-menu__links a')].map(a => {
+        const r = a.getBoundingClientRect();
+        return { left: r.left, right: r.right, width: r.width, text: a.textContent.trim() };
+      })
+    }));
+    expect(geometry.scrollWidth).toBeLessThanOrEqual(geometry.width + 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+    expect(geometry.links).toHaveLength(3);
+    for (const link of geometry.links) {
+      expect(link.width).toBeGreaterThan(0);
+      expect(link.left).toBeGreaterThanOrEqual(0);
+      expect(link.right).toBeLessThanOrEqual(width + 1);
+    }
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await expect(trigger).toHaveAttribute('aria-expanded', 'false');
+    await expect(trigger).toBeFocused();
+    await expect(page.locator('main')).not.toHaveAttribute('inert');
+    await expect(page.locator('.footer')).not.toHaveAttribute('inert');
+  }
+});
