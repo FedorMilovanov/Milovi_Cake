@@ -461,19 +461,67 @@ test.describe('contact, privacy and mobile application contracts', () => {
       expect(metrics.dividerAfterOpacity).toBeGreaterThan(0.9);
     };
 
+    // Real composited contact surface in both themes, including transition frames.
+    const assertSocialContrast = async () => {
+      const links = await page.locator('#contacts .card--dark .social-link').evaluateAll(elements => {
+        const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const rgba = color => {
+          ctx.clearRect(0, 0, 1, 1);
+          ctx.fillStyle = color;
+          ctx.fillRect(0, 0, 1, 1);
+          return [...ctx.getImageData(0, 0, 1, 1).data];
+        };
+        const lum = rgb => rgb.slice(0, 3).reduce((sum, v, i) => {
+          const c = v / 255;
+          return sum + [0.2126, 0.7152, 0.0722][i] *
+            (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+        }, 0);
+        return elements.map(a => {
+          const layers = [];
+          for (let e = a; e; e = e.parentElement) {
+            const c = rgba(getComputedStyle(e).backgroundColor);
+            layers.push(c);
+            if (c[3] === 255) break;
+          }
+          if (layers.at(-1)?.[3] !== 255) throw Error('No opaque contact backing');
+          const bg = layers.reverse().reduce((under, over) =>
+            over.slice(0, 3).map((v, i) => v * over[3] / 255 + under[i] * (1 - over[3] / 255)), [0, 0, 0]);
+          const ratio = color => {
+            const x = lum(rgba(color)), y = lum(bg);
+            return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+          };
+          return { name: a.textContent.trim(), label: ratio(getComputedStyle(a).color),
+            icon: ratio(getComputedStyle(a.querySelector('svg')).color) };
+        });
+      });
+      expect(links).toHaveLength(6);
+      for (const link of links) {
+        expect(link.label, link.name + ' text').toBeGreaterThanOrEqual(4.5);
+        expect(link.icon, link.name + ' icon').toBeGreaterThanOrEqual(3);
+      }
+    };
+    const nextFrame = () => page.evaluate(() => new Promise(requestAnimationFrame));
+
     assertStable(await readMetrics());
+    await assertSocialContrast();
     await page.evaluate(() => window.toggleTheme());
+    await nextFrame();
+    await assertSocialContrast();
     await page.waitForTimeout(360);
     const dark = await readMetrics();
     expect(dark.theme).toBe('dark');
     assertStable(dark);
+    await assertSocialContrast();
     await page.locator('#contacts').screenshot({ path: proofPath(testInfo, 'contacts-dark') });
 
     await page.evaluate(() => window.toggleTheme());
+    await nextFrame();
+    await assertSocialContrast();
     await page.waitForTimeout(360);
     const lightAgain = await readMetrics();
     expect(lightAgain.theme).toBe('light');
     assertStable(lightAgain);
+    await assertSocialContrast();
   });
 
   test('privacy stays quiet by default and opens from footer on desktop or Ещё on mobile', async ({ page }, testInfo) => {
