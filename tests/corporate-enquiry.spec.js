@@ -243,6 +243,17 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         outlineStyle: 'solid',
         outlineWidth: '2px',
       });
+
+      // Clear keyboard focus before the next theme's hover baseline. Hover
+      // and focus intentionally share the same channel tint, so leaving this
+      // link focused would make the next hover look like a no-op.
+      await firstChannel.evaluate(a => a.blur());
+      await page.mouse.move(1, 1);
+      await firstChannel.evaluate(async a => {
+        const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
+        await Promise.all(transitions.map(animation => animation.finished));
+      });
+      await expect(firstChannel).not.toBeFocused();
     }
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await channels.first().hover();
