@@ -259,6 +259,16 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     await channels.first().hover();
     await expect.poll(() => channels.first().evaluate(a =>
       getComputedStyle(a, '::after').display)).toBe('none');
+
+    // The reduced-motion probe deliberately hovers the first channel. Clear
+    // that pointer state before the next theme iteration so its hover
+    // baseline starts from the idle background, not the previous hover tint.
+    await page.mouse.move(1, 1);
+    await expect.poll(() => channels.first().evaluate(a => a.matches(':hover'))).toBe(false);
+    await channels.first().evaluate(async a => {
+      const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
+      await Promise.all(transitions.map(animation => animation.finished));
+    });
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
   await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), originalTheme);
