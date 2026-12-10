@@ -85,6 +85,9 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
   // Synthetic witnesses only: intercept contact navigations and clipboard.
   // No real message, chat, or third-party analytics request is sent by this test.
   const analytics = [];
+  const origin = new URL(test.info().project.use.baseURL).origin;
+  await page.context().route('**/*', r =>
+    new URL(r.request().url()).origin === origin ? r.continue() : r.abort());
   await page.route(/https:\/\/(?:[^/]+\.)?(?:googletagmanager\.com|google-analytics\.com|yandex\.ru|yandex\.com)\//, r => {
     analytics.push(r.request().url());
     return r.abort();
@@ -153,124 +156,105 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         iconBox.top >= box.top - 1 && iconBox.bottom <= box.bottom + 1;
     }));
     expect(labelsFit).toBe(true);
+    // The approved unframed brand marks deliberately have no moving sheen.
+    // Measure the actual composited backing color, not a transparent button.
+    const readChannel = link => link.evaluate(a => {
+      const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+      const rgba = color => {
+        ctx.clearRect(0, 0, 1, 1);
+        ctx.fillStyle = '#010203';
+        ctx.fillStyle = color;
+        ctx.fillRect(0, 0, 1, 1);
+        return [...ctx.getImageData(0, 0, 1, 1).data];
+      };
+      const layers = [];
+      for (let e = a; e; e = e.parentElement) {
+        const c = rgba(getComputedStyle(e).backgroundColor);
+        layers.push(c);
+        if (c[3] === 255) break;
+      }
+      if (layers.at(-1)?.[3] !== 255) throw Error('No opaque backing for messenger');
+      const bg = layers.reverse().reduce((under, over) => {
+        const alpha = over[3] / 255;
+        return over.slice(0, 3).map((v, i) => v * alpha + under[i] * (1 - alpha));
+      }, [0, 0, 0]);
+      const lum = rgb => rgb.slice(0, 3).reduce((sum, v, i) => {
+        const c = v / 255;
+        return sum + [0.2126, 0.7152, 0.0722][i] *
+          (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+      }, 0);
+      const ratio = c => {
+        const x = lum(rgba(c)), y = lum(bg);
+        return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+      };
+      const s = getComputedStyle(a), icon = getComputedStyle(a.querySelector('svg'));
+      return {
+        label: ratio(getComputedStyle(a.querySelector('span')).color),
+        icon: ratio(icon.color), outline: ratio(s.outlineColor),
+        foreground: s.color, background: s.backgroundColor,
+        focus: a.matches(':focus-visible'), outlineStyle: s.outlineStyle, outlineWidth: s.outlineWidth,
+        transform: s.transform, glyphTransform: icon.transform,
+        sheen: getComputedStyle(a, '::after').animationName,
+      };
+    });
+    const checkContrast = (state, label) => {
+      expect(state.label, label + ' text ' + JSON.stringify(state)).toBeGreaterThanOrEqual(4.5);
+      expect(state.icon, label + ' icon ' + JSON.stringify(state)).toBeGreaterThanOrEqual(3);
+      expect(state.sheen).toBe('none');
+      expect(state.transform).toBe('none');
+    };
+    const settle = link => link.evaluate(async a => {
+      await Promise.all(a.getAnimations({ subtree: true }).map(animation => animation.finished));
+    });
+    for (const link of await channels.all()) checkContrast(await readChannel(link), 'idle');
     if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
       for (const link of await channels.all()) {
         await link.scrollIntoViewIfNeeded();
-        const before = await link.boundingBox();
-        const bg = await link.evaluate(a => getComputedStyle(a).backgroundColor);
-        await link.hover();
-        await expect.poll(() => link.evaluate(a => getComputedStyle(a).backgroundColor)).not.toBe(bg);
-
-        // Let the button's color/background transitions settle before measuring contrast.
-        await link.evaluate(async a => {
-          const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
-          await Promise.all(transitions.map(animation => animation.finished));
-        });
-
-        // Check the actual computed hover surface against WCAG 2.2 AA contrast.
-        const contrast = await link.evaluate(a => {
-          const channels = value => {
-            const values = value.match(/[\d.]+/g)?.slice(0, 3).map(Number);
-            if (!values || values.length !== 3) throw new Error('Unsupported computed CSS color: ' + value);
-            return value.startsWith('color(srgb') ? values.map(v => v * 255) : values;
-          };
-          const luminance = value => {
-            const rgb = Array.isArray(value) ? value : channels(value);
-            const [r, g, b] = rgb.map(v => {
-              const c = v / 255;
-              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-            });
-            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-          };
-          const ratio = (foreground, background) => {
-            const a = luminance(foreground);
-            const b = luminance(background);
-            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-          };
-          const style = getComputedStyle(a);
-          const icon = getComputedStyle(a.querySelector('svg')).color;
-          const background = channels(style.backgroundColor);
-          const sheenOpacity = Number(getComputedStyle(a, '::after').opacity);
-          const whiteStopAlpha = sheenOpacity * 0.92;
-          const worstCaseBackground = background.map(v => 255 * whiteStopAlpha + v * (1 - whiteStopAlpha));
-          return {
-            text: ratio(style.color, style.backgroundColor),
-            icon: ratio(icon, style.backgroundColor),
-            worstText: ratio(style.color, worstCaseBackground),
-            worstIcon: ratio(icon, worstCaseBackground),
-            sheenOpacity,
-            foreground: style.color,
-            background: style.backgroundColor
-          };
-        });
-        expect(contrast.text, 'hover text contrast: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast.icon, 'hover icon contrast: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(3);
-        expect(contrast.worstText, 'text contrast at brightest sheen stop: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(4.5);
-        expect(contrast.worstIcon, 'icon contrast at brightest sheen stop: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(3);
-        await expect.poll(() => link.evaluate(a => getComputedStyle(a, '::after').animationName)).toBe('messenger-shimmer');
-        const sheen = await link.evaluate(a => ({
-          opacity: getComputedStyle(a, '::after').opacity,
-          transform: getComputedStyle(a).transform
-        }));
-        expect(sheen.opacity).toBe(theme === 'dark' ? '0.16' : '0.88');
-        expect(sheen.transform).toBe('none');
-        const after = await link.boundingBox();
-        expect(Math.abs(after.x - before.x)).toBeLessThan(1);
-        expect(Math.abs(after.y - before.y)).toBeLessThan(1);
-        expect(Math.abs(after.width - before.width)).toBeLessThan(1);
-        expect(Math.abs(after.height - before.height)).toBeLessThan(1);
         await page.mouse.move(1, 1);
+        const before = await link.boundingBox();
+        const idle = await readChannel(link);
+        await link.hover();
+        await expect.poll(async () => (await readChannel(link)).foreground).not.toBe(idle.foreground);
+        await settle(link);
+        const hover = await readChannel(link);
+        checkContrast(hover, 'hover');
+        expect(hover.background).toBe(idle.background);
+        expect(hover.glyphTransform).not.toBe('none');
+        const after = await link.boundingBox();
+        for (const key of ['x', 'y', 'width', 'height']) {
+          expect(Math.abs(after[key] - before[key])).toBeLessThan(1);
+        }
+        await page.mouse.move(1, 1);
+        await settle(link);
       }
-      // Safari may skip links in its default Tab sequence unless the user's
-      // macOS keyboard preference includes all controls. Preserve keyboard
-      // modality, then focus the anchor to verify its :focus-visible treatment.
+      // Some WebKit configurations skip links in the default Tab sequence.
+      // Establish real keyboard modality, then verify every link, not only WA.
       await page.locator('#copyBrief').focus();
-      await page.keyboard.press('Tab');
-      const firstChannel = channels.first();
-      if (await firstChannel.evaluate(a => a !== document.activeElement)) {
-        await firstChannel.focus();
+      for (const link of await channels.all()) {
+        await page.keyboard.press('Tab');
+        if (await link.evaluate(a => a !== document.activeElement)) await link.focus();
+        await expect(link).toBeFocused();
+        await settle(link);
+        const focus = await readChannel(link);
+        checkContrast(focus, 'keyboard focus');
+        expect(focus.focus).toBe(true);
+        expect(focus.outlineStyle).toBe('solid');
+        expect(focus.outlineWidth).toBe('2px');
+        expect(focus.outline).toBeGreaterThanOrEqual(3);
       }
-      await expect(firstChannel).toBeFocused();
-      const keyboardFocus = await firstChannel.evaluate(a => ({
-        visible: a.matches(':focus-visible'),
-        animation: getComputedStyle(a, '::after').animationName,
-        outlineStyle: getComputedStyle(a).outlineStyle,
-        outlineWidth: getComputedStyle(a).outlineWidth,
-      }));
-      expect(keyboardFocus).toEqual({
-        visible: true,
-        animation: 'messenger-shimmer',
-        outlineStyle: 'solid',
-        outlineWidth: '2px',
-      });
-
-      // Clear keyboard focus before the next theme's hover baseline. Hover
-      // and focus intentionally share the same channel tint, so leaving this
-      // link focused would make the next hover look like a no-op.
-      await firstChannel.evaluate(a => a.blur());
+      await channels.last().evaluate(a => a.blur());
       await page.mouse.move(1, 1);
-      await firstChannel.evaluate(async a => {
-        const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
-        await Promise.all(transitions.map(animation => animation.finished));
-      });
-      await expect(firstChannel).not.toBeFocused();
+      await settle(channels.last());
     }
-    const reducedMotionBaseline = await channels.first().evaluate(a => getComputedStyle(a).backgroundColor);
     await page.emulateMedia({ reducedMotion: 'reduce' });
-    await channels.first().hover();
-    await expect.poll(() => channels.first().evaluate(a =>
-      getComputedStyle(a, '::after').display)).toBe('none');
-
-    // The reduced-motion probe deliberately hovers the first channel. Clear
-    // that pointer state before the next theme iteration so its hover
-    // baseline starts from the idle background, not the previous hover tint.
-    await page.mouse.move(1, 1);
-    await expect.poll(() => channels.first().evaluate(a => a.matches(':hover'))).toBe(false);
-    await expect.poll(() => channels.first().evaluate(a => getComputedStyle(a).backgroundColor)).toBe(reducedMotionBaseline);
-    await channels.first().evaluate(async a => {
-      const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
-      await Promise.all(transitions.map(animation => animation.finished));
-    });
+    for (const link of await channels.all()) {
+      await link.hover();
+      await settle(link);
+      const reduced = await readChannel(link);
+      checkContrast(reduced, 'reduced motion');
+      expect(reduced.glyphTransform).toBe('none');
+      await page.mouse.move(1, 1);
+    }
     await page.emulateMedia({ reducedMotion: 'no-preference' });
   }
   await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), originalTheme);

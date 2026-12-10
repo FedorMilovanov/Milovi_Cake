@@ -55,7 +55,6 @@
   --messenger-wa-ink: #166c3d;
   --messenger-tg-ink: #17668d;
   --messenger-max-ink: #5d43b7;
-  --messenger-sheen-opacity: 0.88;
 
   --ok: #3e6b4b;
   --err: #9a3b2a;
@@ -105,7 +104,6 @@
   --messenger-wa-ink: #8be5ae;
   --messenger-tg-ink: #86d4fa;
   --messenger-max-ink: #c3b4ff;
-  --messenger-sheen-opacity: 0.16;
 
   --shadow-lift: 0 28px 70px -30px rgba(0, 0, 0, 0.8), 0 2px 10px -4px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
@@ -1553,93 +1551,80 @@ input[type='range']::-moz-range-thumb {
 .brief-total dd small { font-family: var(--sans); font-size: 11px; letter-spacing: 0.04em; color: var(--ink-3); margin-left: 0.3em; white-space: normal; }
 .brief-total dd.is-long small { display: block; margin: 4px 0 0; white-space: normal; }
 
-.brief-actions { display: grid; gap: 10px; margin-top: 18px; }
-/* Three equal channels, independent of the viewport and card width.
-   Keep hit targets stationary; channel tint and one-pass sheen are the only hover feedback. */
+.brief-actions { display: grid; gap: 12px; margin-top: 18px; }
 .brief-actions .btn { width: 100%; min-width: 0; transform: none; }
 .brief-actions .btn:disabled { opacity: 0.55; cursor: default; }
+/* One editorial channel row: native brand glyphs, warm hairlines, no button chrome. */
 .brief-actions__row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
   container-type: inline-size;
+  width: 100%;
+  max-width: 340px;
+  margin-inline: auto;
 }
 .brief-messenger--wa { --channel: var(--messenger-wa); --channel-ink: var(--messenger-wa-ink); }
 .brief-messenger--tg { --channel: var(--messenger-tg); --channel-ink: var(--messenger-tg-ink); }
 .brief-messenger--max { --channel: var(--messenger-max); --channel-ink: var(--messenger-max-ink); }
 .brief-actions__row .brief-messenger {
-  flex-direction: column;
-  gap: 5px;
-  min-height: 66px;
-  padding: 8px 3px;
-  font-size: 12.5px;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
+  --btn-bg: transparent;
+  --btn-fg: var(--ink-2);
+  --btn-bd: transparent;
+  border: 0;
+  border-radius: 6px;
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  transition: background-color 0.24s var(--ease), color 0.24s var(--ease), border-color 0.24s var(--ease);
+  flex-direction: column;
+  gap: 3px;
+  min-height: 76px;
+  padding: 8px 0;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: .035em;
+  line-height: 1.2;
+  transition: color .22s var(--ease);
 }
-.brief-messenger svg { color: var(--channel-ink); }
-.brief-actions__row .brief-messenger > * { position: relative; z-index: 1; }
-.brief-actions__row .brief-messenger::after {
+.brief-actions__row .brief-messenger:not(:first-child)::before {
   content: '';
   position: absolute;
-  z-index: 0;
-  top: -55%;
-  bottom: -55%;
-  left: -40%;
-  width: 42%;
-  border-radius: inherit;
-  background: linear-gradient(110deg, transparent 0%,
-    color-mix(in srgb, var(--channel) 28%, transparent) 28%,
-    color-mix(in srgb, var(--channel) 38%, white 62%) 44%,
-    rgba(255, 255, 255, 0.92) 50%,
-    color-mix(in srgb, var(--channel) 38%, white 62%) 56%,
-    transparent 100%);
-  opacity: 0;
+  top: 16px;
+  left: -5.5px;
+  width: 1px;
+  height: 34px;
+  background: linear-gradient(transparent, var(--gold), transparent);
+  opacity: .48;
   pointer-events: none;
-  transform: translateX(-140%) skewX(-18deg);
 }
-@keyframes messenger-shimmer {
-  from { transform: translateX(-140%) skewX(-18deg); }
-  to { transform: translateX(430%) skewX(-18deg); }
+.brief-messenger svg {
+  width: 36px;
+  height: 36px;
+  display: block;
+  color: var(--channel-ink);
+  transition: color .22s var(--ease),transform .22s var(--ease);
 }
+[data-theme='dark'] .brief-messenger svg {
+  color: color-mix(in srgb,var(--channel) 64%,var(--channel-ink));
+}
+.brief-actions__row .brief-messenger:focus-visible { outline: 2px solid var(--channel-ink); outline-offset: 2px; }
 .brief-actions__row .brief-messenger:focus-visible,
-.brief-actions__row .brief-messenger:active {
-  --btn-bg: color-mix(in srgb, var(--channel) 15%, var(--paper-raised));
-  --btn-fg: var(--channel-ink);
-  --btn-bd: var(--channel-ink);
+.brief-actions__row .brief-messenger:active { --btn-fg: var(--channel-ink); }
+@media (hover:hover) and (pointer:fine) {
+  .brief-actions__row .brief-messenger:hover { --btn-fg: var(--channel-ink); }
+  .brief-actions__row .brief-messenger:hover svg { transform: translateY(-2px); }
 }
-.brief-actions__row .brief-messenger:focus-visible {
-  outline: 2px solid var(--channel-ink);
-  outline-offset: 3px;
-}
-@media (hover: hover) and (pointer: fine) {
-  .brief-actions__row .brief-messenger:hover {
-    --btn-bg: color-mix(in srgb, var(--channel) 15%, var(--paper-raised));
-    --btn-fg: var(--channel-ink);
-    --btn-bd: var(--channel-ink);
-  }
-  .brief-actions__row .brief-messenger:hover::after,
-  .brief-actions__row .brief-messenger:focus-visible::after {
-    opacity: var(--messenger-sheen-opacity, 0.88);
-    animation: messenger-shimmer 760ms linear both;
-  }
-}
-@container (min-width: 380px) {
-  .brief-actions__row .brief-messenger {
-    flex-direction: row;
-    gap: 6px;
-    min-height: 52px;
-    padding-inline: 8px;
-    font-size: 13px;
+@media (min-width:1025px) {
+  .brief-actions__row { max-width: 480px; }
+  @container (min-width:380px) {
+    .brief-actions__row .brief-messenger { flex-direction: row; gap: 8px; min-height: 56px; padding: 4px; font-size: 12px; }
+    .brief-messenger svg { width: 30px; height: 30px; }
+    .brief-actions__row .brief-messenger:not(:first-child)::before { top: 13px; height: 30px; }
   }
 }
 #printBrief { min-height: 46px; }
 @media (prefers-reduced-motion: reduce) {
-  .brief-actions .btn { transition: none; }
-  .brief-actions__row .brief-messenger::after { display: none; }
+  .brief-actions .btn, .brief-messenger svg { transition: none; }
+  .brief-actions__row .brief-messenger:hover svg { transform: none; }
 }
 @media (forced-colors: active) {
   .brief-actions__row .brief-messenger:focus-visible { outline-color: Highlight; }
