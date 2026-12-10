@@ -1231,9 +1231,8 @@
       /* «публичная» — только будущая боевая страница, а не превью и не localhost */
       var CANON_HOST = 'milovicake.ru';
       var CANON_PATH = '/korporativnye-torty/';
-      /* www.milovicake.ru — тот же сайт: Pages отдаёт его без редиректа, а ссылка
-         остаётся канонической (apex). Иначе посетитель с www вместо ссылки
-         получал «публичной страницы пока нет». */
+      /* www.milovicake.ru постоянно перенаправляется на canonical apex;
+         allowlist держим на milovicake.ru, не создавая второй production origin. */
       var host = location.hostname.replace(/^www\./, '');
       var publicPage = location.protocol === 'https:' && host === CANON_HOST &&
         /^\/korporativnye-torty\/?$/.test(location.pathname);

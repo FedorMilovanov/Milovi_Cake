@@ -199,7 +199,7 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
   await page.route(/\/korporativnye-torty\/corporate\.js(?:\?|$)/, r => r.abort());
   await page.goto(route);
   const blockedUrl = page.url();
-  await expect(page.locator('#briefForm')).toBeDisabled();
+  await expect(page.locator('#briefForm')).toHaveAttribute('disabled', '');
   await expect(page.locator('#briefContact')).toBeDisabled();
   await expect(page.locator('#copyBrief')).toBeDisabled();
   await expect(page.locator('#printBrief')).toBeDisabled();
@@ -329,11 +329,18 @@ test('@layout-matrix corporate page keeps section geometry inside every desktop 
           for (const el of document.querySelectorAll(selector)) {
             if (!visible(el)) continue;
             const box = el.getBoundingClientRect();
-            const range = document.createRange();
-            range.selectNodeContents(el);
-            for (const r of range.getClientRects()) {
-              if (r.width && (r.left < box.left - 1 || r.right > box.right + 1)) {
-                textOverflow.push({ selector, left: Math.round(r.left), right: Math.round(r.right), boxLeft: Math.round(box.left), boxRight: Math.round(box.right) });
+            // Inspect text nodes only: transformed SVG controls (the open
+            // accordion's rotated plus/minus) are not text overflow.
+            const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+            while (walker.nextNode()) {
+              const node = walker.currentNode;
+              if (!node.textContent.trim()) continue;
+              const range = document.createRange();
+              range.selectNodeContents(node);
+              for (const r of range.getClientRects()) {
+                if (r.width && (r.left < box.left - 1 || r.right > box.right + 1)) {
+                  textOverflow.push({ selector, left: Math.round(r.left), right: Math.round(r.right), boxLeft: Math.round(box.left), boxRight: Math.round(box.right) });
+                }
               }
             }
           }
