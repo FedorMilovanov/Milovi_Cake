@@ -2194,10 +2194,19 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
   /* Медальон сертификатов уступает место меню: ссылка на /certificates/
      остаётся в футере, поэтому доступ к странице не теряется. */
   .header-trust { display: none; }
-  .header-nav { gap: 8px; min-width: 0; }
+  /* [r37] Плавная типографика вместо фиксированных 12px/8px: на 769 px строка
+     ужималась вплотную, а к 1149 px оставалось ~400 px пустоты. clamp() тянет
+     кегль 12→14 px и зазор 9→24 px линейно по вьюпорту, поэтому меню всегда
+     занимает свободное место, но нигде не наезжает и не вызывает скролл. */
+  .header-nav { gap: clamp(9px, -21.36px + 3.947vw, 24px); min-width: 0; }
   /* Ссылки не сжимаются: иначе «Заказать» обрезался до «ЗА» внутри пилюли. */
-  .header-nav a { flex: 0 0 auto; font-size: 12px; letter-spacing: 0.02em; white-space: nowrap; }
-  .header-nav a.header-order { padding: 8px 14px; }
+  .header-nav a {
+    flex: 0 0 auto;
+    font-size: clamp(12px, 7.96px + 0.526vw, 14px);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .header-nav a.header-order { padding: 8px clamp(12px, -8.1px + 2.63vw, 18px); }
   .header-nav .theme-toggle,
   .header-nav .header-cart-btn { flex: 0 0 auto; }
 }
@@ -2502,6 +2511,22 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
 @media (min-width: 1181px) {
   html:not([data-theme="dark"]) body.mc-home .hero-msg-caption {
     color: rgba(107, 76, 56, .78);
+  }
+}
+
+/* ── 4 · Тёмная тема: подпись у рейтингов поверх ночного кадра ───────────
+   Палево rgba(255,235,185,.65) на фото давало 2.7–4.4:1: на светлых участках
+   стола текст утопал. Тёмная «таблетка» в языке бейджей Яндекс/Google держит
+   контраст ≥5.6:1 даже на самом светлом пикселе кадра и не спорит с палитрой.
+   Без backdrop-filter — герой остаётся LCP-картинкой без лишнего композита. */
+@media (min-width: 769px) {
+  [data-theme="dark"] body.mc-home .hero-trust .hero-trust-count {
+    color: #f6e8cf;
+    background: rgba(26, 16, 9, .72);
+    border: 1px solid rgba(201, 147, 74, .24);
+    border-radius: 999px;
+    padding: 4px 12px;
+    line-height: 1.35;
   }
 }
 
