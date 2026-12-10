@@ -29,7 +29,7 @@
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-cyrillic-wght-normal.woff2">
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jost-cyrillic-wght-normal.woff2">
 <link rel="stylesheet" href="/css/fonts.css?v=20261102r01">
-<link rel="stylesheet" href="corporate.css?v=20261210r01">
+<link rel="stylesheet" href="corporate.css?v=20261210r02">
 
 <script id="mc-theme-bootstrap">
     (function(){
@@ -960,7 +960,8 @@
       </noscript>
 
       <div class="brief-grid">
-        <form class="brief-form ym-hide-content" id="briefForm" novalidate>
+        <fieldset class="brief-form ym-hide-content" id="briefForm" disabled>
+          <legend class="sr-only">Параметры заявки</legend>
           <fieldset class="field-group" style="border:0;padding:0;margin:0 0 24px">
             <legend class="field-label" style="float:none;width:100%">Формат</legend>
             <div class="chip-row" role="group" aria-label="Формат заказа">
@@ -975,19 +976,19 @@
 
           <div class="field-group field-qty" id="briefQtyGroup" hidden>
             <label class="field-label" for="briefQty">Количество, шт <em>если знаете</em></label>
-            <input class="input ym-disable-keys" type="number" id="briefQty" name="qty" min="1" max="100000" step="1" inputmode="numeric" placeholder="например, 150" aria-describedby="qtyWarn">
+            <input class="input ym-disable-keys" type="number" id="briefQty" min="1" max="100000" step="1" inputmode="numeric" placeholder="например, 150" aria-describedby="qtyWarn">
             <p class="field-error" id="qtyWarn" role="alert" hidden></p>
           </div>
 
           <div class="field-row">
             <div class="field-group">
               <label class="field-label" for="briefDate">Дата события <em>если известна</em></label>
-              <input class="input ym-disable-keys" type="text" id="briefDate" name="date" inputmode="numeric" autocomplete="off" placeholder="дд.мм.гггг" maxlength="10" pattern="[0-9]{2}\.[0-9]{2}\.[0-9]{4}" aria-describedby="dateError">
+              <input class="input ym-disable-keys" type="text" id="briefDate" inputmode="numeric" autocomplete="off" placeholder="дд.мм.гггг" maxlength="10" pattern="[0-9]{2}\.[0-9]{2}\.[0-9]{4}" aria-describedby="dateError">
               <p class="field-error" id="dateError" role="alert" hidden>Такой даты нет — проверьте день и месяц.</p>
             </div>
             <div class="field-group">
               <label class="field-label" for="briefGuests">Гостей</label>
-              <input class="input ym-disable-keys" type="number" id="briefGuests" name="guests" min="1" max="20000" step="1" value="100" inputmode="numeric" aria-describedby="guestsHint guestsWarn">
+              <input class="input ym-disable-keys" type="number" id="briefGuests" min="1" max="20000" step="1" value="100" inputmode="numeric" aria-describedby="guestsHint guestsWarn">
               <p class="field-hint" id="guestsHint">Число гостей — для ориентира; точный вес или количество обсудим в переписке.</p>
               <p class="field-error" id="guestsWarn" role="alert" hidden></p>
             </div>
@@ -995,12 +996,12 @@
 
           <div class="field-group" id="briefWeightGroup">
             <label class="field-label" for="briefWeight">Вес, кг <em>если уже согласован</em></label>
-            <input class="input ym-disable-keys" type="number" id="briefWeight" name="weight" min="0.1" max="1000" step="0.1" inputmode="decimal" placeholder="например, 15" aria-describedby="weightHint weightWarn">
+            <input class="input ym-disable-keys" type="number" id="briefWeight" min="0.1" max="1000" step="0.1" inputmode="decimal" placeholder="например, 15" aria-describedby="weightHint weightWarn">
             <p class="field-hint" id="weightHint">Если вес известен, стоимость считаем от него, а не от числа гостей.</p>
             <p class="field-error" id="weightWarn" role="alert" hidden></p>
           </div>
 
-          <p class="brief-inline" id="briefInline" aria-live="polite">Ориентир: 15–18 кг · от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span></p>
+          <p class="brief-inline" id="briefInline" aria-live="polite" hidden>Ориентир: 15–18 кг · от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span></p>
 
           <p class="field-error" id="briefConflict" role="alert" hidden></p>
 
@@ -1027,19 +1028,19 @@
           <div class="field-row">
             <div class="field-group">
               <label class="field-label" for="briefCompany">Компания <em>необязательно</em></label>
-              <input class="input ym-disable-keys" type="text" id="briefCompany" name="company" maxlength="80" placeholder="Название или сфера" autocomplete="organization">
+              <input class="input ym-disable-keys" type="text" id="briefCompany" maxlength="80" placeholder="Название или сфера" autocomplete="organization">
             </div>
             <div class="field-group">
               <label class="field-label" for="briefContact">Контакт <em>необязательно</em></label>
-              <input class="input ym-disable-keys" type="text" id="briefContact" name="contact" maxlength="80" placeholder="Имя, телефон или e-mail" autocomplete="name">
+              <input class="input ym-disable-keys" type="text" id="briefContact" maxlength="80" placeholder="Имя, телефон или e-mail" autocomplete="name">
             </div>
           </div>
 
           <div class="field-group" style="margin-bottom:0">
             <label class="field-label" for="briefComment">Что важно учесть <em>необязательно</em></label>
-            <textarea class="textarea ym-disable-keys" id="briefComment" name="comment" maxlength="300" placeholder="Например: без орехов, торт с логотипом, сине-золотая палитра, подача в 19:00 на площадке"></textarea>
+            <textarea class="textarea ym-disable-keys" id="briefComment" maxlength="300" placeholder="Например: без орехов, торт с логотипом, сине-золотая палитра, подача в 19:00 на площадке"></textarea>
           </div>
-        </form>
+        </fieldset>
 
         <aside class="brief-aside" id="briefSummary" aria-labelledby="previewTitle">
           <div class="brief-aside__head">
@@ -1047,17 +1048,19 @@
             <span>Формируется здесь</span>
           </div>
 
-          <pre class="brief-preview ym-hide-content" id="briefPreview" aria-live="polite"></pre>
+          <pre class="brief-preview ym-hide-content" id="briefPreview" aria-live="polite" hidden></pre>
 
-          <dl class="brief-total">
+          <dl class="brief-total" hidden>
             <dt>Ориентир заказа</dt>
             <dd id="briefTotal">от 42 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> <small>· 15–18 кг</small></dd>
           </dl>
           <p class="brief-total__note" id="briefTotalNote" hidden></p>
-          <p class="brief-total__note" id="briefTotalHint">Предварительная арифметика по каталогу: итоговую стоимость, состав и сроки подтверждаем после согласования.</p>
+          <p class="brief-total__note" id="briefTotalHint" hidden>Предварительная арифметика по каталогу: итоговую стоимость, состав и сроки подтверждаем после согласования.</p>
+
+          <p class="brief-total__note" id="briefUnavailable" role="status">Если расчёт не загрузился, напишите нам напрямую в любой из мессенджеров ниже или позвоните.</p>
 
           <div class="brief-actions">
-            <button class="btn btn--solid" type="submit" form="briefForm" id="copyBrief">
+            <button class="btn btn--solid" type="button" id="copyBrief" disabled>
               Скопировать текст заявки
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A1.5 1.5 0 0 0 13.5 4h-8A1.5 1.5 0 0 0 4 5.5v8A1.5 1.5 0 0 0 5.5 15" stroke-linecap="round"/></svg>
             </button>
@@ -1066,7 +1069,7 @@
               <a class="btn brief-messenger brief-messenger--tg ym-disable-tracklink" id="tgLink" href="https://t.me/milovi_cake" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="12 12 24 24" aria-hidden="true" focusable="false"><path transform="translate(14,14) scale(0.833)" fill="currentColor" d="M11.944 0A12 12 0 000 12a12 12 0 0012 12 12 12 0 0012-12A12 12 0 0012 0a12 12 0 00-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 01.171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg><span>Telegram</span></a>
               <a class="btn brief-messenger brief-messenger--max ym-disable-tracklink" id="maxLink" href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs" target="_blank" rel="noopener"><svg width="22" height="22" viewBox="12 12 24 24" aria-hidden="true" focusable="false"><g transform="translate(24 24) scale(0.834) translate(-24.7 -24.1) translate(6 3.5) scale(0.27)"><g transform="translate(0,151) scale(0.1,-0.1)" fill="currentColor"><path d="M635 1183 c-113 -15 -227 -81 -295 -172 -94 -125 -112 -270 -61 -487 17 -72 31 -147 31 -166 0 -19 5 -39 12 -46 26 -26 111 -7 161 36 15 14 22 13 70 -14 48 -27 60 -29 153 -29 96 0 103 2 177 38 183 90 282 277 249 468 -42 244 -255 404 -497 372z m126 -225 c52 -15 117 -73 140 -122 11 -24 19 -64 19 -96 0 -154 -164 -262 -310 -204 -38 15 -42 15 -60 -1 -53 -48 -84 20 -78 170 3 77 9 109 25 140 54 103 155 146 264 113z"/></g></g></svg><span>MAX</span></a>
             </div>
-            <button class="btn btn--ghost" type="button" id="printBrief" title="Откроется системное окно печати — оттуда можно сохранить в PDF">Бриф для печати</button>
+            <button class="btn btn--ghost" type="button" id="printBrief" disabled title="Откроется системное окно печати — оттуда можно сохранить в PDF">Бриф для печати</button>
           </div>
 
           <p class="brief-status" id="briefStatus" role="status" aria-live="polite"></p>
@@ -1228,7 +1231,7 @@
   <p class="p-note">Ориентировочный расчёт. Итоговая стоимость, состав, декор и сроки подтверждаются после согласования с кондитером. Цены каталога: бисквитный торт от 2 800 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг (от 2 кг), свадебный от 3 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг, 3D от 5 000 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/кг (от 3 кг), капкейки от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/шт (от 6 шт одного вкуса), «Павлова» от 350 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span>/шт (от 2 шт), меренговый рулет 2 500 <span class="rub" aria-hidden="true"><svg viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="0.9"><path d="M1.9 10.25V1.05h2.4a1.62 1.62 0 0 1 0 3.24H1.9"/><path d="M.6 6.15h5.15"/></svg></span><span class="sr-only">₽</span> за 1 100 г.</p>
 </div>
 
-<script src="corporate.js?v=20261209r02" defer></script>
+<script src="corporate.js?v=20261210r01" defer></script>
 <script defer src="/js/consent-analytics.js?v=20261205r04"></script>
 <script>if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){});});}</script>
 </body>

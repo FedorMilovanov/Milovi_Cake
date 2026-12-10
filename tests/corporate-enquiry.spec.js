@@ -23,6 +23,7 @@ test('corporate enquiry keeps formats, invalid inputs and prices in sync', { tag
   await expect(total).toContainText(/75\s*000/);
   await format(page, 'Многоярусный торт').click();
   await expect(total).toContainText('индивидуальный расчёт');
+  await expect(page.locator('#briefTotalNote')).toContainText('Многоярусная конструкция');
 
   const pick = page.locator('[data-pick="Капкейки"]');
   const card = page.locator('.format').filter({ has: pick });
@@ -34,12 +35,14 @@ test('corporate enquiry keeps formats, invalid inputs and prices in sync', { tag
   await expect(page.locator('[data-group="format"][aria-pressed="true"]')).toHaveCount(1);
   await qty.fill('150');
   await expect(total).toContainText(/52\s*500/);
+  await expect(page.locator('#briefTotalNote')).toContainText('минимум 6 шт одного вкуса');
   await expect(preview).toContainText('Количество: 150 шт');
   await expect(preview).not.toContainText('Вес:');
   await qty.fill('6.5');
   await expect(qty).toHaveAttribute('aria-invalid', 'true');
   await expect(preview).toContainText('Количество: 6,5 шт (уточним');
   await expect(total).not.toContainText(/2\s*450/);
+  await expect(page.locator('#briefTotalNote')).toContainText('Укажите количество целым числом');
 
   await format(page, 'Торт').click();
   await expect(qty).toBeHidden();
@@ -60,6 +63,22 @@ test('corporate enquiry keeps formats, invalid inputs and prices in sync', { tag
   await expect(total).toContainText('уточним по числу гостей');
   await expect(preview).not.toContainText('Форма торта:');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.locator('#briefTotalNote')).toContainText('Число гостей нужно поправить');
+  // Document width alone misses overflow clipped by body. Inspect the price,
+  // wrapped note and all nonempty text fragments against their card.
+  await expect.poll(() => page.locator('#briefSummary').evaluate(card => {
+    const b = card.getBoundingClientRect();
+    for (const el of card.querySelectorAll('#briefTotal, #briefTotalNote, #briefTotalHint')) {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      for (const r of range.getClientRects()) {
+        if (r.width && (r.left < b.left - 1 || r.right > b.right + 1)) return false;
+      }
+    }
+    return true;
+  })).toBe(true);
+  await format(page, 'Десерты и наборы').click();
+  await expect(page.locator('#briefTotalNote')).toContainText('Павлова');
 });
 
 test('corporate enquiry hands off the same draft without changing contact URLs', { tag: '@pages-artifact' }, async ({ page }) => {
@@ -141,6 +160,12 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
   await page.locator('#briefContact').fill('SYNTHETIC_CORPORATE_MARKER');
   const text = await page.locator('#briefPreview').textContent();
   expect(text).toContain('SYNTHETIC_CORPORATE_MARKER');
+  await page.locator('#copyBrief').click();
+  await expect.poll(() => page.evaluate(() => window.__corporateWitness.copies.length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => window.__corporateWitness.copies.at(-1))).toBe(text);
+  await page.locator('#briefContact').press('Enter');
+  await expect.poll(() => page.evaluate(() => window.__corporateWitness.copies.length)).toBe(2);
+  await expect.poll(() => page.evaluate(() => window.__corporateWitness.copies.at(-1))).toBe(text);
   for (const id of ['tgLink', 'maxLink', 'waLink']) {
     const link = page.locator('#' + id);
     const before = await link.getAttribute('href');
@@ -163,4 +188,35 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
   await page.locator('#maxLink').click();
   await expect(page.locator('#briefStatus')).toContainText('Не удалось скопировать');
   await expect(page.locator('#briefPreview')).toContainText('SYNTHETIC_CORPORATE_MARKER');
+
+  // Native form submission must be impossible, even with a failed JS request.
+  const navigations = [];
+  page.on('request', request => {
+    if (request.isNavigationRequest()) navigations.push(request.url());
+  });
+  await page.route(/\/korporativnye-torty\/corporate\.js(?:\?|$)/, r => r.abort());
+  await page.goto(route);
+  const blockedUrl = page.url();
+  await expect(page.locator('#briefForm')).toBeDisabled();
+  await expect(page.locator('#briefContact')).toBeDisabled();
+  await expect(page.locator('#copyBrief')).toBeDisabled();
+  await expect(page.locator('#printBrief')).toBeDisabled();
+  await expect(page.locator('#briefUnavailable')).toBeVisible();
+  await expect(page.locator('#briefPreview')).toBeHidden();
+  await expect(page.locator('.brief-total')).toBeHidden();
+  await expect(page.locator('#briefInline')).toBeHidden();
+  expect(await page.locator('#briefForm').evaluate(el => ({
+    forms: el.querySelectorAll('form').length,
+    owner: el.closest('form') !== null,
+    named: el.querySelectorAll('[name]').length
+  }))).toEqual({ forms: 0, owner: false, named: 0 });
+  await page.locator('#briefContact').evaluate(el => { el.value = 'SYNTHETIC_BLOCKED_MARKER'; });
+  await page.locator('#copyBrief').evaluate(el => el.click());
+  await page.keyboard.press('Enter');
+  expect(page.url()).toBe(blockedUrl);
+  expect(navigations.filter(url => url.includes('SYNTHETIC_BLOCKED_MARKER'))).toEqual([]);
+  expect(await page.evaluate(() => window.__corporateWitness.copies)).toEqual([]);
+  for (const id of ['waLink', 'tgLink', 'maxLink']) {
+    await expect(page.locator('#' + id)).toBeEnabled();
+  }
 });
