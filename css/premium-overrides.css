@@ -1848,8 +1848,11 @@ button[disabled] {
     letter-spacing: .22em !important;
   }
   #mcSheet .mc-sheet-close {
-    width: 36px !important;
-    height: 36px !important;
+    width: 44px !important;
+    height: 44px !important;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
     background: rgba(201,147,74,.09) !important;
     border: 1px solid rgba(201,147,74,.16) !important;
     color: var(--brown-light,#6b4c38) !important;

@@ -2575,7 +2575,7 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
 /* [r04] Dark hero trust caption: preserve the warm editorial tone while giving the label a stable opaque contrast surface. */
 @media (min-width: 769px) {
   html[data-theme="dark"] body.mc-home .hero-trust .hero-trust-count {
-    color: #fff5df !important;
+    color: #fff5df;
     background: rgba(17, 10, 7, .90);
     border: 1px solid rgba(212, 167, 106, .22);
     border-radius: 999px;
@@ -2588,11 +2588,4 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
 }
 
 
-/* [r05] The More sheet close control must retain a 44px touch target in both themes. */
-#mcSheet .mc-sheet-close {
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  min-height: 44px !important;
-  flex: 0 0 44px !important;
-}
+
