@@ -255,6 +255,7 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
       });
       await expect(firstChannel).not.toBeFocused();
     }
+    const reducedMotionBaseline = await channels.first().evaluate(a => getComputedStyle(a).backgroundColor);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await channels.first().hover();
     await expect.poll(() => channels.first().evaluate(a =>
@@ -265,6 +266,7 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     // baseline starts from the idle background, not the previous hover tint.
     await page.mouse.move(1, 1);
     await expect.poll(() => channels.first().evaluate(a => a.matches(':hover'))).toBe(false);
+    await expect.poll(() => channels.first().evaluate(a => getComputedStyle(a).backgroundColor)).toBe(reducedMotionBaseline);
     await channels.first().evaluate(async a => {
       const transitions = a.getAnimations().filter(animation => animation.effect?.target === a);
       await Promise.all(transitions.map(animation => animation.finished));
