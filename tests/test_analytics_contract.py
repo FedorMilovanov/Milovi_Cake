@@ -1,0 +1,124 @@
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'scripts'))
+
+import analytics_contract as source_contract
+import audit_pages_artifact as artifact_contract
+
+
+class AnalyticsContractTest(unittest.TestCase):
+    def test_published_js_inventory_includes_corporate_and_service_worker(self):
+        paths = {path.relative_to(ROOT).as_posix() for path in source_contract.collect_runtime_js()}
+        self.assertIn('js/consent-analytics.js', paths)
+        self.assertIn('korporativnye-torty/corporate.js', paths)
+        self.assertIn('sw.js', paths)
+
+    def test_source_guard_catches_corporate_and_sw_provider_bypasses_only(self):
+        files = [
+            (ROOT / 'korporativnye-torty' / 'corporate.js',
+             'script.src = "https://googletagmanager.com/gtag/js?id=bad";'),
+            (ROOT / 'sw.js', 'const url = "https://mc.yandex.ru/metrika/tag.js";'),
+            (ROOT / 'js' / 'consent-analytics.js',
+             'script.src = "https://googletagmanager.com/gtag/js?id=approved";'),
+        ]
+        errors = []
+        source_contract.check_runtime_analytics_tokens(files, errors)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any('corporate.js' in error for error in errors))
+        self.assertTrue(any('sw.js' in error for error in errors))
+
+    def test_corporate_private_fields_and_containers_are_masked(self):
+        fields = (
+            'briefQty', 'briefDate', 'briefGuests', 'briefWeight',
+            'briefCompany', 'briefContact', 'briefComment',
+        )
+        controls = ''.join(
+            f'<input id="{field}" class="ym-disable-keys">'
+            if field != 'briefComment'
+            else '<textarea id="briefComment" class="ym-disable-keys"></textarea>'
+            for field in fields
+        )
+        markup = (
+            '<fieldset id="briefForm" class="ym-hide-content">' + controls + '</fieldset>'
+            '<pre id="briefPreview" class="ym-hide-content"></pre>'
+            '<div id="printBriefBlock" class="ym-hide-content"></div>'
+        )
+        errors = []
+        source_contract.check_private_fields(ROOT / 'korporativnye-torty' / 'index.html', markup, errors)
+        self.assertEqual(errors, [])
+
+    def test_corporate_private_field_mask_regression_is_detected(self):
+        fields = (
+            '<input id="briefQty" class="ym-disable-keys">',
+            '<input id="briefDate" class="ym-disable-keys">',
+            '<input id="briefGuests" class="ym-disable-keys">',
+            '<input id="briefWeight" class="ym-disable-keys">',
+            '<input id="briefCompany" class="ym-disable-keys">',
+            '<input id="briefContact" class="ym-disable-keys">',
+            '<textarea id="briefComment"></textarea>',
+        )
+        markup = (
+            '<fieldset id="briefForm" class="ym-hide-content">' + ''.join(fields) + '</fieldset>'
+            '<pre id="briefPreview" class="ym-hide-content"></pre>'
+            '<div id="printBriefBlock" class="ym-hide-content"></div>'
+        )
+        errors = []
+        source_contract.check_private_fields(ROOT / 'korporativnye-torty' / 'index.html', markup, errors)
+        self.assertTrue(any('unmasked private field briefComment' in error for error in errors))
+
+    def test_corporate_hidden_container_mask_regression_is_detected(self):
+        markup = (
+            '<fieldset id="briefForm" class="ym-hide-content">'
+            '<input id="briefQty" class="ym-disable-keys">'
+            '<input id="briefDate" class="ym-disable-keys">'
+            '<input id="briefGuests" class="ym-disable-keys">'
+            '<input id="briefWeight" class="ym-disable-keys">'
+            '<input id="briefCompany" class="ym-disable-keys">'
+            '<input id="briefContact" class="ym-disable-keys">'
+            '<textarea id="briefComment" class="ym-disable-keys"></textarea></fieldset>'
+            '<pre id="briefPreview"></pre>'
+            '<div id="printBriefBlock" class="ym-hide-content"></div>'
+        )
+        errors = []
+        source_contract.check_private_fields(ROOT / 'korporativnye-torty' / 'index.html', markup, errors)
+        self.assertTrue(any('unmasked private container briefPreview' in error for error in errors))
+
+    def test_dynamic_corporate_clipboard_textarea_keeps_both_replay_masks(self):
+        errors = []
+        source_contract.check_corporate_runtime_mask(
+            "var ta = document.createElement('textarea'); "
+            "ta.className = 'ym-hide-content ym-disable-keys';",
+            errors,
+        )
+        self.assertEqual(errors, [])
+        errors = []
+        source_contract.check_corporate_runtime_mask(
+            "var ta = document.createElement('textarea'); ta.className = 'ym-disable-keys';",
+            errors,
+        )
+        self.assertTrue(any('generated clipboard textarea' in error for error in errors))
+
+    def test_pages_artifact_guard_scans_published_js_and_exempts_only_loader(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            site = Path(temporary)
+            (site / 'js').mkdir()
+            (site / 'korporativnye-torty').mkdir()
+            (site / 'js' / 'consent-analytics.js').write_text(
+                'googletagmanager.com/gtag/js', encoding='utf-8')
+            (site / 'korporativnye-torty' / 'corporate.js').write_text(
+                'googletagmanager.com/gtag/js', encoding='utf-8')
+            (site / 'sw.js').write_text(
+                'mc.yandex.ru/metrika/tag.js', encoding='utf-8')
+            errors = []
+            artifact_contract.check_runtime_javascript(site, errors)
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any('corporate.js' in error for error in errors))
+            self.assertTrue(any('sw.js' in error for error in errors))
+
+
+if __name__ == '__main__':
+    unittest.main()

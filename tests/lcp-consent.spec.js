@@ -45,7 +45,7 @@ async function instrumentLcpObservers(page, captureCandidate = false) {
   }, captureCandidate);
 }
 
-test('first-visit bento LCP is buffered but sent exactly once only after opt-in', async ({ page }) => {
+test('first-visit bento LCP is buffered but sent exactly once only after opt-in', { tag: '@pages-artifact' }, async ({ page }) => {
   await instrumentLcpObservers(page, true);
   const vendors = await prepare(page, null);
   await page.goto(productionURL('/bento-torty/'), { waitUntil: 'load' });

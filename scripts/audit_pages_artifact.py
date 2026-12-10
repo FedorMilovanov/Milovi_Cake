@@ -40,6 +40,20 @@ FORBIDDEN_ANALYTICS = (
 )
 
 
+def check_runtime_javascript(site: Path, errors: list[str]) -> None:
+    """Inspect every JavaScript file that will actually be published to Pages."""
+    for path in sorted(site.rglob('*.js')):
+        relative = path.relative_to(site).as_posix()
+        if relative == 'js/consent-analytics.js':
+            continue
+        text = path.read_text('utf-8', errors='replace').lower()
+        for token in FORBIDDEN_ANALYTICS:
+            if token.lower() in text:
+                errors.append(
+                    f'{relative}: direct analytics token leaked into runtime JavaScript: {token}'
+                )
+
+
 class RefParser(HTMLParser):
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
@@ -168,6 +182,8 @@ def main() -> int:
         for attr, ref in parser.refs:
             if not local_target_exists(page, ref):
                 errors.append(f'{relative}: broken local {attr}={ref!r}')
+
+    check_runtime_javascript(SITE, errors)
 
     try:
         root = ET.fromstring((SITE / 'sitemap.xml').read_text('utf-8'))
