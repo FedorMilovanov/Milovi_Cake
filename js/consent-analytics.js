@@ -10,6 +10,8 @@
   var STORAGE_KEY = 'milovi_analytics_consent_v1';
   var GA_ID = 'G-94ZZ5B8YNY';
   var YM_ID = 106945185;
+  // Transport belongs exclusively to the canonical production HTTPS origin.
+  var productionOrigin = location.origin === 'https://milovicake.ru';
   var mobileMq = window.matchMedia('(max-width: 768px)');
   var state = readChoice();
   var consentAtNavigation = state === 'granted';
@@ -118,7 +120,7 @@
   }
 
   function loadAnalytics() {
-    if (loaded || state !== 'granted') return;
+    if (!productionOrigin || loaded || state !== 'granted') return;
     loaded = true;
     window['ga-disable-' + GA_ID] = false;
     loadGoogleAnalytics();
@@ -164,7 +166,7 @@
       window.removeEventListener('keydown', onInput, true);
       capture(observer.takeRecords());
       observer.disconnect();
-      if (state !== 'granted' || !candidate || typeof window.gtag !== 'function') return;
+      if (!productionOrigin || state !== 'granted' || !candidate || typeof window.gtag !== 'function') return;
 
       var lcp = Math.round(candidate.startTime);
       var release = document.querySelector('meta[name="milovi-release-sha"]')?.content;
@@ -217,7 +219,7 @@
   }
 
   function sendGoal(name, params) {
-    if (state !== 'granted') return;
+    if (!productionOrigin || state !== 'granted') return;
     var payload = params || { path: location.pathname };
     if (typeof window.ym === 'function') {
       try { window.ym(YM_ID, 'reachGoal', name, payload); } catch (_) {}
@@ -530,7 +532,7 @@
     saveChoice(value);
     syncDialog();
     if (value === 'granted') {
-      window['ga-disable-' + GA_ID] = false;
+      window['ga-disable-' + GA_ID] = !productionOrigin;
       loadAnalytics();
       closeDialog();
       return;
@@ -552,8 +554,8 @@
       saveChoice('denied');
       openDialog(true);
     }
+    window['ga-disable-' + GA_ID] = !productionOrigin || state !== 'granted';
     if (state === 'granted') loadAnalytics();
-    else window['ga-disable-' + GA_ID] = true;
     syncDialog();
   }
 

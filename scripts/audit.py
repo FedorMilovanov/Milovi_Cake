@@ -111,6 +111,7 @@ DEV_TOOLING_JS = {
     "tests/cart-accessibility.spec.js",
     "tests/lead-handoff.spec.js",
     "tests/corporate-enquiry.spec.js",
+    "tests/analytics-origin.spec.js",
     "tests/lcp-consent.spec.js",
     "tests/video-posters.spec.js",
     "tests/contrast-regressions.spec.js",

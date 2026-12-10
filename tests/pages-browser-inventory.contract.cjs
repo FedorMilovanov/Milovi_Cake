@@ -23,7 +23,8 @@ test('real pinned Playwright inventory and same-count negative controls', () => 
     entry.status = 'expected';
     entry.results = [{ status: 'passed' }];
   }
-  report.stats = { expected: 34, skipped: 0, flaky: 0, unexpected: 0 };
+  const expectedCases = specs(report.suites).reduce((total, spec) => total + spec.tests.length, 0);
+  report.stats = { expected: expectedCases, skipped: 0, flaky: 0, unexpected: 0 };
   // This is a status fixture, not evidence that the site ran in a browser.
   checkReport(report);
   const cases = [
@@ -33,6 +34,7 @@ test('real pinned Playwright inventory and same-count negative controls', () => 
     r => { specs(r.suites)[0].tests[0].status = 'skipped'; },
     r => { specs(r.suites)[0].tests[0].results.push({ status: 'passed' }); },
     r => { r.stats.flaky = 1; },
+    r => { r.stats.expected += 1; },
   ];
   for (const mutate of cases) {
     const bad = structuredClone(report);

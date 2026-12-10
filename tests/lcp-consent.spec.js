@@ -1,4 +1,5 @@
-const { test, expect } = require('@playwright/test');
+const { expect } = require('@playwright/test');
+const { productionTest: test, productionURL } = require('./analytics-origin.fixture.cjs');
 
 async function prepare(page, consent) {
   await page.addInitScript((choice) => {
@@ -44,10 +45,10 @@ async function instrumentLcpObservers(page, captureCandidate = false) {
   }, captureCandidate);
 }
 
-test('first-visit bento LCP is buffered but sent exactly once only after opt-in', async ({ page }) => {
+test('first-visit bento LCP is buffered but sent exactly once only after opt-in', { tag: '@pages-artifact' }, async ({ page }) => {
   await instrumentLcpObservers(page, true);
   const vendors = await prepare(page, null);
-  await page.goto('/bento-torty/', { waitUntil: 'load' });
+  await page.goto(productionURL('/bento-torty/'), { waitUntil: 'load' });
   await expect(page.locator('.mc-consent-overlay')).toHaveClass(/is-open/);
   await expect.poll(() => page.evaluate(() => window.__rawLcpBeforeConsent.length)).toBeGreaterThan(0);
   expect(await page.evaluate(() => window.__siteLcpObservers)).toBe(0);
@@ -88,7 +89,7 @@ test('first-visit bento LCP is buffered but sent exactly once only after opt-in'
 test('denied homepage never starts analytics or sends a performance event', async ({ page }) => {
   await instrumentLcpObservers(page);
   const vendors = await prepare(page, 'denied');
-  await page.goto('/', { waitUntil: 'load' });
+  await page.goto(productionURL('/'), { waitUntil: 'load' });
   await page.evaluate(() => {
     document.body.dispatchEvent(new Event('pointerdown', { bubbles: true }));
     window.dispatchEvent(new Event('pagehide'));
@@ -101,14 +102,14 @@ test('denied homepage never starts analytics or sends a performance event', asyn
 
 test('grant on an unrelated page does not create an LCP event', async ({ page }) => {
   await prepare(page, 'granted');
-  await page.goto('/privacy/', { waitUntil: 'load' });
+  await page.goto(productionURL('/privacy/'), { waitUntil: 'load' });
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
   expect(await vitalEvents(page)).toEqual([]);
 });
 
 test('revoking consent before LCP finalization never sends an event', async ({ page }) => {
   await prepare(page, 'granted');
-  await page.goto('/', { waitUntil: 'load' });
+  await page.goto(productionURL('/'), { waitUntil: 'load' });
   const reloaded = page.waitForEvent('load');
   await page.evaluate(() => setTimeout(() => window.MiloviConsent.deny(), 0));
   await reloaded;
@@ -129,7 +130,7 @@ test('an entry after an earlier hidden state is not a visible-load LCP', async (
     }).observe({ type: 'largest-contentful-paint', buffered: true });
   });
   await prepare(page, 'granted');
-  await page.goto('/bento-torty/', { waitUntil: 'load' });
+  await page.goto(productionURL('/bento-torty/'), { waitUntil: 'load' });
   await expect.poll(() => page.evaluate(() => window.__rawLcp.length)).toBeGreaterThan(0);
   await page.locator('.lp-visual img').click({ force: true });
   await page.evaluate(() => window.dispatchEvent(new Event('pagehide')));
@@ -149,7 +150,7 @@ test('prerendered pages do not misreport pre-activation time as visible LCP', as
     }).observe({ type: 'largest-contentful-paint', buffered: true });
   });
   await prepare(page, 'granted');
-  await page.goto('/', { waitUntil: 'load' });
+  await page.goto(productionURL('/'), { waitUntil: 'load' });
   await expect.poll(() => page.evaluate(() => window.__rawLcp.length)).toBeGreaterThan(0);
   // Фото героя на телефоне скрыто редакционной раскладкой, поэтому доверенный
   // клик делаем по заголовку героя — он виден на всех ширинах.
@@ -162,7 +163,7 @@ test('prerendered pages do not misreport pre-activation time as visible LCP', as
 
 test('returning opt-in homepage sends a single LCP when interaction ends it', async ({ page }) => {
   await prepare(page, 'granted');
-  await page.goto('/', { waitUntil: 'load' });
+  await page.goto(productionURL('/'), { waitUntil: 'load' });
   await page.evaluate(() => {
     document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));

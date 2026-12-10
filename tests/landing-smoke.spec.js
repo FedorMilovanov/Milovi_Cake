@@ -1,4 +1,13 @@
 const { test, expect } = require('@playwright/test');
+const { productionTest, productionURL } = require('./analytics-origin.fixture.cjs');
+
+// Consent-granted visual smoke cases run on localhost. Block real provider
+// hosts at the context boundary so CI cannot write synthetic GA4/Yandex data
+// even if the production-origin guard regresses.
+const ANALYTICS_PROVIDER_URL = /^(?:https:\/\/(?:[a-z0-9-]+\.)*(?:googletagmanager\.com|google-analytics\.com|doubleclick\.net)\/|https:\/\/mc\.yandex\.(?:ru|com)\/)/i;
+test.beforeEach(async ({ page }) => {
+  await page.context().route(ANALYTICS_PROVIDER_URL, route => route.abort('blockedbyclient'));
+});
 
 async function weddingWhatsAppUrl(page) {
   const link = page.locator('#wedBrief .btn-hero-wa');
@@ -2903,7 +2912,7 @@ for (const route of ['/prigorody/', '/certificates/', '/call/']) {
 }
 
 for (const route of ['/', '/prigorody/gatchina/']) {
-  test('contact form recovers blocked and oversized WhatsApp drafts privately on ' + route, async ({page}, testInfo) => {
+  productionTest('contact form recovers blocked and oversized WhatsApp drafts privately on ' + route, async ({page}, testInfo) => {
     const mobile = testInfo.project.name.includes('mobile');
     const theme = mobile ? 'dark' : 'light';
     await page.setViewportSize({width:mobile ? 320 : 1440,height:844});
@@ -2923,7 +2932,7 @@ for (const route of ['/', '/prigorody/gatchina/']) {
       };
     },theme);
     await page.route(/(?:googletagmanager\.com|google-analytics\.com|mc\.yandex\.ru|wa\.me|whatsapp\.com)/,route=>route.abort());
-    await page.goto(route,{waitUntil:'domcontentloaded'});
+    await page.goto(productionURL(route),{waitUntil:'domcontentloaded'});
     const form=page.locator('#fphone').locator('xpath=ancestor::form'),send=form.locator('button[type=submit]');
     const marker='SYNTHETIC_CONTACT_TEST';
     await page.locator('#fname').fill(marker);
