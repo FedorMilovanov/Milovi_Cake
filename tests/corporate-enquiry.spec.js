@@ -156,7 +156,9 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
   for (const id of ['tgLink', 'maxLink', 'waLink']) {
     await expect(page.locator('#' + id)).toHaveClass(/\bym-disable-tracklink\b/);
   }
-  await expect(page.locator('#briefContact')).toHaveClass(/\bym-disable-keys\b/);
+  for (const id of ['briefQty', 'briefDate', 'briefGuests', 'briefWeight', 'briefCompany', 'briefContact', 'briefComment']) {
+    await expect(page.locator('#' + id)).toHaveClass(/\bym-disable-keys\b/);
+  }
   await page.locator('#briefContact').fill('SYNTHETIC_CORPORATE_MARKER');
   const text = await page.locator('#briefPreview').textContent();
   expect(text).toContain('SYNTHETIC_CORPORATE_MARKER');
