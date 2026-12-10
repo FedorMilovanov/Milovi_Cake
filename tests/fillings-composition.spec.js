@@ -28,6 +28,7 @@ async function openCalc(page, width, height) {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => document.getElementById('fillings')?.scrollIntoView({ block: 'center' }));
   await expect(page.locator('#calcFill .calc-opt').first()).toBeAttached();
+  await expect(page.locator('#fillPopup, #fillOverlay, #fillSheetSelect')).toHaveCount(0);
   await page.waitForTimeout(300);
 }
 
@@ -134,6 +135,7 @@ test('suburb pages show the same composition panel as the home page', async ({ p
   await page.goto('/prigorody/pushkin/', { waitUntil: 'domcontentloaded' });
   await page.evaluate(() => document.getElementById('fillings')?.scrollIntoView({ block: 'center' }));
   await expect(page.locator('#calcFill .calc-opt').first()).toBeAttached();
+  await expect(page.locator('#fillPopup, #fillOverlay, #fillSheetSelect')).toHaveCount(0);
   await page.waitForTimeout(300);
 
   const initial = await readPanel(page);

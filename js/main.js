@@ -1517,13 +1517,7 @@ window.addEventListener('pageshow', function(e) {
   if (e.persisted) {
     closeCalcPanel();
     _cartForceClose();
-    document.body.dataset.lockCount = '0';
-    document.body.style.overflow = ''; document.documentElement.style.overflow = '';
-    if (document.body.classList.contains('fill-open-ios')) { document.body.classList.remove('fill-open-ios'); document.body.style.top = ''; document.body.style.position = ''; }
-    document.body.classList.remove('fill-open');
-    var fillPopup = document.getElementById('fillPopup'), fillOverlay = document.getElementById('fillOverlay');
-    if (fillPopup) fillPopup.classList.remove('open');
-    if (fillOverlay) fillOverlay.classList.remove('open');
+    if (typeof window.closeMcSheet === 'function') window.closeMcSheet();
   }
 });
 
@@ -2604,7 +2598,7 @@ function selectOpt(el, groupId) {
   if (!opt) return;
   const _fillGroups = ['calcFill', 'calcFillBento', 'calcFill3d', 'calcDecor'];
   const _isFillPick = _fillGroups.indexOf(groupId) !== -1;
-  const _isMobileSheet = _isFillPick && window.innerWidth < 768;
+  const _isMobileFillPick = _isFillPick && window.innerWidth < 768;
 
   /* [r34] Общая часть выбора — одна на мобильный и десктопный путь.
      Раньше мобильная ветка уходила в return до синхронизации панели, и на
@@ -2619,7 +2613,7 @@ function selectOpt(el, groupId) {
   const inner = opt.querySelector('.opt-inner');
   if (inner) { inner.classList.remove('rubber-click'); void inner.offsetWidth; inner.classList.add('rubber-click'); inner.addEventListener('animationend', () => inner.classList.remove('rubber-click'), { once: true }); }
 
-  if (_isMobileSheet) {
+  if (_isMobileFillPick) {
     updateCalc && updateCalc();
     showFillToast(opt, groupId);
     return;
@@ -2706,29 +2700,6 @@ function showBentoWeightToast(text) {
 // FILL BOTTOM SHEET
 // ══════════════════════════════════════════
 
-let _fillSheetPendingEl = null, _fillSheetPendingGroupId = null;
-
-function _fillPopupRender(optEl) {
-  if (!optEl) return;
-  const title = optEl.querySelector('.opt-label')?.textContent?.trim() || '';
-  const desc = fillDescOf(optEl) || (optEl.dataset.desc || '');
-  const tagEls = optEl.querySelectorAll('.fill-tag');
-  const tagsHTML = Array.from(tagEls).map(t => { const cls = t.classList.contains('hit') ? 'tag-hit' : t.classList.contains('nuts') ? 'tag-nuts' : ''; return `<span class="fill-sheet-tag ${cls}">${t.textContent.trim()}</span>`; }).join('');
-  const _fillSheetTagsEl = document.getElementById('fillSheetTags'), _fillPopupTitleEl = document.getElementById('fillPopupTitle'), _fillPopupTextEl = document.getElementById('fillPopupText');
-  if (_fillSheetTagsEl) _fillSheetTagsEl.innerHTML = tagsHTML;
-  if (_fillPopupTitleEl) _fillPopupTitleEl.textContent = title;
-  if (_fillPopupTextEl) _fillPopupTextEl.textContent = desc;
-  const groupId = _fillSheetPendingGroupId || 'calcFill';
-  const allOpts = Array.from(document.querySelectorAll(`#${groupId} .calc-opt`));
-  const idx = allOpts.indexOf(optEl), total = allOpts.length;
-  const counterEl = document.getElementById('fillNavCounter'), prevBtn = document.getElementById('fillNavPrev'), nextBtn = document.getElementById('fillNavNext');
-  if (counterEl) counterEl.textContent = total > 1 ? `${idx + 1} / ${total}` : '';
-  if (prevBtn) prevBtn.disabled = (idx <= 0);
-  if (nextBtn) nextBtn.disabled = (idx >= total - 1);
-  const selectBtn = document.getElementById('fillSheetSelect');
-  if (selectBtn) selectBtn.textContent = (groupId === 'calcDecor') ? 'Выбрать оформление' : 'Выбрать начинку';
-}
-
 // ── Раскрывающаяся панель стоимости ──
 function toggleCalcPanel() {
   if (window.innerWidth > 560) return;
@@ -2785,55 +2756,6 @@ function showFillToast(optEl, groupId) {
   live.textContent = title ? ('Выбрано: ' + title + (desc ? '. ' + desc : '')) : '';
 }
 
-function closeFillPopup() {
-  const popup = document.getElementById('fillPopup'), overlay = document.getElementById('fillOverlay');
-  // [r31] Та же причина, что у closeLightbox: не открытую шторку не закрываем,
-  // иначе Escape снимает чужой lock и тело разблокируется под корзиной.
-  if (!popup || !popup.classList.contains('open')) return;
-  if (popup) popup.classList.remove('open');
-  if (overlay) overlay.classList.remove('open');
-  document.body.classList.remove('fill-open');
-  unlockBody();
-  var _mcNavFill = document.getElementById('mcNav');
-  if (_mcNavFill) { _mcNavFill.classList.remove('mc-nav--hidden'); document.body.classList.remove('mc-nav-hidden'); }
-  _fillSheetPendingEl = null; _fillSheetPendingGroupId = null;
-  if (popup) { popup.style.transform = ''; popup.style.willChange = 'auto'; }
-}
-
-function confirmFillSelection() {
-  if (_fillSheetPendingEl) {
-    const groupId = _fillSheetPendingGroupId || 'calcFill';
-    document.querySelectorAll(`#${groupId} .calc-opt`).forEach(o => o.classList.remove('selected'));
-    _fillSheetPendingEl.classList.add('selected');
-    const inner = _fillSheetPendingEl.querySelector('.opt-inner');
-    if (inner) { inner.classList.remove('rubber-click'); void inner.offsetWidth; inner.classList.add('rubber-click'); inner.addEventListener('animationend', () => inner.classList.remove('rubber-click'), { once: true }); }
-    updateCalc();
-  }
-  closeFillPopup();
-  setTimeout(() => { const result = document.getElementById('calcResult'); if (result) result.closest('.calc-result')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 200);
-}
-
-function navigateFill(dir) {
-  if (!_fillSheetPendingEl || !_fillSheetPendingGroupId) return;
-  const allOpts = Array.from(document.querySelectorAll(`#${_fillSheetPendingGroupId} .calc-opt`));
-  const idx = allOpts.indexOf(_fillSheetPendingEl), next = allOpts[idx + dir];
-  if (!next) return;
-  _fillSheetPendingEl = next;
-  _fillPopupRender(next);
-}
-
-(function initSheetSwipe() {
-  const popup = document.getElementById('fillPopup'), handle = document.getElementById('fillSheetHandle');
-  if (!popup || !handle) return;
-  let startY = 0, currentY = 0, dragging = false;
-  function onStart(e) { startY = e.touches ? e.touches[0].clientY : e.clientY; currentY = 0; dragging = true; popup.classList.add('dragging'); }
-  function onMove(e) { if (!dragging) return; const y = e.touches ? e.touches[0].clientY : e.clientY; currentY = Math.max(0, y - startY); popup.style.transform = `translateY(${currentY}px)`; const overlay = document.getElementById('fillOverlay'); if (overlay) overlay.style.opacity = Math.max(0, 1 - currentY / 220); }
-  function onEnd() { if (!dragging) return; dragging = false; popup.classList.remove('dragging'); popup.style.transform = ''; const overlay = document.getElementById('fillOverlay'); if (overlay) overlay.style.opacity = ''; if (currentY > 100) closeFillPopup(); currentY = 0; }
-  handle.addEventListener('touchstart', onStart, { passive: true }); handle.addEventListener('touchmove', onMove, { passive: true }); handle.addEventListener('touchend', onEnd, { passive: true });
-  const overlayEl = document.getElementById('fillOverlay');
-  if (overlayEl) { overlayEl.addEventListener('click', closeFillPopup); overlayEl.addEventListener('touchend', () => { closeFillPopup(); }, { passive: true }); }
-})();
-
 // [r18] Unified keydown — всё в одном обработчике
 document.addEventListener('keydown', e => {
   if (e.key === 'ArrowRight') lbNavigate(1);
@@ -2841,7 +2763,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     if (typeof closeLightbox === 'function') closeLightbox();
     if (typeof lbIsOpen !== 'undefined' && lbIsOpen && typeof closeLB === 'function') closeLB();
-    closeFillPopup(); closeCalcPanel();
+    closeCalcPanel();
     const _cartDr = document.getElementById('cartDrawer');
     if (_cartDr && _cartDr.classList.contains('open')) closeCart();
   }
@@ -3446,11 +3368,9 @@ window.buildWA = buildWA;
 window.changeQty = changeQty;
 window.clearCart = clearCart;
 window.closeCart = closeCart;
-window.closeFillPopup = closeFillPopup;
 window.closeLightbox = closeLightbox;
 window.closeMobileMenu = closeMobileMenu;
 window.closeReviewsModal = closeReviewsModal;
-window.confirmFillSelection = confirmFillSelection;
 window.goBackToCart = goBackToCart;
 window.goToFormStep = goToFormStep;
 window.enforceSingleSelected = enforceSingleSelected;
@@ -3465,7 +3385,6 @@ window.goTo = function(n, skipTypewriter) { if (typeof reviewsGoTo === 'function
 window.scrollToProduct = scrollToProduct;
 window.lbNavigate = lbNavigate;
 window.navigateToStep = navigateToStep;
-window.navigateFill = navigateFill;
 window.openCart = openCart;
 window.openChatLightbox = openChatLightbox;
 window.openLightbox = openLightbox;
@@ -3759,7 +3678,7 @@ if (typeof updateCalcCartBadge === 'function') {
   }
   function setPtrPos(dy) { var d = Math.min(dy, PTR_MAX); var progress = d / PTR_THRESHOLD; ptrIndicator.style.transform = 'translateY('+(d-56)+'px)'; ptrIndicator.style.background = 'rgba(28,20,16,'+Math.min(progress*0.85,0.85)+')'; ptrLabel.textContent = d >= PTR_THRESHOLD ? 'Отпусти' : 'Потяни ещё'; ptrSpinner.style.opacity = Math.min(progress,1); if (d >= PTR_THRESHOLD) ptrSpinner.classList.add('ptr-spinning'); else ptrSpinner.classList.remove('ptr-spinning'); }
   function ptrRelease(dy) { ptrActive = false; document.body.style.overscrollBehaviorY = ''; if (dy >= PTR_THRESHOLD && !ptrBusy) { ptrBusy = true; setPtrPos(PTR_MAX); ptrSpinner.classList.add('ptr-spinning'); ptrLabel.textContent = 'Обновляем...'; vibe([8,40,8]); /* [r34] «Обновлено» показываем только если кто-то реально взял обновление на себя (ptr:refresh с preventDefault). Иначе — честный перезапуск страницы: раньше плашка успевала соврать «✓ Обновлено» за 1.5 с до reload. */ setTimeout(function() { var ev = new CustomEvent('ptr:refresh', { bubbles: true, cancelable: true }); if (document.dispatchEvent(ev)) { ptrSpinner.classList.remove('ptr-spinning'); ptrLabel.textContent = '✓ Обновлено'; ptrIndicator.style.transition = 'transform 0.4s ease, background 0.4s ease'; ptrIndicator.style.transform = 'translateY(-56px)'; ptrIndicator.style.background = 'transparent'; setTimeout(function() { ptrIndicator.style.transition = 'none'; ptrBusy = false; }, 500); return; } window.location.reload(); }, 600); } else { ptrIndicator.style.transition = 'transform 0.3s ease, background 0.3s ease'; ptrIndicator.style.transform = 'translateY(-56px)'; ptrIndicator.style.background = 'transparent'; setTimeout(function() { ptrIndicator.style.transition = 'none'; }, 350); } }
-  document.addEventListener('touchstart', function(e) { if (ptrBusy) return; var sy = window.scrollY; if (sy > 16 || sy < 0) return; _ensurePtrIndicator(); if (document.body.classList.contains('cart-open')||document.body.classList.contains('fill-open')||document.body.classList.contains('menu-open')) return; var _lb = document.getElementById('lightbox'); if (_lb && _lb.classList.contains('open')) return; var _rm = document.getElementById('reviewsModal'); if (_rm && _rm.classList.contains('open')) return; ptrStartY = e.touches[0].clientY; ptrCurrent = 0; ptrActive = true; document.body.style.overscrollBehaviorY = 'none'; }, { passive: true });
+  document.addEventListener('touchstart', function(e) { if (ptrBusy) return; var sy = window.scrollY; if (sy > 16 || sy < 0) return; _ensurePtrIndicator(); if (document.body.classList.contains('cart-open')||document.body.classList.contains('menu-open')) return; var _lb = document.getElementById('lightbox'); if (_lb && _lb.classList.contains('open')) return; var _rm = document.getElementById('reviewsModal'); if (_rm && _rm.classList.contains('open')) return; ptrStartY = e.touches[0].clientY; ptrCurrent = 0; ptrActive = true; document.body.style.overscrollBehaviorY = 'none'; }, { passive: true });
   document.addEventListener('touchmove', function(e) { if (!ptrActive) return; var dy = e.touches[0].clientY - ptrStartY; if (dy < 0) { ptrActive = false; document.body.style.overscrollBehaviorY = ''; return; } ptrCurrent = dy; setPtrPos(dy * 0.55); }, { passive: true });
   document.addEventListener('touchend', function() { if (!ptrActive) return; ptrRelease(ptrCurrent * 0.55); }, { passive: true });
 })();

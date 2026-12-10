@@ -2225,7 +2225,7 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
 /* ═══ [r35] Пустой состав в шторке начинки ═══
    У бенто и 3D описаний нет (см. отчёт, контентный HOLD). Раньше шторка
    показывала пустой блок с отступами — теперь он не занимает места. */
-#fillPopupText:empty { display: none; }
+
 
 /* r27 approved messenger design — home desktop only. Original protected ring lettering and
  * brand SVG remain; circular button chrome is visually removed on home. */
@@ -2294,17 +2294,14 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
    ═══════════════════════════════════════════════════════════════════════════ */
 body.cart-open .hero--visible.hero--motion-ready .hero-photo-bg img,
 body.mc-nav-hidden .hero--visible.hero--motion-ready .hero-photo-bg img,
-body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img,
 body.cart-open .vstrip-track,
-body.mc-nav-hidden .vstrip-track,
-body.fill-open .vstrip-track {
+body.mc-nav-hidden .vstrip-track{
   animation-play-state: paused;
 }
 
 /* Пауза не должна держать GPU-слой: will-change снимается вместе с анимацией. */
 body.cart-open .hero--visible.hero--motion-ready .hero-photo-bg img,
-body.mc-nav-hidden .hero--visible.hero--motion-ready .hero-photo-bg img,
-body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
+body.mc-nav-hidden .hero--visible.hero--motion-ready .hero-photo-bg img{
   will-change: auto;
 }
 

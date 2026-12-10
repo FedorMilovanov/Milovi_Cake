@@ -507,11 +507,7 @@
 }
 
 
-[data-theme="dark"] .fill-popup,
-[data-theme="dark"] #fillPopup {
-  background: var(--card-bg) !important;
-  border-color: rgba(212,167,106,0.14) !important;
-}[data-theme="dark"] .cookie-banner{
+[data-theme="dark"] .cookie-banner{
   background: var(--card-bg) !important;
   border-color: rgba(212,167,106,0.16) !important;
   color: var(--text-muted) !important;

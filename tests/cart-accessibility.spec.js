@@ -125,7 +125,7 @@ test('home calculator hints retain AA contrast in both themes', async ({ page })
     // только сам текст «Выбрать торт», его и меряем.
     for (const selector of ['.calc-type-card.selected .calc-type-hint',
       '.calc-type-card:not(.selected) .calc-type-hint', '#guestsPopup',
-      '.hero .btn-primary--hero', '#fillSheetSelect']) {
+      '.hero .btn-primary--hero', '#calcFill .calc-opt:not(.selected) .opt-label']) {
       expect(await contrast(page, selector), `${theme} ${selector}`).toBeGreaterThanOrEqual(4.5);
     }
     await page.locator('.hero .btn-primary--hero').hover();

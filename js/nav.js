@@ -487,7 +487,6 @@
       // Не открываем если другие оверлеи активны
       var body = document.body;
       if (body.classList.contains('cart-open') ||
-          body.classList.contains('fill-open') ||
           body.classList.contains('menu-open')) return;
       isOpen = true;
       sheet.classList.add('mc-open');
@@ -696,19 +695,7 @@
       if (m.type === 'attributes' && m.attributeName === 'class') {
         var b = document.body;
         if (b.classList.contains('cart-open') || b.classList.contains('menu-open')) {
-          var s = document.getElementById('mcSheet');
-          var bd = document.getElementById('mcBackdrop');
-          var mb = document.getElementById('mcMoreBtn');
-                if (s && s.classList.contains('mc-open')) {
-                    s.classList.remove('mc-open');
-                    if (bd) bd.classList.remove('mc-open');
-                    if (mb) { mb.setAttribute('aria-expanded','false'); mb.classList.remove('mc-active'); }
-                    if (b.dataset.mcSheetOpen) {
-                        if (typeof window.unlockBody === 'function') window.unlockBody();
-                        else b.style.overflow = '';
-                        delete b.dataset.mcSheetOpen;
-                    }
-                }
+          if (typeof window.closeMcSheet === 'function') window.closeMcSheet();
         }
       }
     });
@@ -719,13 +706,13 @@
   // [r31] Что-то реально открыто сейчас? Тогда ничего не «аварийно» сбрасываем.
   function isOverlayOpen() {
     var b = document.body;
-    if (b.classList.contains('cart-open') || b.classList.contains('fill-open') || b.classList.contains('fill-open-ios') || b.classList.contains('menu-open')) return true;
+    if (b.classList.contains('cart-open') || b.classList.contains('menu-open') || b.classList.contains('mc-consent-open') || b.dataset.mcSheetOpen) return true;
     var d = document.getElementById('cartDrawer');
     if (d && d.classList.contains('open')) return true;
-    var p = document.getElementById('fillPopup');
-    if (p && p.classList.contains('open')) return true;
     var lb = document.getElementById('lightbox');
     if (lb && lb.classList.contains('open')) return true;
+    var reviewLightbox = document.getElementById('lbOverlay');
+    if (reviewLightbox && reviewLightbox.classList.contains('active')) return true;
     var rm = document.getElementById('reviewsModal');
     if (rm && rm.classList.contains('open')) return true;
     return false;
@@ -740,7 +727,6 @@
       document.documentElement.style.overflow = '';
       delete document.body.dataset.mcSheetOpen;
     }
-    // Убрать position:fixed если вдруг застрял (fill-open-ios bug)
     if (document.body.style.position === 'fixed') {
       document.body.style.position = '';
       document.body.style.top = '';
@@ -749,12 +735,6 @@
     document.documentElement.style.overflow = '';
     document.body.style.overflow = '';
     document.body.dataset.lockCount = '0';
-    // FIX: clean fill-open-ios state on bfcache restore
-    if (document.body.classList.contains('fill-open-ios')) {
-      document.body.classList.remove('fill-open-ios');
-      document.body.style.top = '';
-      document.body.style.position = '';
-    }
     var s = document.getElementById('mcSheet');
     var b = document.getElementById('mcBackdrop');
     if (s) s.classList.remove('mc-open');
@@ -850,30 +830,47 @@
       if (backdrop) backdrop.setAttribute('aria-hidden', 'true');
     }
 
-    document.addEventListener('pointerdown', function(e){
+    // Capture keyboard and pointer activation before the owner opens the sheet.
+    document.addEventListener('click', function(e){
       var trigger = e.target && e.target.closest ? e.target.closest('#mcMoreBtn') : null;
-      if (trigger) lastTrigger = trigger;
-    }, { passive: true });
+      if (trigger && !sheetOpen()) lastTrigger = trigger;
+    }, true);
+
+    function anotherOverlayOpen(){
+      var b = document.body.classList;
+      return b.contains('cart-open') || b.contains('menu-open') ||
+        b.contains('mc-consent-open') ||
+        !!q('lbOverlay')?.classList.contains('active') ||
+        ['lightbox', 'reviewsModal'].some(function(id){
+          var el = q(id);
+          return el && el.classList.contains('open');
+        });
+    }
 
     function syncSheetState(){
       var sheet = q('mcSheet');
       var backdrop = q('mcBackdrop');
       var open = sheetOpen();
-      if (sheet) sheet.setAttribute('aria-hidden', open ? 'false' : 'true');
-      if (backdrop) backdrop.setAttribute('aria-hidden', 'true');
-      // При открытии листа строки-ссылки должны сразу показать текущую секцию.
-      if (open) syncActiveRows();
-
       clearTimeout(closeFocusTimer);
+      if (backdrop) backdrop.setAttribute('aria-hidden', 'true');
       if (open) {
+        if (sheet) sheet.setAttribute('aria-hidden', 'false');
+        syncActiveRows();
         closeFocusTimer = setTimeout(function(){
           var close = q('mcSheetClose');
-          if (close && document.activeElement !== close) close.focus({ preventScroll: true });
+          if (sheetOpen() && !anotherOverlayOpen() && close &&
+              !sheet.contains(document.activeElement)) close.focus({ preventScroll: true });
         }, 80);
-      } else if (lastTrigger && document.contains(lastTrigger)) {
-        closeFocusTimer = setTimeout(function(){
-          try { lastTrigger.focus({ preventScroll: true }); } catch(e) { lastTrigger.focus(); }
-        }, 120);
+      } else {
+        var trigger = lastTrigger;
+        lastTrigger = null;
+        var active = document.activeElement;
+        if (trigger && trigger.isConnected && !trigger.closest('[inert]') &&
+            !anotherOverlayOpen() && (active === document.body || (sheet && sheet.contains(active)))) {
+          trigger.focus({ preventScroll: true });
+        }
+        if (sheet && sheet.contains(document.activeElement)) document.activeElement.blur();
+        if (sheet) sheet.setAttribute('aria-hidden', 'true');
       }
     }
 

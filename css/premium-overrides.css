@@ -1215,7 +1215,7 @@ button[disabled] {
 }
 
 
-@media print {.site-header, #scroll-progress, .mc-nav, #mcNav, .floating-cta, .calc-right-col, .cookie-banner, .lightbox, #lightbox, #fillToast, .fill-mobile-popup, #fillPopup, .gx-cursor{
+@media print {.site-header, #scroll-progress, .mc-nav, #mcNav, .floating-cta, .calc-right-col, .cookie-banner, .lightbox, #lightbox, #fillToast, .gx-cursor{
     display: none !important;
   }
   body { background: #fff !important; color: #000 !important; }

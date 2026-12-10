@@ -110,7 +110,7 @@ test.describe('production-measured contrast regressions', () => {
       '.site-footer .footer-col--brand p.wave-text .w',
       '.site-footer .footer-col h4',
       '.site-footer .footer-address',
-      '#fillSheetSelect',
+      '#calcFill .calc-opt:not(.selected) .opt-label',
     ];
     for (const selector of selectors) await assertContrast(page, selector);
   });

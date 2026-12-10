@@ -7,22 +7,22 @@
      - skipWaiting + clients.claim → обновления подхватываются мгновенно
    ═══════════════════════════════════════════════════════════════════════ */
 
-const CACHE_NAME = 'milovi-cake-v2026.11.16-r218';
+const CACHE_NAME = 'milovi-cake-v2026.11.16-r219';
 const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
   '/',
-  '/css/style.css?v=20261120r34',
+  '/css/style.css?v=20261210r06',
   '/css/fonts.css?v=20261102r01',
   '/css/fonts-italic.css?v=20261102r01',
-  '/css/mc-2026.css?v=20261205r01',
-  '/css/premium-overrides.css?v=20261116r42',
-  '/css/v20-dark-and-fixes.css?v=20261120r28',
+  '/css/mc-2026.css?v=20261210r06',
+  '/css/premium-overrides.css?v=20261210r06',
+  '/css/v20-dark-and-fixes.css?v=20261210r06',
   '/css/v20-fixes.css?v=20261205r01',
-  '/css/final-fixes.css?v=20261210r05',
+  '/css/final-fixes.css?v=20261210r06',
   '/css/gallery/gallery-2026.css?v=20261127r02',
-  '/js/main.js?v=20261209r01',
-  '/js/nav.js?v=20261116r27',
+  '/js/main.js?v=20261210r06',
+  '/js/nav.js?v=20261210r06',
   '/js/mc-2026.js?v=20261116r45',
   '/js/v20-faq-fix.js?v=20260728r27',
   '/js/gallery/main.js?v=20261205r01',
