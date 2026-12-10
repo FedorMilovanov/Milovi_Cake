@@ -145,6 +145,36 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
         const bg = await link.evaluate(a => getComputedStyle(a).backgroundColor);
         await link.hover();
         await expect.poll(() => link.evaluate(a => getComputedStyle(a).backgroundColor)).not.toBe(bg);
+
+        // Check the actual computed hover surface against WCAG 2.2 AA contrast.
+        const contrast = await link.evaluate(a => {
+          const channels = value => {
+            const values = value.match(/[\\d.]+/g)?.slice(0, 3).map(Number);
+            if (!values || values.length !== 3) throw new Error('Unsupported computed CSS color: ' + value);
+            return value.startsWith('color(srgb') ? values.map(v => v * 255) : values;
+          };
+          const luminance = value => {
+            const [r, g, b] = channels(value).map(v => {
+              const c = v / 255;
+              return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+            });
+            return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+          };
+          const ratio = (foreground, background) => {
+            const a = luminance(foreground);
+            const b = luminance(background);
+            return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+          };
+          const style = getComputedStyle(a);
+          return {
+            text: ratio(style.color, style.backgroundColor),
+            icon: ratio(getComputedStyle(a.querySelector('svg')).color, style.backgroundColor),
+            foreground: style.color,
+            background: style.backgroundColor
+          };
+        });
+        expect(contrast.text, 'hover text contrast: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast.icon, 'hover icon contrast: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(3);
         await expect.poll(() => link.evaluate(a => getComputedStyle(a, '::after').animationName)).toBe('messenger-shimmer');
         const sheen = await link.evaluate(a => ({
           opacity: getComputedStyle(a, '::after').opacity,
