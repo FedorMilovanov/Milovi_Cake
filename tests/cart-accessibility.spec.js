@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { productionURL, routeSiteOrigin } = require('./analytics-origin.fixture.cjs');
 
 /* [r38] Корзина проверяется с выключенной регистрацией Service Worker.
    Эти тесты много раз перезагружают страницу и имитируют отказы Storage;
@@ -1409,8 +1410,9 @@ test.describe('cart phone field: Enter prepares the order', () => {
       window.ym = () => {};
       window.open = (url) => { window.__opened.push(url); return {}; };
     });
+    await routeSiteOrigin(page);
     await page.route(/(googletagmanager\.com|mc\.yandex\.ru)/, (route) => route.abort());
-    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.goto(productionURL('/'), { waitUntil: 'domcontentloaded' });
     await page.evaluate(() => addToCart(2));
     if (testInfo.project.name.endsWith('-mobile')) await revealMobileAppBar(page);
     const trigger = page.locator(testInfo.project.name.endsWith('-mobile') ? '#mcNav .mc-btn--order' : '#cartBtn');

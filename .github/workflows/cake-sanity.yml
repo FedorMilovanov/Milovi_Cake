@@ -92,10 +92,11 @@ jobs:
           include-hidden-files: false
 
   audit:
-    # Preserve the required check context; only the distinct contract runs here.
+    # Preserve the required check context; run after QA success/failure, but not
+    # after a superseding cancellation. `always()` keeps the old audit job queued
+    # and can hold this per-ref concurrency group after its QA job is cancelled.
     name: Source, browser and Pages candidate audit
     needs: qa
-    # Preserve the required check context; run after QA success/failure, but skip a superseded cancellation.
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5

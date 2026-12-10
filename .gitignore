@@ -55,3 +55,7 @@ tests/screenshots/
 
 # Lab build artifacts (zip assembled from lab/corporate-flagship/scale-atelier)
 lab/corporate-flagship/*.zip
+
+# Arena prototyping scratch (не в прод)
+_hero-lab/
+lab/hero-desk-cream/

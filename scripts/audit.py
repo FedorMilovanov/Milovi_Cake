@@ -111,6 +111,7 @@ DEV_TOOLING_JS = {
     "tests/cart-accessibility.spec.js",
     "tests/lead-handoff.spec.js",
     "tests/corporate-enquiry.spec.js",
+    "tests/analytics-origin.spec.js",
     "tests/lcp-consent.spec.js",
     "tests/video-posters.spec.js",
     "tests/contrast-regressions.spec.js",
@@ -140,7 +141,10 @@ IMPORTANT_BUDGET = {
     "css/v20-dark-and-fixes.css": 600,
     "css/mc-2026.css": 191,
     "css/style.css": 124,
-    "css/final-fixes.css": 308,  # +11: mobile editorial hero (paper plate, photo fade, flat CTA, headline size/colour/leading)
+    "css/final-fixes.css": 317,  # +11: mobile editorial hero (paper plate, photo fade, flat CTA, headline size/colour/leading)
+    # +9 (2026-12-10): desktop cream hero — цвет подзаголовка, плашка «сертификаты»
+    # и тумблер темы обязаны перебивать legacy !important из premium-overrides;
+    # фон тёмной темы сделан через ::before, чтобы не добавлять ещё пять.
     "css/gallery/gallery-2026.css": 27,  # dark-theme active-chip override baseline
     "css/v20-fixes.css": 272,
 }

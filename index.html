@@ -78,7 +78,9 @@
 <link rel="dns-prefetch" href="https://wa.me" />
   <link rel="dns-prefetch" href="https://t.me" />
   <link rel="dns-prefetch" href="https://yandex.ru" />
-  <link rel="preload" as="image" type="image/avif" href="img/head_desktop.avif" media="(min-width:769px)" fetchpriority="high" />
+  <link rel="preload" as="image" type="image/avif" href="img/hero-desk-cream-1920.avif?v=20261210r02"
+        imagesrcset="img/hero-desk-cream-1440.avif?v=20261210r02 1440w, img/hero-desk-cream-1920.avif?v=20261210r02 1920w"
+        imagesizes="100vw" media="(min-width:769px)" fetchpriority="high" />
   <!-- [r38] Мобильного preload'а для героя здесь больше нет.
        На ≤768 px .hero-photo-bg скрыт (display:none), и раньше этот preload
        тянул img/head_mobile-640.avif — 18 KB картинки, которую мобильный
@@ -447,7 +449,7 @@
   <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261120r28">
 <!-- Необязательная аналитика и LCP-телеметрия управляются согласием пользователя. -->
 <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01">
-  <link rel="stylesheet" href="/css/final-fixes.css?v=20261128r04" />
+  <link rel="stylesheet" href="/css/final-fixes.css?v=20261210r03" />
   <!-- [P100] Детерминированный пропуск offscreen-layout на первом кадре:
        content-visibility:auto для секций ниже сгиба работает только до 2 кадров
        после FCP (или до первого взаимодействия / жёсткого таймаута 1500 мс),
@@ -656,11 +658,15 @@
 <section class="hero" id="home">
   <div class="hero-photo-bg" id="heroPhotoBg">
     <picture>
+      <!-- [2026-12-10] Десктоп главной: кремовая сцена с нашим тортом (залп генерации, выбран владельцем).
+           Мобильные источники ниже не тронуты: ≤768px показывает .hero-art постер. -->
       <source type="image/avif" media="(max-width: 768px)" srcset="img/head_mobile-640.avif" />
-      <source type="image/avif" media="(min-width: 769px)" srcset="img/head_desktop.avif" />
+      <source type="image/avif" media="(min-width: 769px)"
+              srcset="img/hero-desk-cream-1440.avif?v=20261210r02 1440w, img/hero-desk-cream-1920.avif?v=20261210r02 1920w" sizes="100vw" />
       <source type="image/webp" media="(max-width: 768px)" srcset="img/head_mobile.webp" />
-      <source type="image/webp" media="(min-width: 769px)" srcset="img/head_desktop.webp" />
-      <img class="hero-img" src="img/head_desktop.webp" alt="Авторский торт ручной работы — Milovi Cake, Санкт-Петербург" loading="lazy" fetchpriority="high" decoding="async" width="1440" height="960" />
+      <source type="image/webp" media="(min-width: 769px)"
+              srcset="img/hero-desk-cream-1440.webp?v=20261210r02 1440w, img/hero-desk-cream-1920.webp?v=20261210r02 1920w" sizes="100vw" />
+      <img class="hero-img" src="img/hero-desk-cream-1440.webp?v=20261210r02" alt="Авторский торт ручной работы — Milovi Cake, Санкт-Петербург" loading="lazy" fetchpriority="high" decoding="async" width="1440" height="804" />
     </picture>
   </div>
   <!-- [2026-11-16r17] Арт нового референса: торт с боке и цветами справа,
@@ -1680,7 +1686,7 @@
 
 <script defer src="/js/v20-faq-fix.js?v=20260728r27"></script>
 
-  <script defer src="/js/consent-analytics.js?v=20261205r04"></script>
+  <script defer src="/js/consent-analytics.js?v=20261209r01"></script>
 <link rel="stylesheet" href="/css/fonts-italic.css?v=20261102r01" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="/css/fonts-italic.css?v=20261102r01"></noscript>
 </body>
