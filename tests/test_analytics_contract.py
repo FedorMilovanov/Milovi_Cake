@@ -40,7 +40,9 @@ class AnalyticsContractTest(unittest.TestCase):
         ]
         errors = []
         source_contract.check_runtime_analytics_tokens(files, errors)
-        self.assertEqual(len(errors), 2)
+        self.assertEqual(len(errors), 3)
+        self.assertTrue(any('direct analytics call' in error for error in errors))
+        self.assertTrue(any('106945185' in error for error in errors))
         self.assertTrue(any('corporate.js' in error for error in errors))
         self.assertTrue(any('sw.js' in error for error in errors))
 
@@ -52,7 +54,9 @@ class AnalyticsContractTest(unittest.TestCase):
               '<script>window.ym(106945185, "hit")</script>')],
             errors,
         )
-        self.assertEqual(len(errors), 1)
+        self.assertEqual(len(errors), 2)
+        self.assertTrue(any('direct analytics call' in error for error in errors))
+        self.assertTrue(any('106945185' in error for error in errors))
         errors = []
         source_contract.check_runtime_analytics_tokens(
             [(ROOT / 'index.html',
@@ -160,7 +164,9 @@ class AnalyticsContractTest(unittest.TestCase):
                 "window.ym(106945185, 'hit')", encoding='utf-8')
             errors = []
             artifact_contract.check_runtime_javascript(site, errors)
-            self.assertEqual(len(errors), 2)
+            self.assertEqual(len(errors), 3)
+            self.assertTrue(any('direct analytics call' in error for error in errors))
+            self.assertTrue(any('106945185' in error for error in errors))
             self.assertTrue(any('corporate.js' in error for error in errors))
             self.assertTrue(any('sw.js' in error for error in errors))
 
