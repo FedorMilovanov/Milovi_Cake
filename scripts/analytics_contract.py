@@ -33,8 +33,8 @@ FORBIDDEN_ANALYTICS = (
 )
 
 FORBIDDEN_ANALYTICS_CALLS = (
-    re.compile(r'\\b(?:window\\.)?gtag\\s*\\(', re.I),
-    re.compile(r'\\b(?:window\\.)?ym\\s*\\(', re.I),
+    re.compile(r'\b(?:window\.)?gtag\s*\(', re.I),
+    re.compile(r'\b(?:window\.)?ym\s*\(', re.I),
 )
 LEGACY_HTML_MARKERS = (
     'id="privacyOverlay"', "id='privacyOverlay'",
