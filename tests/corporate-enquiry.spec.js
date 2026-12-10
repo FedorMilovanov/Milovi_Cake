@@ -99,6 +99,38 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
     });
   });
   await page.goto(route);
+  // Fixed three-channel row; the icon/text orientation follows the card,
+  // not viewport assumptions. Verify actual geometry in both themes.
+  const channels = page.locator('.brief-actions__row .brief-messenger');
+  await expect(channels).toHaveCount(3);
+  const originalTheme = await page.locator('html').getAttribute('data-theme');
+  for (const theme of ['light', 'dark']) {
+    await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
+    await expect.poll(() => channels.evaluateAll(links => {
+      const row = links[0].parentElement.getBoundingClientRect();
+      const bounds = links.map(a => a.getBoundingClientRect());
+      return bounds.every(b => b.height >= 44 && b.width >= 44 &&
+        Math.abs(b.top - bounds[0].top) < 1 &&
+        Math.abs(b.width - bounds[0].width) < 1 &&
+        b.left >= row.left - 1 && b.right <= row.right + 1);
+    })).toBe(true);
+    const colors = await channels.evaluateAll(links => links.map(a => getComputedStyle(a.querySelector('svg')).color));
+    expect(new Set(colors).size).toBe(3);
+    if (await page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches)) {
+      for (const link of await channels.all()) {
+        await link.scrollIntoViewIfNeeded();
+        const before = await link.boundingBox();
+        const bg = await link.evaluate(a => getComputedStyle(a).backgroundColor);
+        await link.hover();
+        await expect.poll(() => link.evaluate(a => getComputedStyle(a).backgroundColor)).not.toBe(bg);
+        const after = await link.boundingBox();
+        expect(Math.abs(after.y - before.y)).toBeLessThan(1);
+        expect(Math.abs(after.width - before.width)).toBeLessThan(1);
+        await page.mouse.move(1, 1);
+      }
+    }
+  }
+  await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), originalTheme);
   for (const id of ['briefForm', 'briefPreview', 'printBriefBlock']) {
     await expect(page.locator('#' + id)).toHaveClass(/\bym-hide-content\b/);
   }
