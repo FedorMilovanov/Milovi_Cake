@@ -95,7 +95,8 @@ jobs:
     # Preserve the required check context; only the distinct contract runs here.
     name: Source, browser and Pages candidate audit
     needs: qa
-    if: ${{ always() }}
+    # Preserve the required check context; run after QA success/failure, but skip a superseded cancellation.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
