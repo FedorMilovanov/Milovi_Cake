@@ -297,3 +297,57 @@ test('corporate mobile menu locks the page, exposes all channels and restores fo
     await expect(page.locator('.footer')).not.toHaveAttribute('inert');
   }
 });
+
+test('@layout-matrix corporate page keeps section geometry inside every desktop and mobile viewport', async ({ page }) => {
+  const widths = [320, 360, 390, 414, 430, 561, 600, 768, 900, 961, 1024, 1280, 1440, 1920];
+  await page.goto(route, { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => document.fonts.ready);
+
+  for (const width of widths) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(value => document.documentElement.setAttribute('data-theme', value), theme);
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      const report = await page.evaluate(() => {
+        const visible = el => el.getClientRects().length > 0;
+        const outside = [];
+        const selectors = [
+          'main .section', 'main .container', '.hero__figure', '.hero__actions',
+          '.format', '.work', '.faq-item', '.reference__body', '.brief-grid', '.footer'
+        ];
+        for (const selector of selectors) {
+          for (const el of document.querySelectorAll(selector)) {
+            if (!visible(el)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.left < -1 || r.right > innerWidth + 1) {
+              outside.push({ selector, left: Math.round(r.left), right: Math.round(r.right), width: Math.round(r.width) });
+            }
+          }
+        }
+        const textOverflow = [];
+        for (const selector of ['.format__head', '.faq-item summary', '.brief-actions__row', '.hero__actions']) {
+          for (const el of document.querySelectorAll(selector)) {
+            if (!visible(el)) continue;
+            const box = el.getBoundingClientRect();
+            const range = document.createRange();
+            range.selectNodeContents(el);
+            for (const r of range.getClientRects()) {
+              if (r.width && (r.left < box.left - 1 || r.right > box.right + 1)) {
+                textOverflow.push({ selector, left: Math.round(r.left), right: Math.round(r.right), boxLeft: Math.round(box.left), boxRight: Math.round(box.right) });
+              }
+            }
+          }
+        }
+        return {
+          viewport: innerWidth,
+          scrollWidth: document.documentElement.scrollWidth,
+          outside,
+          textOverflow
+        };
+      });
+      expect(report.scrollWidth - width, width + 'px ' + theme + ': document overflow').toBeLessThanOrEqual(1);
+      expect(report.outside, width + 'px ' + theme + ': elements outside viewport').toEqual([]);
+      expect(report.textOverflow, width + 'px ' + theme + ': text outside its component').toEqual([]);
+    }
+  }
+});
