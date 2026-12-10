@@ -78,13 +78,27 @@ function measure() {
   const clipped = rows.filter(el => { const r = el.getBoundingClientRect(); return r.width < 44 || r.height < 44; });
   const overflowX = rows.filter(el => { const r = el.getBoundingClientRect(); return r.left < -0.5 || r.right > vw + 0.5; });
   const labels = items => items.map(el => (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 28));
+  const close = menu.querySelector('.mc-sheet-close');
+  if (!close) throw new Error('Missing mcSheet close control');
+  const closeRest = close.getBoundingClientRect();
+  const priorTransition = close.style.transition;
+  const wasPressed = close.classList.contains('mc-press');
+  close.style.transition = 'none';
+  close.classList.add('mc-press');
+  void close.offsetWidth;
+  const closePressed = close.getBoundingClientRect();
+  close.classList.toggle('mc-press', wasPressed);
+  close.style.transition = priorTransition;
+  const tapTooSmall = labels(clipped);
+  if (closePressed.width < 44 || closePressed.height < 44) tapTooSmall.push('Закрыть (pressed)');
   return {
     surface: 'mcSheet', open: menu.classList.contains('mc-open'), vw, vh,
     menu: box(menu), head: box(menu.querySelector('.mc-sheet-head')), foot: box(menu.querySelector('.mc-sheet-safe')),
     bodyScrolls: menu.scrollHeight > menu.clientHeight + 1,
     bodyOverflow: Math.max(0, menu.scrollHeight - menu.clientHeight),
     rows: rows.length, rowsAboveFold: rows.filter(el => el.getBoundingClientRect().bottom <= vh + 0.5).length,
-    tapTooSmall: labels(clipped), overflowX: labels(overflowX), theme: document.documentElement.getAttribute('data-theme'),
+    closeTarget: { rest: { w: Math.round(closeRest.width), h: Math.round(closeRest.height) }, pressed: { w: Math.round(closePressed.width), h: Math.round(closePressed.height) } },
+    tapTooSmall, overflowX: labels(overflowX), theme: document.documentElement.getAttribute('data-theme'),
   };
 }
 
@@ -100,6 +114,8 @@ async function capture(browser, viewport, theme, route, filename) {
     const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: TIMEOUT });
     if (!response || !response.ok() || page.url() !== url) throw new Error(`Unexpected navigation: ${route} -> ${page.url()}`);
     await openMenu(page);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(40);
     const stats = await page.evaluate(measure);
     if (!stats || !stats.open || !stats.menu || stats.menu.w <= 0 || stats.menu.h <= 0 || !stats.rows || stats.theme !== theme || stats.vw !== viewport.width || stats.vh !== viewport.height ||
         stats.menu.x >= stats.vw || stats.menu.y >= stats.vh || stats.menu.x + stats.menu.w <= 0 || stats.menu.y + stats.menu.h <= 0) {
