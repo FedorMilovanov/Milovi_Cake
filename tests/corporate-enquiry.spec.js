@@ -372,7 +372,7 @@ test('@layout-matrix corporate page keeps section geometry inside every desktop 
           }
         }
         const textOverflow = [];
-        for (const selector of ['.format__head', '.faq-item summary', '.brief-actions__row', '.hero__actions']) {
+        for (const selector of ['.format__head', '.faq-item summary', '.brief-actions__row', '.brief-messenger', '.hero__actions']) {
           for (const el of document.querySelectorAll(selector)) {
             if (!visible(el)) continue;
             const box = el.getBoundingClientRect();
