@@ -55,6 +55,7 @@
   --messenger-wa-ink: #166c3d;
   --messenger-tg-ink: #17668d;
   --messenger-max-ink: #5d43b7;
+  --messenger-sheen-opacity: 0.88;
 
   --ok: #3e6b4b;
   --err: #9a3b2a;
@@ -104,6 +105,7 @@
   --messenger-wa-ink: #8be5ae;
   --messenger-tg-ink: #86d4fa;
   --messenger-max-ink: #c3b4ff;
+  --messenger-sheen-opacity: 0.16;
 
   --shadow-lift: 0 28px 70px -30px rgba(0, 0, 0, 0.8), 0 2px 10px -4px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
@@ -1621,7 +1623,7 @@ input[type='range']::-moz-range-thumb {
   }
   .brief-actions__row .brief-messenger:hover::after,
   .brief-actions__row .brief-messenger:focus-visible::after {
-    opacity: 0.88;
+    opacity: var(--messenger-sheen-opacity, 0.88);
     animation: messenger-shimmer 760ms linear both;
   }
 }

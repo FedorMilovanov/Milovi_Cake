@@ -154,7 +154,8 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
             return value.startsWith('color(srgb') ? values.map(v => v * 255) : values;
           };
           const luminance = value => {
-            const [r, g, b] = channels(value).map(v => {
+            const rgb = Array.isArray(value) ? value : channels(value);
+            const [r, g, b] = rgb.map(v => {
               const c = v / 255;
               return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
             });
@@ -166,21 +167,31 @@ test('corporate enquiry hands off the same draft without changing contact URLs',
             return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
           };
           const style = getComputedStyle(a);
+          const icon = getComputedStyle(a.querySelector('svg')).color;
+          const background = channels(style.backgroundColor);
+          const sheenOpacity = Number(getComputedStyle(a, '::after').opacity);
+          const whiteStopAlpha = sheenOpacity * 0.92;
+          const worstCaseBackground = background.map(v => 255 * whiteStopAlpha + v * (1 - whiteStopAlpha));
           return {
             text: ratio(style.color, style.backgroundColor),
-            icon: ratio(getComputedStyle(a.querySelector('svg')).color, style.backgroundColor),
+            icon: ratio(icon, style.backgroundColor),
+            worstText: ratio(style.color, worstCaseBackground),
+            worstIcon: ratio(icon, worstCaseBackground),
+            sheenOpacity,
             foreground: style.color,
             background: style.backgroundColor
           };
         });
         expect(contrast.text, 'hover text contrast: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(4.5);
         expect(contrast.icon, 'hover icon contrast: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(3);
+        expect(contrast.worstText, 'text contrast at brightest sheen stop: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(4.5);
+        expect(contrast.worstIcon, 'icon contrast at brightest sheen stop: ' + JSON.stringify(contrast)).toBeGreaterThanOrEqual(3);
         await expect.poll(() => link.evaluate(a => getComputedStyle(a, '::after').animationName)).toBe('messenger-shimmer');
         const sheen = await link.evaluate(a => ({
           opacity: getComputedStyle(a, '::after').opacity,
           transform: getComputedStyle(a).transform
         }));
-        expect(sheen.opacity).toBe('0.88');
+        expect(sheen.opacity).toBe(theme === 'dark' ? '0.16' : '0.88');
         expect(sheen.transform).toBe('none');
         const after = await link.boundingBox();
         expect(Math.abs(after.x - before.x)).toBeLessThan(1);
