@@ -143,6 +143,7 @@ async function main() {
     if (row.tapTooSmall.length) flags.push(`tap<44:${row.tapTooSmall.join('|')}`);
     if (row.overflowX.length) flags.push(`overflowX:${row.overflowX.join('|')}`);
     if (row.menu.h > row.vh + 1) flags.push(`menu taller than viewport (${row.menu.h}>${row.vh})`);
+    if (PREFIX === 'after' && flags.length) throw new Error(`Candidate menu geometry regression at ${row.vw}x${row.vh} ${row.theme}: ${flags.join('; ')}`);
     console.log(`::notice title=Menu ${PREFIX} ${row.vw}x${row.vh} ${row.theme}::rows=${row.rows} aboveFold=${row.rowsAboveFold} bodyScroll=${row.bodyOverflow}px | ${flags.join(' ') || 'no geometry flags'}`);
   }
   console.log(`Saved ${report.length} menu screenshots to ${OUT}; SHA=${sha || 'unverified working tree'}`);

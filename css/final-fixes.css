@@ -2586,3 +2586,13 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
     text-shadow: none;
   }
 }
+
+
+/* [r05] The More sheet close control must retain a 44px touch target in both themes. */
+#mcSheet .mc-sheet-close {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  min-height: 44px !important;
+  flex: 0 0 44px !important;
+}
