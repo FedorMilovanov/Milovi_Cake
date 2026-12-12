@@ -2200,31 +2200,25 @@ let _scrollTotalDirty = true;
 let _scrollLastProgress = null;
 let _bttLastOffset = null;
 
-/* [r32] «Наверх» уступает интерактиву страницы.
-   На узких экранах кнопка (справа снизу) встаёт ровно на «+» вопроса FAQ:
-   замер до правки — 16 из 25 положений скролла перекрывали плюс, худший зазор
-   −57 px при требовании ≥ 12. Правило геометрическое и без скролл-хаков:
-   считаем зазор между рамкой кнопки и кликабельными строками FAQ; меньше
-   12 px — кнопка гаснет (класс btt-obstructed, pointer-events:none), и
-   возвращается только когда зазор снова больше 24 px. Разные пороги на вход
-   и выход дают гистерезис, поэтому на границе нет мерцания. */
-const BTT_AVOID_SELECTOR = '.cb-faq-item, .faq-item';
+/* [r32] Back-to-top yields to nearby interactive content.
+   A 12/24 px hysteresis prevents overlap and flicker. Cached document-space
+   rectangles cover FAQ rows and contact actions; the moving video strip is
+   measured separately because only its inner track moves. */
+const BTT_AVOID_SELECTOR = '.cb-faq-item, .faq-item, #contacts a, #contacts button, #contacts input, #contacts textarea';
 const BTT_MIN_GAP = 12;        // минимальная безопасная дистанция, px
 const BTT_RESUME_GAP = 24;     // порог возврата (гистерезис), px
 let _bttObstructed = false;
 
-/* Строки FAQ кэшируем в координатах документа. Пересчёт — только когда
-   реально меняется раскладка (resize, смена высоты документа, раскрытие
-   аккордеона), а не каждый кадр скролла: rect-чтения в кадре заставляют
-   браузер синхронно пересобирать layout прямо посреди анимации. */
+/* Interactive avoidance rectangles are cached in document coordinates.
+   Rebuild only when layout changes (resize or document-height change), not
+   on every scroll frame: repeated rect reads can force synchronous layout. */
 let _bttAvoidRows = null;
 let _bttAvoidDocH = -1;
 function _bttRowsInvalidate() { _bttAvoidRows = null; }
 function _bttRowsCached() {
-  /* [r34] Кэш живёт до изменения высоты документа: лента и FAQ догружаются
-     картинками уже после load, и координаты молча уезжали на десятки пикселей.
-     Одно чтение scrollHeight за кадр дешевле, чем пересборка всех квадратов,
-     и не инвалидирует layout, пока страница не менялась. */
+  /* Cache remains valid until document height changes: images and hydrated
+     sections can shift positions after load. One scrollHeight read detects
+     that without rebuilding every interactive rectangle on each frame. */
   const docH = document.documentElement.scrollHeight;
   if (_bttAvoidRows && _bttAvoidDocH === docH) return _bttAvoidRows;
   const rows = [];

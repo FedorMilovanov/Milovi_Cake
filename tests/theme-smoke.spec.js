@@ -461,9 +461,61 @@ test.describe('contact, privacy and mobile application contracts', () => {
       expect(metrics.dividerAfterOpacity).toBeGreaterThan(0.9);
     };
 
-    // Real composited contact surface in both themes, including transition frames.
-    const assertSocialContrast = async () => {
-      const links = await page.locator('#contacts .card--dark .social-link').evaluateAll(elements => {
+    // Sample the rendered card itself so gradients, pseudo-element overlays,
+    // translucent link fills and browser compositing are all included. The
+    // sample points stay in the link's padding, away from glyphs and icons.
+    const assertContactLinkContrast = async link => {
+      const geometry = await link.evaluate(a => {
+        const card = a.closest('.card--dark');
+        const cardRect = card.getBoundingClientRect();
+        const rect = a.getBoundingClientRect();
+        const svg = a.querySelector('svg');
+        if (!svg) throw Error(a.textContent.trim() + ' has no social icon');
+        return {
+          name: a.textContent.trim(),
+          primary: a.classList.contains('messenger-bar-btn'),
+          foreground: getComputedStyle(a).color,
+          iconForeground: getComputedStyle(svg).color,
+          cardSize: { width: cardRect.width, height: cardRect.height },
+          rect: { x: rect.left - cardRect.left, y: rect.top - cardRect.top, width: rect.width, height: rect.height },
+        };
+      });
+      const screenshot = await page.locator('#contacts .card--dark').screenshot({ animations: 'disabled' });
+      const backgrounds = await page.evaluate(async ({ imageData, cardSize, rect, primary }) => {
+        const image = new Image();
+        image.src = 'data:image/png;base64,' + imageData;
+        await image.decode();
+        const scaleX = image.naturalWidth / cardSize.width;
+        const scaleY = image.naturalHeight / cardSize.height;
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        const context = canvas.getContext('2d', { willReadFrequently: true });
+        context.drawImage(image, 0, 0);
+        const points = primary ? [
+          [rect.x + 14, rect.y + rect.height / 2],
+          [rect.x + rect.width - 14, rect.y + rect.height / 2],
+          [rect.x + rect.width / 2, rect.y + 8],
+          [rect.x + rect.width / 2, rect.y + rect.height - 8],
+        ] : [
+          [rect.x + rect.width - 8, rect.y + rect.height / 2],
+          [rect.x + rect.width / 2, rect.y + 4],
+          [rect.x + rect.width / 2, rect.y + rect.height - 4],
+          [rect.x + rect.width - 8, rect.y + 4],
+          [rect.x + rect.width - 8, rect.y + rect.height - 4],
+        ];
+        return points.map(([x, y]) => {
+          const px = Math.max(0, Math.min(image.naturalWidth - 1, Math.round(x * scaleX)));
+          const py = Math.max(0, Math.min(image.naturalHeight - 1, Math.round(y * scaleY)));
+          return [...context.getImageData(px, py, 1, 1).data].slice(0, 3);
+        });
+      }, {
+        imageData: screenshot.toString('base64'),
+        cardSize: geometry.cardSize,
+        rect: geometry.rect,
+        primary: geometry.primary,
+      });
+      const ratios = await page.evaluate(({ foreground, iconForeground, backgrounds }) => {
         const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
         const rgba = color => {
           ctx.clearRect(0, 0, 1, 1);
@@ -471,39 +523,50 @@ test.describe('contact, privacy and mobile application contracts', () => {
           ctx.fillRect(0, 0, 1, 1);
           return [...ctx.getImageData(0, 0, 1, 1).data];
         };
-        const lum = rgb => rgb.slice(0, 3).reduce((sum, v, i) => {
+        const luminance = rgb => rgb.slice(0, 3).reduce((sum, v, i) => {
           const c = v / 255;
           return sum + [0.2126, 0.7152, 0.0722][i] *
             (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
         }, 0);
-        return elements.map(a => {
-          const layers = [];
-          for (let e = a; e; e = e.parentElement) {
-            const c = rgba(getComputedStyle(e).backgroundColor);
-            layers.push(c);
-            if (c[3] === 255) break;
-          }
-          if (layers.at(-1)?.[3] !== 255) throw Error('No opaque contact backing');
-          const bg = layers.reverse().reduce((under, over) =>
-            over.slice(0, 3).map((v, i) => v * over[3] / 255 + under[i] * (1 - over[3] / 255)), [0, 0, 0]);
-          const ratio = color => {
-            const x = lum(rgba(color)), y = lum(bg);
-            return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
-          };
-          return { name: a.textContent.trim(), label: ratio(getComputedStyle(a).color),
-            icon: ratio(getComputedStyle(a.querySelector('svg')).color) };
-        });
+        const ratio = (color, background) => {
+          const fg = rgba(color);
+          const effective = fg.slice(0, 3).map((v, i) =>
+            v * fg[3] / 255 + background[i] * (1 - fg[3] / 255));
+          const x = luminance(effective), y = luminance(background);
+          return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+        };
+        const minimum = color => Math.min(...backgrounds.map(background => ratio(color, background)));
+        return { label: minimum(foreground), icon: minimum(iconForeground) };
+      }, {
+        foreground: geometry.foreground,
+        iconForeground: geometry.iconForeground,
+        backgrounds,
       });
-      expect(links).toHaveLength(6);
-      for (const link of links) {
-        expect(link.label, link.name + ' text').toBeGreaterThanOrEqual(4.5);
-        expect(link.icon, link.name + ' icon').toBeGreaterThanOrEqual(3);
+      expect(ratios.label, geometry.name + ' text').toBeGreaterThanOrEqual(4.5);
+      expect(ratios.icon, geometry.name + ' icon').toBeGreaterThanOrEqual(3);
+    };
+    const contactLinks = page.locator('#contacts .card--dark :is(.social-link, .messenger-bar-btn)');
+    const assertSocialContrast = async () => {
+      const links = contactLinks;
+      expect(await links.count()).toBe(9);
+      for (let i = 0; i < await links.count(); i++) {
+        await assertContactLinkContrast(links.nth(i));
       }
+    };
+    const assertSocialHoverContrast = async () => {
+      const links = contactLinks;
+      for (let i = 0; i < await links.count(); i++) {
+        await links.nth(i).hover();
+        await page.waitForTimeout(250);
+        await assertContactLinkContrast(links.nth(i));
+      }
+      await page.mouse.move(0, 0);
     };
     const nextFrame = () => page.evaluate(() => new Promise(requestAnimationFrame));
 
     assertStable(await readMetrics());
     await assertSocialContrast();
+    await assertSocialHoverContrast();
     await page.evaluate(() => window.toggleTheme());
     await nextFrame();
     await assertSocialContrast();
@@ -512,6 +575,7 @@ test.describe('contact, privacy and mobile application contracts', () => {
     expect(dark.theme).toBe('dark');
     assertStable(dark);
     await assertSocialContrast();
+    await assertSocialHoverContrast();
     await page.locator('#contacts').screenshot({ path: proofPath(testInfo, 'contacts-dark') });
 
     await page.evaluate(() => window.toggleTheme());
