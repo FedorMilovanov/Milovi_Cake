@@ -50,6 +50,8 @@ for (const origin of [
       const loaded = page.waitForEvent('load');
       await page.evaluate(() => MiloviConsent.deny());
       await loaded;
+      // Revocation must not trigger another GA/GTM or Yandex provider request.
+      expect(vendorRequests).toHaveLength(2);
     } else await page.evaluate(() => MiloviConsent.deny());
     await expect.poll(() => page.evaluate(() => window.MiloviConsent?.getChoice())).toBe('denied');
     expect(await disabled()).toBe(true);
@@ -57,6 +59,8 @@ for (const origin of [
     expect(await leads()).toHaveLength(0);
     await handoff();
     expect(await leads()).toHaveLength(0);
+    if (prod) expect(vendorRequests).toHaveLength(2);
+    else expect(vendorRequests).toEqual([]);
     const before = vendorRequests.length;
     await page.evaluate(() => MiloviConsent.grant());
     await handoff();

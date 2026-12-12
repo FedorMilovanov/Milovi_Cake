@@ -719,47 +719,51 @@ html #contacts .card.card--dark .contact-primary-icon {
   filter:none !important;
 }
 
-/* Restore framed social buttons with quieter idle colours. */
+/* Framed social links: one source for geometry, brand accents and accessible ink. */
 #contacts .social-links { gap:10px !important; }
 #contacts .social-link {
   min-height:42px !important;
   padding:10px 13px !important;
-  border-width:1px !important;
-  border-style:solid !important;
+  border:1px solid rgba(var(--soc-rgb),.42) !important;
   border-radius:13px !important;
-  background:rgba(255,255,255,.025) !important;
-  color:rgba(244,229,208,.76) !important;
+  background:rgba(var(--soc-rgb),.075) !important;
+  color:rgb(var(--soc-rgb)) !important;
   font-size:12px !important;
   font-weight:500 !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.025) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035) !important;
   opacity:1 !important;
-  transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .24s ease !important;
+  transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,border-color .22s ease,box-shadow .24s ease !important;
 }
+/* The contact card remains dark in both page themes: retain brand hues with
+   accessible light inks rather than switching to dark text on a dark surface. */
+#contacts .card--dark .social-link { color:var(--soc-ink,rgb(var(--soc-rgb))) !important; }
 #contacts .social-link svg {
-  opacity:.82;
-  transition:opacity .22s ease,filter .22s ease !important;
+  color:inherit !important;
+  fill:currentColor !important;
+  opacity:1 !important;
+  transition:filter .22s ease !important;
 }
-#contacts .social-link.vk { --soc-rgb:74,118,168; border-color:rgba(74,118,168,.24) !important; }
-#contacts .social-link.tg { --soc-rgb:34,158,217; border-color:rgba(34,158,217,.23) !important; }
-#contacts .social-link.max { --soc-rgb:123,94,232; border-color:rgba(123,94,232,.22) !important; }
-#contacts .social-link.yt { --soc-rgb:220,55,55; border-color:rgba(220,55,55,.21) !important; }
-#contacts .social-link.ya { --soc-rgb:222,73,48; border-color:rgba(222,73,48,.20) !important; }
-#contacts .social-link.google { --soc-rgb:66,133,244; border-color:rgba(66,133,244,.20) !important; }
+#contacts .social-link.vk { --soc-rgb:74,118,168; --soc-ink:#8daed4; border-color:rgba(74,118,168,.24) !important; }
+#contacts .social-link.tg { --soc-rgb:39,166,229; border-color:rgba(34,158,217,.23) !important; }
+#contacts .social-link.max { --soc-rgb:129,92,246; --soc-ink:#b39bf6; border-color:rgba(123,94,232,.22) !important; }
+#contacts .social-link.yt { --soc-rgb:230,53,46; --soc-ink:#ff8a83; border-color:rgba(220,55,55,.21) !important; }
+#contacts .social-link.ya { --soc-rgb:232,73,32; --soc-ink:#ff9b78; border-color:rgba(222,73,48,.20) !important; }
+#contacts .social-link.google { --soc-rgb:66,133,244; --soc-ink:#8ab4f8; border-color:rgba(66,133,244,.20) !important; }
+#contacts .social-link.ig,
+#contacts .social-link.instagram { --soc-rgb:214,72,145; --soc-ink:#f1a9d2; }
 
 @media (hover:hover) and (pointer:fine) {
   #contacts .social-link:hover,
   #contacts .social-link:focus-visible {
-    color:#fff4e5 !important;
-    background:rgba(var(--soc-rgb),.12) !important;
-    border-color:rgba(var(--soc-rgb),.58) !important;
-    box-shadow:0 8px 24px rgba(var(--soc-rgb),.18),inset 0 1px 0 rgba(255,255,255,.055) !important;
+    background:rgba(var(--soc-rgb),.18) !important;
+    border-color:rgba(var(--soc-rgb),.82) !important;
+    box-shadow:0 10px 28px rgba(var(--soc-rgb),.25),0 0 0 1px rgba(var(--soc-rgb),.12),inset 0 1px 0 rgba(255,255,255,.055) !important;
     transform:translateY(-2px) !important;
     filter:none !important;
   }
   #contacts .social-link:hover svg,
   #contacts .social-link:focus-visible svg {
-    opacity:1 !important;
-    filter:drop-shadow(0 0 6px rgba(var(--soc-rgb),.46)) !important;
+    filter:drop-shadow(0 0 7px rgba(var(--soc-rgb),.58)) !important;
   }
 }
 
@@ -769,46 +773,6 @@ html #contacts .card.card--dark .contact-primary-icon {
     padding:10px 9px !important;
     border-radius:12px !important;
     font-size:11px !important;
-  }
-}
-
-/* R10 — persistent brand colours for social links.
-   Form fields, textarea, floating labels and phone icon are untouched. */
-#contacts .social-link {
-  color:rgb(var(--soc-rgb)) !important;
-  background:rgba(var(--soc-rgb),.075) !important;
-  border-color:rgba(var(--soc-rgb),.42) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.035) !important;
-}
-#contacts .social-link svg {
-  color:inherit !important;
-  fill:currentColor !important;
-  opacity:1 !important;
-}
-#contacts .social-link.vk { --soc-rgb:74,118,168; }
-#contacts .social-link.tg { --soc-rgb:39,166,229; }
-#contacts .social-link.max { --soc-rgb:129,92,246; }
-#contacts .social-link.yt { --soc-rgb:230,53,46; }
-#contacts .social-link.ya { --soc-rgb:232,73,32; }
-#contacts .social-link.google { --soc-rgb:66,133,244; }
-#contacts .social-link.ig,
-#contacts .social-link.instagram { --soc-rgb:214,72,145; }
-
-@media (hover:hover) and (pointer:fine) {
-  #contacts .social-link:hover,
-  #contacts .social-link:focus-visible {
-    color:rgb(var(--soc-rgb)) !important;
-    background:rgba(var(--soc-rgb),.18) !important;
-    border-color:rgba(var(--soc-rgb),.82) !important;
-    box-shadow:
-      0 10px 28px rgba(var(--soc-rgb),.25),
-      0 0 0 1px rgba(var(--soc-rgb),.12),
-      inset 0 1px 0 rgba(255,255,255,.055) !important;
-    transform:translateY(-2px) !important;
-  }
-  #contacts .social-link:hover svg,
-  #contacts .social-link:focus-visible svg {
-    filter:drop-shadow(0 0 7px rgba(var(--soc-rgb),.58)) !important;
   }
 }
 
@@ -2194,18 +2158,9 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
   /* Медальон сертификатов уступает место меню: ссылка на /certificates/
      остаётся в футере, поэтому доступ к странице не теряется. */
   .header-trust { display: none; }
-  /* [r37] Плавная типографика вместо фиксированных 12px/8px: на 769 px строка
-     ужималась вплотную, а к 1149 px оставалось ~400 px пустоты. clamp() тянет
-     кегль 12→14 px и зазор 9→24 px линейно по вьюпорту, поэтому меню всегда
-     занимает свободное место, но нигде не наезжает и не вызывает скролл. */
   .header-nav { gap: clamp(9px, -21.36px + 3.947vw, 24px); min-width: 0; }
   /* Ссылки не сжимаются: иначе «Заказать» обрезался до «ЗА» внутри пилюли. */
-  .header-nav a {
-    flex: 0 0 auto;
-    font-size: clamp(12px, 7.96px + 0.526vw, 14px);
-    letter-spacing: 0.02em;
-    white-space: nowrap;
-  }
+  .header-nav a { flex: 0 0 auto; font-size: clamp(12px, 7.96px + 0.526vw, 14px); letter-spacing: 0.02em; white-space: nowrap; }
   .header-nav a.header-order { padding: 8px clamp(12px, -8.1px + 2.63vw, 18px); }
   .header-nav .theme-toggle,
   .header-nav .header-cart-btn { flex: 0 0 auto; }
@@ -2234,7 +2189,7 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
 /* ═══ [r35] Пустой состав в шторке начинки ═══
    У бенто и 3D описаний нет (см. отчёт, контентный HOLD). Раньше шторка
    показывала пустой блок с отступами — теперь он не занимает места. */
-#fillPopupText:empty { display: none; }
+
 
 /* r27 approved messenger design — home desktop only. Original protected ring lettering and
  * brand SVG remain; circular button chrome is visually removed on home. */
@@ -2303,17 +2258,14 @@ html:not([data-theme="dark"]) body:has(.hero-tag) .price-card-note {
    ═══════════════════════════════════════════════════════════════════════════ */
 body.cart-open .hero--visible.hero--motion-ready .hero-photo-bg img,
 body.mc-nav-hidden .hero--visible.hero--motion-ready .hero-photo-bg img,
-body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img,
 body.cart-open .vstrip-track,
-body.mc-nav-hidden .vstrip-track,
-body.fill-open .vstrip-track {
+body.mc-nav-hidden .vstrip-track{
   animation-play-state: paused;
 }
 
 /* Пауза не должна держать GPU-слой: will-change снимается вместе с анимацией. */
 body.cart-open .hero--visible.hero--motion-ready .hero-photo-bg img,
-body.mc-nav-hidden .hero--visible.hero--motion-ready .hero-photo-bg img,
-body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
+body.mc-nav-hidden .hero--visible.hero--motion-ready .hero-photo-bg img{
   will-change: auto;
 }
 
@@ -2514,22 +2466,6 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
   }
 }
 
-/* ── 4 · Тёмная тема: подпись у рейтингов поверх ночного кадра ───────────
-   Палево rgba(255,235,185,.65) на фото давало 2.7–4.4:1: на светлых участках
-   стола текст утопал. Тёмная «таблетка» в языке бейджей Яндекс/Google держит
-   контраст ≥5.6:1 даже на самом светлом пикселе кадра и не спорит с палитрой.
-   Без backdrop-filter — герой остаётся LCP-картинкой без лишнего композита. */
-@media (min-width: 769px) {
-  [data-theme="dark"] body.mc-home .hero-trust .hero-trust-count {
-    color: #f6e8cf;
-    background: rgba(26, 16, 9, .72);
-    border: 1px solid rgba(201, 147, 74, .24);
-    border-radius: 999px;
-    padding: 4px 12px;
-    line-height: 1.35;
-  }
-}
-
 /* ── 4 · Шапка над светлым фото (пока не прилипла к верху) ──────────────── */
 @media (min-width: 769px) {
   html:not([data-theme="dark"]) body.mc-home .site-header:not(.scrolled) .header-logo {
@@ -2595,3 +2531,22 @@ body.fill-open .hero--visible.hero--motion-ready .hero-photo-bg img {
 @media (max-width: 1359px) and (min-width: 901px) {
   .header-trust { display: none; }
 }
+
+
+/* [r04] Dark hero trust caption: preserve the warm editorial tone while giving the label a stable opaque contrast surface. */
+@media (min-width: 769px) {
+  html[data-theme="dark"] body.mc-home .hero-trust .hero-trust-count {
+    color: #fff5df;
+    background: rgba(17, 10, 7, .90);
+    border: 1px solid rgba(212, 167, 106, .22);
+    border-radius: 999px;
+    padding: 3px 8px;
+    line-height: 1.2;
+    letter-spacing: .04em;
+    white-space: nowrap;
+    text-shadow: none;
+  }
+}
+
+
+

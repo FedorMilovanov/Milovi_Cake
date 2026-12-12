@@ -365,6 +365,62 @@ test.describe('premium baseline consolidation contracts', () => {
 
     await page.keyboard.press('Escape');
     await expect(sheet).not.toHaveClass(/mc-open/);
+    await expect(sheet).toHaveAttribute('aria-hidden', 'true');
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+
+    // Keyboard activation must restore the real invoker, not document.body.
+    await more.focus();
+    await more.press('Enter');
+    await expect(sheet).toHaveAttribute('aria-hidden', 'false');
+    await expect(page.locator('#mcSheetClose')).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(sheet).not.toHaveClass(/mc-open/);
+    await expect(sheet).toHaveAttribute('aria-hidden', 'true');
+    await expect(more).toBeFocused();
+
+    // Competing menu must close through the sheet owner, not mutate its DOM.
+    await more.click();
+    await expect(sheet).toHaveClass(/mc-open/);
+    await page.evaluate(() => window.openMobileMenu());
+    await expect(sheet).not.toHaveClass(/mc-open/);
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await page.evaluate(() => window.closeMobileMenu());
+    await more.click();
+    await expect(sheet).toHaveClass(/mc-open/);
+    await expect(more).toHaveAttribute('aria-expanded', 'true');
+
+    // A receiving dialog owns focus after handoff.
+    await page.evaluate(() => window.openCart());
+    await expect(sheet).not.toHaveClass(/mc-open/);
+    await expect(page.locator('#cartDrawer .cart-close')).toBeFocused();
+    await page.evaluate(() => window.closeCart());
+    await expect(page.locator('#cartDrawer')).not.toHaveClass(/open/);
+    await expect.poll(() => page.evaluate(() => Number(document.body.dataset.lockCount || 0))).toBe(0);
+    // Synthetic persisted pageshow exercises the lifecycle handler, not native BFCache.
+    await page.evaluate(() => window.scrollTo(0, 700));
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700);
+    await page.evaluate(() => window.openLightbox(document.querySelector('img[src]').getAttribute('src')));
+    await expect(page.locator('#lightbox')).toHaveClass(/open/);
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expect.poll(() => page.evaluate(() => Number(document.body.dataset.lockCount || 0))).toBe(1);
+    await expect(page.locator('#lightbox')).toHaveClass(/open/);
+    await page.evaluate(() => window.closeLightbox());
+    await expect.poll(() => page.evaluate(() => Number(document.body.dataset.lockCount || 0))).toBe(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700);
+    // The chat/review lightbox is a distinct owner of the same scroll lock.
+    await page.evaluate(() => window.openChatLightbox(0));
+    await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
+    await expect.poll(() => page.locator('#lbX').evaluate(el => el.style.pointerEvents)).not.toBe('none');
+    await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+    await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
+    await expect.poll(() => page.evaluate(() => Number(document.body.dataset.lockCount || 0))).toBe(1);
+    await page.locator('#lbX').evaluate(el => el.click());
+    await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+    await expect.poll(() => page.evaluate(() => Number(document.body.dataset.lockCount || 0))).toBe(0);
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(700);
+
+
+
   });
 });
 

@@ -938,12 +938,13 @@
       var longTotal = String(est.total).length > 16;
       /* в хвосте — только короткая единица (вес, штуки); длинные пояснения
          живут в подписи под итогом и в подсказках у полей */
-      var suffixText = est.weight || (String(est.note || '').length <= 16 ? est.note : '');
-      var suffix = suffixText ? ' <small>· ' + suffixText + '</small>' : '';
+      var suffix = est.weight ? ' <small>· ' + est.weight + '</small>' : '';
       briefTotal.innerHTML = est.html + suffix;
       briefTotal.classList.toggle('is-long', longTotal);
       var totalNotes = [];
-      if (est.hypothetical) totalNotes.push('Формат ещё не выбран — ориентир для бисквитного торта');
+      // The weight/guest conflict is already explained immediately below the fields.
+      // All other estimate explanations belong in wrapping text, never in the price.
+      if (est.note && !est.conflict) totalNotes.push(est.note);
       if (est.caution) totalNotes.push(est.caution.charAt(0).toUpperCase() + est.caution.slice(1));
       setNote($('#briefTotalNote'), totalNotes.join('. '));
     }
@@ -1062,7 +1063,7 @@
       } else if (q > QTY_DOMAIN) {
         qw = 'Онлайн-заявка принимает до ' + fmt(QTY_DOMAIN) + ' штук — обсудим по телефону.'; qErr = true;
       } else if (q > 500) {
-        qw = 'Больше 500 шт — производство и сроки подтверждаем отдельно.';
+        qw = 'Крупный тираж — производство и сроки подтверждаем отдельно.';
       }
     }
     noteField(qtyWarn, qw, qErr);
@@ -1142,13 +1143,19 @@
     }
   }
 
-  /* кнопка копирования — submit-кнопка формы: клик и Enter в поле дают одно
-     и то же действие, а форма остаётся формой для скринридеров (wcag/h32) */
+  /* Локальный конструктор, а не HTML-форма: при отказе JS браузеру
+     нечего отправлять. Enter в однострочном поле сохраняет привычное действие. */
   var briefForm = $('#briefForm');
+  var copyBtn = $('#copyBrief');
+  function copyBrief() {
+    copyText(updateBrief(), 'Текст заявки скопирован — вставьте его в сообщение.');
+  }
+  if (copyBtn) copyBtn.addEventListener('click', copyBrief);
   if (briefForm) {
-    briefForm.addEventListener('submit', function (e) {
+    briefForm.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter' || e.isComposing || e.repeat || !e.target.matches('input')) return;
       e.preventDefault();
-      copyText(buildBriefText(), 'Текст заявки скопирован — вставьте его в сообщение.');
+      copyBrief();
     });
   }
 
@@ -1224,9 +1231,8 @@
       /* «публичная» — только будущая боевая страница, а не превью и не localhost */
       var CANON_HOST = 'milovicake.ru';
       var CANON_PATH = '/korporativnye-torty/';
-      /* www.milovicake.ru — тот же сайт: Pages отдаёт его без редиректа, а ссылка
-         остаётся канонической (apex). Иначе посетитель с www вместо ссылки
-         получал «публичной страницы пока нет». */
+      /* www.milovicake.ru постоянно перенаправляется на canonical apex;
+         allowlist держим на milovicake.ru, не создавая второй production origin. */
       var host = location.hostname.replace(/^www\./, '');
       var publicPage = location.protocol === 'https:' && host === CANON_HOST &&
         /^\/korporativnye-torty\/?$/.test(location.pathname);
@@ -1338,4 +1344,12 @@
     });
     mobileCta.setAttribute('inert', '');
   }
+
+  if (briefForm) briefForm.disabled = false;
+  if (copyBtn) copyBtn.disabled = false;
+  if ($('#printBrief')) $('#printBrief').disabled = false;
+  [briefInline, preview, $('.brief-total'), $('#briefTotalHint')].forEach(function (el) {
+    if (el) el.hidden = false;
+  });
+  if ($('#briefUnavailable')) $('#briefUnavailable').hidden = true;
 })();

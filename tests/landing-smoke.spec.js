@@ -1747,7 +1747,7 @@ test.describe('production-measured contrast regressions', () => {
       '.site-footer .footer-col--brand p',
       '.site-footer .footer-col h4',
       '.site-footer .footer-address',
-      '#fillSheetSelect',
+      '#calcFill .calc-opt:not(.selected) .opt-label',
     ]) {
       await assertContrast(page, selector);
     }

@@ -380,10 +380,14 @@ html { scroll-padding-top: 88px; }
 :root .messenger-bar-wa,
 :root:not([data-theme="dark"]) .messenger-bar-wa {
   background: #25D366 !important;
+  --messenger-bar-ink: #101010;
+  --messenger-bar-shadow: none;
 }
 :root .messenger-bar-tg,
 :root:not([data-theme="dark"]) .messenger-bar-tg {
   background: #229ED9 !important;
+  --messenger-bar-ink: #101010;
+  --messenger-bar-shadow: none;
 }
 :root .messenger-bar-max,
 :root:not([data-theme="dark"]) .messenger-bar-max {
@@ -391,8 +395,8 @@ html { scroll-padding-top: 88px; }
 }
 .messenger-bar-btn {
   font-weight: 600 !important;
-  color: #fff !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  color: var(--messenger-bar-ink, #fff) !important;
+  text-shadow: var(--messenger-bar-shadow, 0 1px 2px rgba(0,0,0,0.18));
 }
 .messenger-bar-btn svg {
   flex-shrink: 0;
@@ -1215,7 +1219,7 @@ button[disabled] {
 }
 
 
-@media print {.site-header, #scroll-progress, .mc-nav, #mcNav, .floating-cta, .calc-right-col, .cookie-banner, .lightbox, #lightbox, #fillToast, .fill-mobile-popup, #fillPopup, .gx-cursor{
+@media print {.site-header, #scroll-progress, .mc-nav, #mcNav, .floating-cta, .calc-right-col, .cookie-banner, .lightbox, #lightbox, #fillToast, .gx-cursor{
     display: none !important;
   }
   body { background: #fff !important; color: #000 !important; }
@@ -1848,8 +1852,11 @@ button[disabled] {
     letter-spacing: .22em !important;
   }
   #mcSheet .mc-sheet-close {
-    width: 36px !important;
-    height: 36px !important;
+    width: 44px !important;
+    height: 44px !important;
+  min-width: 44px;
+  min-height: 44px;
+  flex: 0 0 44px;
     background: rgba(201,147,74,.09) !important;
     border: 1px solid rgba(201,147,74,.16) !important;
     color: var(--brown-light,#6b4c38) !important;
@@ -1857,7 +1864,7 @@ button[disabled] {
   }
   #mcSheet .mc-sheet-close:active,
   #mcSheet .mc-sheet-close.mc-press {
-    transform: scale(.90) rotate(3deg) !important;
+    transform: translateY(1px) rotate(3deg) !important;
     background: rgba(201,147,74,.16) !important;
   }
   #mcSheet .mc-section {

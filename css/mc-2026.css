@@ -273,9 +273,7 @@
 [data-theme="dark"] .calc-type-card:not(.selected) .calc-type-hint{
   opacity: 1;
 }
-[data-theme="dark"] #fillSheetSelect{
-  color: var(--cream);
-}
+
 
 
 :root:not([data-theme="dark"]) .btn-primary,
@@ -283,8 +281,7 @@
 :root:not([data-theme="dark"]) .calc-add-btn,
 :root:not([data-theme="dark"]) .calc-order-btn,
 :root:not([data-theme="dark"]) .header-order,
-:root:not([data-theme="dark"]) body:not(.prigorody-page) .calc-options:not(#calcDecor) .calc-opt.selected,
-:root:not([data-theme="dark"]) #fillSheetSelect{
+:root:not([data-theme="dark"]) body:not(.prigorody-page) .calc-options:not(#calcDecor) .calc-opt.selected{
   background: var(--gold-acc) !important;
   color: #fff !important;
 }

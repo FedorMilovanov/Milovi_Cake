@@ -76,8 +76,9 @@ test('back-to-top steps aside from FAQ rows and never takes the plus tap', async
   expect(state.pointerEvents).toBe('none');
   expect(state.hits).not.toContain('BTT');
 
-  // После FAQ кнопка возвращается — уход не «залипает».
-  await jumpTo(page, await page.evaluate(() => window.scrollY + 1400));
+  // Leave the FAQ/contact-control area entirely; the button must resume
+  // once no interactive target is within the 24 px hysteresis return distance.
+  await page.locator('#about').scrollIntoViewIfNeeded();
   await expect(page.locator('#backToTop')).not.toHaveClass(/btt-obstructed/);
   await expect(page.locator('#backToTop')).toHaveClass(/visible/);
 });
@@ -484,4 +485,61 @@ test('back-to-top keeps a 12/24 px hysteresis on the video strip and never flick
   await expect(page.locator('#backToTop')).not.toHaveClass(/btt-obstructed/);
   await expect(page.locator('#backToTop')).toHaveClass(/visible/);
   await expect(page.locator('#backToTop')).toHaveCSS('opacity', '1');
+});
+
+
+test('back-to-top avoids the Google Maps contact link on mobile', { tag: '@pages-artifact' }, async ({ page }) => {
+  for (const width of [320, 390]) {
+    await openHome(page, width, 780);
+    const google = page.locator('#contacts .social-link.google');
+    await google.scrollIntoViewIfNeeded();
+    await settleLayout(page);
+
+    // Put the Google Maps row under the fixed button, reproducing the real
+    // mobile collision rather than relying on one incidental scroll position.
+    await page.evaluate(() => {
+      const button = document.getElementById('backToTop').getBoundingClientRect();
+      const link = document.querySelector('#contacts .social-link.google').getBoundingClientRect();
+      window.scrollTo({
+        top: window.scrollY + (link.top + link.height / 2 - (button.top + button.height / 2)),
+        behavior: 'instant',
+      });
+    });
+    await page.waitForTimeout(120);
+    await expect(page.locator('#backToTop')).toHaveClass(/btt-obstructed/);
+
+    const state = await page.evaluate(() => {
+      const button = document.getElementById('backToTop');
+      const link = document.querySelector('#contacts .social-link.google');
+      const b = button.getBoundingClientRect();
+      const r = link.getBoundingClientRect();
+      const left = Math.max(b.left, r.left);
+      const right = Math.min(b.right, r.right);
+      const top = Math.max(b.top, r.top);
+      const bottom = Math.min(b.bottom, r.bottom);
+      const overlaps = left < right && top < bottom;
+      const hit = overlaps ? document.elementFromPoint((left + right) / 2, (top + bottom) / 2) : null;
+      const css = getComputedStyle(button);
+      return {
+        overlaps,
+        gap: Math.max(r.left - b.right, b.left - r.right, r.top - b.bottom, b.top - r.bottom),
+        opacity: css.opacity,
+        pointerEvents: css.pointerEvents,
+        hitIsButton: !!(hit && hit.closest('#backToTop')),
+        hitIsGoogle: !!(hit && hit.closest('#contacts .social-link.google')),
+      };
+    });
+
+    expect(state.overlaps).toBe(true);
+    expect(state.gap).toBeLessThan(12);
+    expect(state.opacity).toBe('0');
+    expect(state.pointerEvents).toBe('none');
+    expect(state.hitIsButton).toBe(false);
+    expect(state.hitIsGoogle).toBe(true);
+
+    // Leaving the contact controls restores the button; hiding is not sticky.
+    await page.locator('#about').scrollIntoViewIfNeeded();
+    await expect(page.locator('#backToTop')).not.toHaveClass(/btt-obstructed/);
+    await expect(page.locator('#backToTop')).toHaveClass(/visible/);
+  }
 });
