@@ -65,7 +65,9 @@ const offline = async () => { throw Error('offline'); };
 
 test('activation removes only obsolete owned caches and claims clients', async () => {
   const h = harness();
-  for (const name of [current, 'milovi-cake-vold', 'milovi-cake-vold-jsh123-csh456', 'unrelated-app', 'milovi-cake-other-app']) h.seed(name, '/', reply(name));
+  for (const name of [current, 'milovi-cake-vold', 'milovi-cake-vold-jsh123-csh456',
+    'milovi-cake-vold-jsh123-csh456-pchabcdef0123456789abcdef01',
+    'unrelated-app', 'milovi-cake-other-app']) h.seed(name, '/', reply(name));
   await h.event('activate').done();
   assert.deepEqual([...h.stores.keys()], [current, 'unrelated-app', 'milovi-cake-other-app']);
   assert.equal(h.state().claimed, 1);

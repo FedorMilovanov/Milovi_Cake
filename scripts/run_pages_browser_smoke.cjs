@@ -30,10 +30,16 @@ const SHARED = [
   ['service-worker.spec.js', 'service worker precaches the current release assets and serves offline navigation'],
   ['video-posters.spec.js', 'gallery lightbox with missing or late CDN assets', 'fallback supports buttons, thumbnails, keyboard and focus return without CDN'],
 ];
+const DESKTOP_ONLY = [
+  ['service-worker.spec.js', 'content-bound cache namespace preserves the active offline shell after a failed worker-only update'],
+];
 const PROJECTS = ['chromium-desktop', 'chromium-mobile'];
 const history = ['tablet-header.spec.js', 'homepage header restores visibility after browser Back and reload'];
 const EXPECTED = new Set(PROJECTS.flatMap(project => [
   ...SHARED.map(parts => JSON.stringify([parts, project])),
+  ...(project === 'chromium-desktop'
+    ? DESKTOP_ONLY.map(parts => JSON.stringify([parts, project]))
+    : []),
   JSON.stringify([[history[0], history[1] + (project === 'chromium-desktop' ? ' at desktop width' : '')], project]),
 ]));
 

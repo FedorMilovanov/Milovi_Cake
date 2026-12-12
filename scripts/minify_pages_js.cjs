@@ -8,6 +8,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {minify} = require('terser');
 const {transformSync: transformCss} = require('esbuild');
+const {derivePrecacheNamespace} = require('./precache-namespace.cjs');
 
 const root = path.resolve(__dirname, '..');
 const artifact = path.join(root, '_site');
@@ -183,10 +184,10 @@ function transformSw(text, digests, aggregateHash, cssDigests, cssAggregateHash)
   ensure(match && match[3] && !match[3].includes('-jsh'),
     'SW cache version has unexpected syntax');
   const cacheName = match[3] + '-jsh' + aggregateHash + '-csh' + cssAggregateHash;
-  const final = output.replace(cacheRegex,
+  const prepared = output.replace(cacheRegex,
     (_, prefix, quote) => prefix + quote + cacheName + quote);
-  ensure(final.includes(cacheName), 'SW cache name missing');
-  return {final, cacheName};
+  ensure(prepared.includes(cacheName), 'SW base cache name missing');
+  return {prepared, cacheName};
 }
 function auditSw(sw, digests, cssDigests, cacheName) {
   const match = sw.match(/const CACHE_NAME\s*=\s*(["'])([^"']+)\1/);
@@ -263,10 +264,7 @@ function auditSw(sw, digests, cssDigests, cacheName) {
     name + ':' + cssDigests[name]).join('\n'))).slice(0, 12);
   const swPath = path.join(artifact, 'sw.js');
   const sourceSw = fs.readFileSync(path.join(root, 'sw.js'), 'utf8');
-  const {final:expectedSw,cacheName} = transformSw(sourceSw, digests, aggregateHash, cssDigests, cssAggregateHash);
-  if (verify) ensure(fs.readFileSync(swPath, 'utf8') === expectedSw, 'SW artifact bytes differ');
-  else fs.writeFileSync(swPath, expectedSw, 'utf8');
-  auditSw(fs.readFileSync(swPath, 'utf8'), digests, cssDigests, cacheName);
+  const {prepared:preparedSw} = transformSw(sourceSw, digests, aggregateHash, cssDigests, cssAggregateHash);
 
   let pages = 0, references = 0, cssReferences = 0;
   for (const f of allHtml(artifact)) {
@@ -308,9 +306,20 @@ function auditSw(sw, digests, cssDigests, cacheName) {
   }
   ensure(references >= 5, 'no HTML script URL updates found');
   ensure(cssReferences >= cssNames.length, 'no HTML CSS URL updates found');
+
+  // HTML is now final: the release witness, JS/CSS revisions and roll inline
+  // minification are all reflected in the exact bytes that the SW will cache.
+  // Derive one namespace from the prepared worker plus its ordered full payload.
+  const namespace = derivePrecacheNamespace(preparedSw, artifact);
+  if (verify) ensure(fs.readFileSync(swPath, 'utf8') === namespace.worker,
+    'SW artifact bytes differ from the content-bound worker');
+  else fs.writeFileSync(swPath, namespace.worker, 'utf8');
+  auditSw(fs.readFileSync(swPath, 'utf8'), digests, cssDigests, namespace.cacheName);
+
   console.log('Pages JS artifact ' + (verify ? 'VERIFY OK' : 'BUILD OK') +
     ': '+ names.length +' JS files; '+references+' HTML refs; '+pages+
-    ' HTML pages; '+cssReferences+' CSS refs; SW cache '+cacheName+
+    ' HTML pages; '+cssReferences+' CSS refs; SW cache '+namespace.cacheName+
+    '; precache '+namespace.manifest.length+' resources; pch '+namespace.digest.slice(0,24)+
     '; sha256-12 JS '+JSON.stringify(digests)+
     '; CSS '+JSON.stringify(cssDigests));
 })().catch(error => {console.error(error.stack || String(error));process.exitCode = 1});

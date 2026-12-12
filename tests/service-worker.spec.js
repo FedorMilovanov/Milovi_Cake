@@ -113,6 +113,17 @@ test('service worker precaches the current release assets and serves offline nav
     await context.setOffline(false);
   }
 
+  // Mobile Chromium can report the offline toggle before its page network
+  // stack is ready again. Probe the controlled same-origin route to observe
+  // the real network 404 before asserting a navigation response.
+  await expect.poll(() => page.evaluate(async () => {
+    const response = await fetch(location.href, {
+      cache: 'reload',
+      headers: { accept: 'text/html' },
+    });
+    return response.status;
+  }), { timeout: 15000 }).toBe(404);
+
   // Reconnection restores a real 404 and the real previously unavailable route.
   expect((await page.reload({ waitUntil: 'domcontentloaded' })).status()).toBe(404);
   expect((await page.goto('/certificates/', { waitUntil: 'domcontentloaded' })).status()).toBe(200);
@@ -212,3 +223,150 @@ for (const missing of ['/js/main.js', '/css/v20-fixes.css', '/', '/img/head_mobi
     }
   });
 }
+
+
+test('content-bound cache namespace preserves the active offline shell after a failed worker-only update', {
+  tag: '@pages-artifact-desktop',
+}, async ({ page, context }) => {
+  test.skip(process.env.MILOVI_PAGES_ARTIFACT !== '1', 'requires the exact built Pages artifact');
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const http = require('node:http');
+  const crypto = require('node:crypto');
+  const { derivePrecacheNamespace } = require('../scripts/precache-namespace.cjs');
+  const artifactRoot = path.resolve('_site');
+  const originalWorker = fs.readFileSync(path.join(artifactRoot, 'sw.js'), 'utf8');
+  const cacheMatch = originalWorker.match(/const CACHE_NAME\s*=\s*(['"])([^'"]+)\1/);
+  expect(cacheMatch, 'built worker cache namespace').not.toBeNull();
+  const originalName = cacheMatch[2];
+  const baseName = originalName.replace(/-pch[0-9a-f]{24}$/, '');
+  expect(baseName).not.toBe(originalName);
+  const preparedWorker = originalWorker.replace(
+    cacheMatch[0],
+    "const CACHE_NAME = '" + baseName + "'"
+  );
+  const baseline = derivePrecacheNamespace(preparedWorker, artifactRoot);
+  expect(baseline.worker).toBe(originalWorker);
+  expect(baseline.manifest.length).toBeGreaterThanOrEqual(20);
+
+  const marker = "console.warn('SW precache miss:', url);";
+  expect(preparedWorker.split(marker)).toHaveLength(2);
+  const changedPrepared = preparedWorker.replace(
+    marker,
+    "console.warn('SW precache miss:', url, 'namespace candidate');"
+  );
+  const candidate = derivePrecacheNamespace(changedPrepared, artifactRoot);
+  expect(candidate.cacheName).not.toBe(originalName);
+  expect(candidate.manifest).toEqual(baseline.manifest);
+
+  let servedWorker = originalWorker;
+  let failCritical = false;
+  let faultHits = 0;
+  const mime = {
+    '.html': 'text/html; charset=utf-8',
+    '.js': 'application/javascript; charset=utf-8',
+    '.css': 'text/css; charset=utf-8',
+    '.avif': 'image/avif',
+    '.webp': 'image/webp',
+    '.svg': 'image/svg+xml',
+    '.json': 'application/json',
+    '.ico': 'image/x-icon',
+  };
+  const server = http.createServer((request, response) => {
+    const url = new URL(request.url, 'http://127.0.0.1');
+    if (url.pathname === '/sw.js') {
+      const bytes = Buffer.from(servedWorker, 'utf8');
+      response.writeHead(200, {
+        'Content-Type': 'application/javascript; charset=utf-8',
+        'Cache-Control': 'no-cache',
+        ETag: '"' + crypto.createHash('sha256').update(bytes).digest('hex') + '"',
+      });
+      response.end(bytes);
+      return;
+    }
+    if (url.pathname === '/fixture') {
+      response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-cache' });
+      response.end('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>SW fixture</title></head><body><h1>SW lifecycle fixture</h1></body></html>');
+      return;
+    }
+    if (failCritical && url.pathname === '/js/main.js') {
+      faultHits++;
+      response.writeHead(503, { 'Cache-Control': 'no-store', 'Content-Type': 'text/plain' });
+      response.end('injected critical precache failure');
+      return;
+    }
+    const pathname = url.pathname;
+    const relative = pathname === '/' ? 'index.html'
+      : pathname.endsWith('/') ? pathname.slice(1) + 'index.html'
+        : pathname.slice(1);
+    const target = path.resolve(artifactRoot, relative);
+    const inside = path.relative(artifactRoot, target);
+    if (!inside || inside === '..' || inside.startsWith('..' + path.sep) || path.isAbsolute(inside) ||
+      !fs.existsSync(target) || !fs.statSync(target).isFile()) {
+      response.writeHead(404, { 'Cache-Control': 'no-store' });
+      response.end('not found');
+      return;
+    }
+    response.writeHead(200, {
+      'Content-Type': mime[path.extname(target).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control': 'no-cache',
+    });
+    response.end(fs.readFileSync(target));
+  });
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const keys = () => page.evaluate(async () => (await caches.keys()).sort());
+  const update = () => page.evaluate(async () => {
+    const registration = await navigator.serviceWorker.getRegistration('/');
+    if (!registration) throw new Error('service worker registration disappeared');
+    const outcome = new Promise(resolve => {
+      registration.addEventListener('updatefound', () => {
+        const installing = registration.installing;
+        if (!installing) return resolve('missing-installing-worker');
+        const readState = () => {
+          if (installing.state === 'activated' || installing.state === 'redundant') {
+            resolve(installing.state);
+          }
+        };
+        installing.addEventListener('statechange', readState);
+        readState();
+      }, { once: true });
+    });
+    await registration.update();
+    return Promise.race([outcome, new Promise(resolve => setTimeout(() => resolve('timeout'), 20000))]);
+  });
+  try {
+    await page.goto(origin + '/fixture', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(async () => {
+      await navigator.serviceWorker.register('/sw.js');
+      await navigator.serviceWorker.ready;
+    });
+    await expect.poll(() => page.evaluate(() => !!navigator.serviceWorker.controller)).toBe(true);
+    await expect.poll(keys).toEqual([originalName]);
+
+    servedWorker = candidate.worker;
+    failCritical = true;
+    expect(await update()).toBe('redundant');
+    expect(faultHits).toBeGreaterThan(0);
+    await expect.poll(keys).toEqual([originalName]);
+
+    await context.setOffline(true);
+    const oldOffline = await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    expect(oldOffline.status()).toBe(200);
+    expect(await oldOffline.text()).toBe(fs.readFileSync(path.join(artifactRoot, 'index.html'), 'utf8'));
+    await context.setOffline(false);
+
+    failCritical = false;
+    expect(await update()).toBe('activated');
+    await expect.poll(keys).toEqual([candidate.cacheName]);
+    await context.setOffline(true);
+    const newOffline = await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    expect(newOffline.status()).toBe(200);
+    expect(await newOffline.text()).toBe(fs.readFileSync(path.join(artifactRoot, 'index.html'), 'utf8'));
+  } finally {
+    await context.setOffline(false);
+    await page.close();
+    server.closeAllConnections();
+    await new Promise(resolve => server.close(resolve));
+  }
+});
