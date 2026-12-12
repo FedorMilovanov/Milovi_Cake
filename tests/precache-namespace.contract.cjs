@@ -107,7 +107,7 @@ test('the exact precache URL and query are part of the namespace', t => {
 test('missing files, duplicate URLs, unsafe paths and dynamic entries fail closed', t => {
   const { root } = fixture(t);
   const missing = worker.replace("  '/gallery/',", "  '/missing/',");
-  assert.throws(() => derivePrecacheNamespace(missing, root), /missing artifact resource/);
+  assert.throws(() => derivePrecacheNamespace(missing, root), /missing or case-mismatched artifact resource/);
   const duplicate = worker.replace("  '/gallery/',",
     "  '/css/style.css?v=20261210r06&csh=1234567890ab',\n  '/gallery/',");
   assert.throws(() => derivePrecacheNamespace(duplicate, root), /duplicate URLs/);
@@ -131,4 +131,26 @@ test('already namespaced workers and duplicate declarations are rejected', t => 
   assert.throws(() => derivePrecacheNamespace(derived.worker, root), /already content-bound/);
   const duplicate = worker + "\nconst PRECACHE = ['/'];\n";
   assert.throws(() => derivePrecacheNamespace(duplicate, root), /exactly one literal PRECACHE/);
+});
+
+
+test('artifact path lookup is case-sensitive even on Windows', t => {
+  const { root } = fixture(t);
+  const wrongCase = worker.replace("  '/gallery/',", "  '/Gallery/',");
+  assert.throws(() => derivePrecacheNamespace(wrongCase, root), /case-mismatched artifact resource/);
+});
+
+test('symlinked artifact parents fail closed', t => {
+  const { root } = fixture(t);
+  const outside = fs.mkdtempSync(path.join(os.tmpdir(), 'milovi-precache-outside-'));
+  t.after(() => fs.rmSync(outside, { recursive: true, force: true }));
+  const linked = path.join(root, 'linked');
+  try {
+    fs.symlinkSync(outside, linked, process.platform === 'win32' ? 'junction' : 'dir');
+  } catch (error) {
+    if (['EPERM', 'EACCES', 'ENOTSUP', 'UNKNOWN'].includes(error.code)) return;
+    throw error;
+  }
+  const linkedWorker = worker.replace("  '/gallery/',", "  '/linked/',");
+  assert.throws(() => derivePrecacheNamespace(linkedWorker, root), /symlink/);
 });

@@ -70,14 +70,40 @@ function resolvePrecacheEntry(url, artifactRoot) {
   ensure(inside && inside !== '..' && !inside.startsWith('..' + path.sep) &&
     !path.isAbsolute(inside), 'PRECACHE path escapes artifact root ' + url);
 
-  let stat;
-  try {
-    stat = fs.lstatSync(absolute);
-  } catch {
-    throw new Error('Precache namespace contract: missing artifact resource ' + relative);
+  const rootStat = fs.lstatSync(root);
+  ensure(rootStat.isDirectory() && !rootStat.isSymbolicLink(),
+    'artifact root is not a real directory');
+
+  // Windows filesystems are case-insensitive by default. Walk each directory
+  // entry explicitly so a wrong-case URL cannot pass locally and 404 on Pages.
+  // Reject symlinked parents as well as symlinked files; path.resolve alone
+  // does not detect a directory link escaping the artifact root.
+  let cursor = root;
+  const segments = relative.split('/');
+  for (let i = 0; i < segments.length; i++) {
+    const segment = segments[i];
+    let entries;
+    try {
+      entries = fs.readdirSync(cursor);
+    } catch {
+      throw new Error('Precache namespace contract: inaccessible artifact directory ' + relative);
+    }
+    ensure(entries.includes(segment), 'missing or case-mismatched artifact resource ' + relative);
+    cursor = path.join(cursor, segment);
+    let stat;
+    try {
+      stat = fs.lstatSync(cursor);
+    } catch {
+      throw new Error('Precache namespace contract: missing artifact resource ' + relative);
+    }
+    ensure(!stat.isSymbolicLink(), 'PRECACHE path contains a symlink ' + relative);
+    if (i < segments.length - 1) {
+      ensure(stat.isDirectory(), 'PRECACHE parent is not a directory ' + relative);
+    } else {
+      ensure(stat.isFile(), 'PRECACHE resource is not a regular file ' + relative);
+    }
   }
-  ensure(stat.isFile() && !stat.isSymbolicLink(), 'PRECACHE resource is not a regular file ' + relative);
-  const bytes = fs.readFileSync(absolute);
+  const bytes = fs.readFileSync(cursor);
   return { url, relative: relative.split(path.sep).join('/'), digest: sha256(bytes) };
 }
 
