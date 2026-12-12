@@ -734,22 +734,23 @@ html #contacts .card.card--dark .contact-primary-icon {
   opacity:1 !important;
   transition:transform .22s cubic-bezier(.22,1,.36,1),background-color .22s ease,border-color .22s ease,box-shadow .24s ease !important;
 }
-#contacts .card--dark .social-link { color:var(--soc-light-ink,rgb(var(--soc-rgb))) !important; }
-html[data-theme="dark"] #contacts .card--dark .social-link { color:var(--soc-dark-ink,rgb(var(--soc-rgb))) !important; }
+/* The contact card remains dark in both page themes: retain brand hues with
+   accessible light inks rather than switching to dark text on a dark surface. */
+#contacts .card--dark .social-link { color:var(--soc-ink,rgb(var(--soc-rgb))) !important; }
 #contacts .social-link svg {
   color:inherit !important;
   fill:currentColor !important;
   opacity:1 !important;
   transition:filter .22s ease !important;
 }
-#contacts .social-link.vk { --soc-rgb:74,118,168; --soc-dark-ink:#7d97b4; --soc-light-ink:#33577e; border-color:rgba(74,118,168,.24) !important; }
-#contacts .social-link.tg { --soc-rgb:39,166,229; --soc-dark-ink:#64b9df; --soc-light-ink:#17668d; border-color:rgba(34,158,217,.23) !important; }
-#contacts .social-link.max { --soc-rgb:129,92,246; --soc-dark-ink:#a485eb; --soc-light-ink:#5d43b7; border-color:rgba(123,94,232,.22) !important; }
-#contacts .social-link.yt { --soc-rgb:230,53,46; --soc-dark-ink:#ea6a5f; --soc-light-ink:#a42822; border-color:rgba(220,55,55,.21) !important; }
-#contacts .social-link.ya { --soc-rgb:232,73,32; --soc-dark-ink:#ec7855; --soc-light-ink:#9b351c; border-color:rgba(222,73,48,.20) !important; }
-#contacts .social-link.google { --soc-rgb:66,133,244; --soc-dark-ink:#77a2e9; --soc-light-ink:#28599b; border-color:rgba(66,133,244,.20) !important; }
+#contacts .social-link.vk { --soc-rgb:74,118,168; --soc-ink:#8daed4; border-color:rgba(74,118,168,.24) !important; }
+#contacts .social-link.tg { --soc-rgb:39,166,229; border-color:rgba(34,158,217,.23) !important; }
+#contacts .social-link.max { --soc-rgb:129,92,246; --soc-ink:#b39bf6; border-color:rgba(123,94,232,.22) !important; }
+#contacts .social-link.yt { --soc-rgb:230,53,46; --soc-ink:#ff8a83; border-color:rgba(220,55,55,.21) !important; }
+#contacts .social-link.ya { --soc-rgb:232,73,32; --soc-ink:#ff9b78; border-color:rgba(222,73,48,.20) !important; }
+#contacts .social-link.google { --soc-rgb:66,133,244; --soc-ink:#8ab4f8; border-color:rgba(66,133,244,.20) !important; }
 #contacts .social-link.ig,
-#contacts .social-link.instagram { --soc-rgb:214,72,145; --soc-dark-ink:#e695bf; --soc-light-ink:#8c2c60; }
+#contacts .social-link.instagram { --soc-rgb:214,72,145; --soc-ink:#f1a9d2; }
 
 @media (hover:hover) and (pointer:fine) {
   #contacts .social-link:hover,
