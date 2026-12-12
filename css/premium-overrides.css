@@ -380,10 +380,14 @@ html { scroll-padding-top: 88px; }
 :root .messenger-bar-wa,
 :root:not([data-theme="dark"]) .messenger-bar-wa {
   background: #25D366 !important;
+  --messenger-bar-ink: #101010;
+  --messenger-bar-shadow: none;
 }
 :root .messenger-bar-tg,
 :root:not([data-theme="dark"]) .messenger-bar-tg {
   background: #229ED9 !important;
+  --messenger-bar-ink: #101010;
+  --messenger-bar-shadow: none;
 }
 :root .messenger-bar-max,
 :root:not([data-theme="dark"]) .messenger-bar-max {
@@ -391,8 +395,8 @@ html { scroll-padding-top: 88px; }
 }
 .messenger-bar-btn {
   font-weight: 600 !important;
-  color: #fff !important;
-  text-shadow: 0 1px 2px rgba(0,0,0,0.18);
+  color: var(--messenger-bar-ink, #fff) !important;
+  text-shadow: var(--messenger-bar-shadow, 0 1px 2px rgba(0,0,0,0.18));
 }
 .messenger-bar-btn svg {
   flex-shrink: 0;

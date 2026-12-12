@@ -464,7 +464,7 @@ test.describe('contact, privacy and mobile application contracts', () => {
     // Sample the rendered card itself so gradients, pseudo-element overlays,
     // translucent link fills and browser compositing are all included. The
     // sample points stay in the link's padding, away from glyphs and icons.
-    const assertSocialLinkContrast = async link => {
+    const assertContactLinkContrast = async link => {
       const geometry = await link.evaluate(a => {
         const card = a.closest('.card--dark');
         const cardRect = card.getBoundingClientRect();
@@ -473,6 +473,7 @@ test.describe('contact, privacy and mobile application contracts', () => {
         if (!svg) throw Error(a.textContent.trim() + ' has no social icon');
         return {
           name: a.textContent.trim(),
+          primary: a.classList.contains('messenger-bar-btn'),
           foreground: getComputedStyle(a).color,
           iconForeground: getComputedStyle(svg).color,
           cardSize: { width: cardRect.width, height: cardRect.height },
@@ -480,7 +481,7 @@ test.describe('contact, privacy and mobile application contracts', () => {
         };
       });
       const screenshot = await page.locator('#contacts .card--dark').screenshot({ animations: 'disabled' });
-      const backgrounds = await page.evaluate(async ({ imageData, cardSize, rect }) => {
+      const backgrounds = await page.evaluate(async ({ imageData, cardSize, rect, primary }) => {
         const image = new Image();
         image.src = 'data:image/png;base64,' + imageData;
         await image.decode();
@@ -491,7 +492,12 @@ test.describe('contact, privacy and mobile application contracts', () => {
         canvas.height = image.naturalHeight;
         const context = canvas.getContext('2d', { willReadFrequently: true });
         context.drawImage(image, 0, 0);
-        const points = [
+        const points = primary ? [
+          [rect.x + 14, rect.y + rect.height / 2],
+          [rect.x + rect.width - 14, rect.y + rect.height / 2],
+          [rect.x + rect.width / 2, rect.y + 8],
+          [rect.x + rect.width / 2, rect.y + rect.height - 8],
+        ] : [
           [rect.x + rect.width - 8, rect.y + rect.height / 2],
           [rect.x + rect.width / 2, rect.y + 4],
           [rect.x + rect.width / 2, rect.y + rect.height - 4],
@@ -507,6 +513,7 @@ test.describe('contact, privacy and mobile application contracts', () => {
         imageData: screenshot.toString('base64'),
         cardSize: geometry.cardSize,
         rect: geometry.rect,
+        primary: geometry.primary,
       });
       const ratios = await page.evaluate(({ foreground, iconForeground, backgrounds }) => {
         const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
@@ -538,19 +545,20 @@ test.describe('contact, privacy and mobile application contracts', () => {
       expect(ratios.label, geometry.name + ' text').toBeGreaterThanOrEqual(4.5);
       expect(ratios.icon, geometry.name + ' icon').toBeGreaterThanOrEqual(3);
     };
+    const contactLinks = page.locator('#contacts .card--dark :is(.social-link, .messenger-bar-btn)');
     const assertSocialContrast = async () => {
-      const links = page.locator('#contacts .card--dark .social-link');
-      expect(await links.count()).toBe(6);
+      const links = contactLinks;
+      expect(await links.count()).toBe(9);
       for (let i = 0; i < await links.count(); i++) {
-        await assertSocialLinkContrast(links.nth(i));
+        await assertContactLinkContrast(links.nth(i));
       }
     };
     const assertSocialHoverContrast = async () => {
-      const links = page.locator('#contacts .card--dark .social-link');
+      const links = contactLinks;
       for (let i = 0; i < await links.count(); i++) {
         await links.nth(i).hover();
         await page.waitForTimeout(250);
-        await assertSocialLinkContrast(links.nth(i));
+        await assertContactLinkContrast(links.nth(i));
       }
       await page.mouse.move(0, 0);
     };
