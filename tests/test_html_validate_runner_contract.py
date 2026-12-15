@@ -18,12 +18,22 @@ class HtmlValidateRunnerContract(unittest.TestCase):
             cli.parent.mkdir(parents=True)
             cli.touch()
             for name in ("index.html", "sub page/index.html",
-                         "node_modules/package/test.html", ".git/test.html"):
+                         "new-public/lab/index.html", "new-public/audit/index.html",
+                         "prigorody/_template.html",
+                         "node_modules/package/test.html", ".git/test.html",
+                         "lab/prototype/index.html", "_site/index.html",
+                         "playwright-report/index.html", "playwright-report/trace/snapshot.html",
+                         "test-results/browser/index.html", "audit/report.html",
+                         ".audit/report.html", "coverage/index.html",
+                         "_mockups/concept.html", "_review_screens/capture.html"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.touch()
             expected = ["node", str(cli), "--config", ".htmlvalidate.json",
-                        "index.html", str(Path("sub page/index.html"))]
+                        *sorted(str(Path(name)) for name in (
+                            "index.html", "sub page/index.html",
+                            "new-public/lab/index.html", "new-public/audit/index.html",
+                            "prigorody/_template.html"))]
             with patch.object(runner, "ROOT", root), patch.object(runner, "BIN", cli):
                 for code in (0, 7):
                     with self.subTest(code=code), patch.object(
