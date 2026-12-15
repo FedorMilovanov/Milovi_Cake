@@ -18,6 +18,7 @@ const SHARED = [
   ['a11y-catalog-nojs.spec.js', 'catalog remains actionable with JavaScript disabled and real source prices'],
   ['cart-pricing.spec.js', 'maxi bento quotes author decor separately in the preview, cart and message'],
   ['cart-pricing.spec.js', 'cart line keeps type, filling, decor, biscuit and quantity of every position'],
+  ['cart-pricing.spec.js', 'legacy mixed cart recalculates current prices and the complete WhatsApp quote'],
   ['cart-pricing.spec.js', 'author decor surcharge is charged once and survives quantity changes and reload'],
   ['landing-smoke.spec.js', 'theme choice keeps browser chrome, controls and navigation synchronized'],
   ['lead-handoff.spec.js', 'a contact click is not a lead; only validated, opened homepage/suburb forms count'],

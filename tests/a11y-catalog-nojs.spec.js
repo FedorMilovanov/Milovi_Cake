@@ -23,8 +23,11 @@ test('catalog remains actionable with JavaScript disabled and real source prices
     await page.setViewportSize({ width, height: 900 });
     await expect(fallback).toBeVisible();
     await expect(fallback.locator('li')).toHaveCount(6);
-    await expect(fallback).toContainText('2 800 ₽/кг');
-    await expect(fallback).toContainText('1 600 ₽/шт.');
+    await expect(fallback).toContainText('3 000 ₽/кг');
+    await expect(fallback).toContainText('от 1 800 ₽/шт.');
+    const roll = fallback.locator('li').filter({ hasText: 'Меренговый рулет' });
+    await expect(roll).toHaveCount(1);
+    await expect(roll).toContainText('2 800 ₽/шт.');
     await expect(fallback.locator('a')).toHaveAttribute('href','/zakazat-tort-spb/');
     await expect(page.locator('#catalogGrid .skeleton-card').first()).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);

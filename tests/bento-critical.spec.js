@@ -27,6 +27,7 @@ for (const theme of ['light', 'dark']) {
     const hero = page.locator('.lp-hero');
     const heading = hero.locator('h1');
     const lead = hero.locator('.lp-lead');
+    await page.evaluate(() => document.fonts.ready.then(() => true));
     const before = await page.evaluate(() => {
       const el = document.querySelector('.lp-hero h1');
       const visual = document.querySelector('.lp-visual');
@@ -43,6 +44,8 @@ for (const theme of ['light', 'dark']) {
     await expect(lead).toBeVisible();
     await expect(hero.locator('.lp-btn-primary')).toBeVisible();
     expect(before.fontSize).toMatch(/^(40|76)px$/);
+    // Exclude font-preload shifts; this gate measures only the shared CSS release.
+    await page.evaluate(() => { window.__preloadShifts = 0; });
     releaseCss();
     await expect(css).toHaveAttribute('rel', 'stylesheet');
     await expect.poll(() => css.evaluate((el) => !!el.sheet)).toBe(true);
