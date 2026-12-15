@@ -17,9 +17,12 @@ concurrency:
 jobs:
   build:
     name: Validate and build exact Pages candidate
-    runs-on: ubuntu-latest
-    # Full browser QA took 29.3m on #183; keep time for the artifact audit/upload.
-    timeout-minutes: 40
+    # Match the certified browser compatibility OS; avoid ubuntu-latest
+    # migrations changing the APT dependency set during a production release.
+    runs-on: ubuntu-24.04
+    # Run 49641222679: setup took 11m, full QA 29m (986 PASS), then the
+    # 40m job expired before artifact construction. Preserve all QA gates.
+    timeout-minutes: 60
     outputs:
       runtime_manifest: ${{ steps.runtime_manifest.outputs.manifest }}
     env:
