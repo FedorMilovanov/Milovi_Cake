@@ -26,6 +26,23 @@ ROOT = Path(__file__).resolve().parents[1]
 BIN = ROOT / "node_modules" / "html-validate" / "bin" / "html-validate.mjs"
 
 
+# Generated evidence and Pages output are not authored source. Only
+# root-level output directories are excluded; similarly named directories
+# inside public routes still receive full HTML validation.
+GENERATED_ROOTS = frozenset({
+    '_site', 'playwright-report', 'test-results', 'audit',
+    '.audit', 'coverage', '_mockups', '_review_screens',
+})
+
+
+def is_source_html(relative: Path) -> bool:
+    parts = relative.parts
+    return (bool(parts)
+            and not is_lab_source(relative)
+            and parts[0] not in GENERATED_ROOTS
+            and not {'.git', 'node_modules'}.intersection(parts))
+
+
 def main() -> int:
     if not BIN.exists():
         print("html-validate не установлен: выполните npm ci", file=sys.stderr)
@@ -33,8 +50,7 @@ def main() -> int:
     files = sorted(
         str(path.relative_to(ROOT))
         for path in ROOT.rglob("*.html")
-        if not is_lab_source(path.relative_to(ROOT))
-        and "node_modules" not in path.parts and ".git" not in path.parts
+        if is_source_html(path.relative_to(ROOT))
     )
     if not files:
         print("HTML-файлы не найдены", file=sys.stderr)
