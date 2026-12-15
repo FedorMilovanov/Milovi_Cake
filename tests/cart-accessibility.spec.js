@@ -626,7 +626,7 @@ test('cart merges matching fillings without losing quantity or the checkout tota
   await expect(page.locator('#cartDrawer .qty-val')).toHaveText(['20 шт.', '1 шт.']);
   await page.locator('#cartDrawer .cart-item').last().locator('select').selectOption({ label: 'Малина' });
   await expect(page.locator('#cartDrawer .qty-val')).toHaveText(['21 шт.']);
-  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/33\s?600\s*₽/);
+  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/37\s?800\s*₽/);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await openCartByUser(page, testInfo);
   await expect(page.locator('#cartDrawer .qty-val')).toHaveText(['21 шт.']);
@@ -637,7 +637,7 @@ test('cart merges matching fillings without losing quantity or the checkout tota
   const message = new URL(url).searchParams.get('text');
   expect(message).toContain('21 шт.');
   expect(message).toContain('начинка: Малина');
-  expect(message).toMatch(/33\s?600\s*₽/);
+  expect(message).toMatch(/37\s?800\s*₽/);
   expect(errors).toEqual([]);
 });
 
@@ -688,7 +688,7 @@ test('cart keeps repeated calculator additions instead of silently truncating th
   for (let i = 0; i < 6; i++) await page.locator('.calc-add-btn').click();
   await page.locator('#calcOpenCartBtn').click();
   await expect(page.locator('#cartDrawer .qty-val')).toHaveText(['12 кг']);
-  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/33\s?600\s*₽/);
+  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/36\s?000\s*₽/);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await openCartByUser(page, testInfo);
   await expect(page.locator('#cartDrawer .qty-val')).toHaveText(['12 кг']);
@@ -720,7 +720,7 @@ test('cart restores legacy conflicts without merging types or dropping valid qua
   expect(stored['2:regular:Вишня']).toMatchObject({ qty: 1, dessertType: 'author', fill: 'Вишня' });
   expect(stored['2:regular:Малина']).toMatchObject({ qty: 1, dessertType: 'base', fill: 'Малина' });
 
-  const max = Math.floor(Number.MAX_SAFE_INTEGER / 1600);
+  const max = Math.floor(Number.MAX_SAFE_INTEGER / 1800);
   await restore({ '2': { qty: max }, '2:regular': { qty: 1 } });
   items = page.locator('#cartDrawer .cart-item');
   await expect(items).toHaveCount(2);
@@ -764,7 +764,7 @@ test('cart refuses incompatible decor charges without losing saved quantities', 
   await openCartByUser(page, testInfo);
   const items = page.locator('#cartDrawer .cart-item');
   await expect(items.locator('.qty-val')).toHaveText(['2 кг', '3 кг']);
-  await expect(page.locator('.cart-inline-total')).toContainText(/16\s?500\s*₽/);
+  await expect(page.locator('.cart-inline-total')).toContainText(/17\s?500\s*₽/);
   const readStored = () => page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
   const before = await readStored();
   expect(Object.values(before).map(x => x.decorAdd)).toEqual([1500, 1000]);
@@ -787,7 +787,7 @@ test('cart refuses incompatible decor charges without losing saved quantities', 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await openCartByUser(page, testInfo);
   await expect(items.locator('.qty-val')).toHaveText(['2 кг', '3 кг']);
-  await expect(page.locator('.cart-inline-total')).toContainText(/16\s?500\s*₽/);
+  await expect(page.locator('.cart-inline-total')).toContainText(/17\s?500\s*₽/);
   expect(await readStored()).toEqual(changed);
 });
 
@@ -850,13 +850,14 @@ test('cart keeps bulk quantities and checkout total without a 20-piece ceiling',
 });
 
 test('cart keeps the total honest when several safe item prices overflow the precise range', async ({ page }, testInfo) => {
+  const safeQty = (price) => Math.floor(Number.MAX_SAFE_INTEGER / price);
   const entries = {
-    '5:regular': { qty: 25734855007186, fill: '' },
-    '2:regular': { qty: 5629499531146, fill: '' },
-    '4:regular': { qty: 3602879694788, fill: '' },
-    '1:regular': { qty: 3216856871802, fill: '' },
-    '2:maxi': { qty: 3002399744588, fill: '' },
-    '3:regular': { qty: 1801439840973, fill: '' },
+    '5:regular': { qty: safeQty(350), fill: '' },
+    '2:regular': { qty: safeQty(1800), fill: '' },
+    '4:regular': { qty: safeQty(2800), fill: '' },
+    '1:regular': { qty: safeQty(3000), fill: '' },
+    '2:maxi': { qty: safeQty(3000), fill: '' },
+    '3:regular': { qty: safeQty(5000), fill: '' },
   };
   await page.addInitScript((saved) => localStorage.setItem('milovicake_cart', JSON.stringify(saved)), entries);
   await page.goto('/', { waitUntil: 'domcontentloaded' });
@@ -878,7 +879,7 @@ test('cart rejects a quantity merge that would overflow safe prices without losi
   test.setTimeout(90_000);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  const max = Math.floor(Number.MAX_SAFE_INTEGER / 1600);
+  const max = Math.floor(Number.MAX_SAFE_INTEGER / 1800);
   await page.evaluate((qty) => localStorage.setItem('milovicake_cart', JSON.stringify({
     '2:regular:Малина': { qty, fill: 'Малина', mode: 'regular', dessertType: 'base' },
     '2:regular': { qty: 1, mode: 'regular', dessertType: 'base' },
@@ -900,7 +901,7 @@ test('cart rejects a quantity merge that would overflow safe prices without losi
   await expect(page.locator('#toast')).toContainText('Слишком большое количество');
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart'))['2:regular'].qty)).toBe(max);
 
-  const cakeMax = Math.floor(Number.MAX_SAFE_INTEGER / 2800);
+  const cakeMax = Math.floor(Number.MAX_SAFE_INTEGER / 3000);
   const cakeKey = '1:regular:Микс ягод:Базовый декор';
   await page.evaluate(({ qty, key }) => localStorage.setItem('milovicake_cart', JSON.stringify({
     [key]: { qty, fill: 'Микс ягод', decor: 'Базовый декор', mode: 'regular' },

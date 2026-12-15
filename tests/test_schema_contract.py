@@ -49,9 +49,9 @@ class SchemaContentContractTest(unittest.TestCase):
 
     def test_supported_single_item_prices_remain_without_stock_claim(self):
         for relative, name, price in [
-            ('index.html', 'Бенто-торт', '1600'),
-            ('index.html', 'Меренговый рулет', '2500'),
-            ('meringue-roll/index.html', 'Меренговый рулет', '2500'),
+            ('index.html', 'Бенто-торт', '1800'),
+            ('index.html', 'Меренговый рулет', '2800'),
+            ('meringue-roll/index.html', 'Меренговый рулет', '2800'),
         ]:
             with self.subTest(page=relative, product=name):
                 offer = product(relative, name)['offers']
@@ -59,16 +59,37 @@ class SchemaContentContractTest(unittest.TestCase):
                 self.assertEqual(offer['priceCurrency'], 'RUB')
                 self.assertNotIn('availability', offer)
 
+    def test_bento_offers_are_explicit_minimum_prices(self):
+        pages = (
+            'index.html', 'bento-torty/index.html', 'detskie-torty/index.html',
+            'tort-na-den-rozhdeniya/index.html', 'tort-s-dostavkoy/index.html',
+            'zakazat-tort-spb/index.html',
+        )
+        offers = [
+            (relative, node, node.get('offers') or {})
+            for relative in pages
+            for node in page_nodes(relative)
+            if node.get('@type') == 'Product'
+            and str((node.get('offers') or {}).get('price')) == '1800'
+        ]
+        self.assertEqual(len(offers), 7, 'all seven bento Offers must remain represented')
+        for relative, node, offer in offers:
+            with self.subTest(page=relative, product=node.get('name')):
+                self.assertIn('от 1 800 ₽', offer.get('description', ''))
+                self.assertEqual(offer.get('priceCurrency'), 'RUB')
+                self.assertNotIn('availability', offer)
+                self.assertNotIn('priceValidUntil', offer)
+
     def test_single_item_offers_link_to_dedicated_purchasable_pages(self):
         # Multi-product landings can mention a concrete bento or meringue roll,
         # but its Offer URL should reach the corresponding existing item page.
         # This asserts actual routes and factual prices, not unverified stock.
         cases = (
-            ('detskie-torty/index.html', 'Бенто для ребёнка', '1600', 'bento-torty'),
-            ('tort-na-den-rozhdeniya/index.html', 'Бенто на день рождения', '1600', 'bento-torty'),
-            ('tort-s-dostavkoy/index.html', 'Бенто с доставкой', '1600', 'bento-torty'),
-            ('tort-s-dostavkoy/index.html', 'Меренговый рулет', '2500', 'meringue-roll'),
-            ('zakazat-tort-spb/index.html', 'Бенто-торт', '1600', 'bento-torty'),
+            ('detskie-torty/index.html', 'Бенто для ребёнка', '1800', 'bento-torty'),
+            ('tort-na-den-rozhdeniya/index.html', 'Бенто на день рождения', '1800', 'bento-torty'),
+            ('tort-s-dostavkoy/index.html', 'Бенто с доставкой', '1800', 'bento-torty'),
+            ('tort-s-dostavkoy/index.html', 'Меренговый рулет', '2800', 'meringue-roll'),
+            ('zakazat-tort-spb/index.html', 'Бенто-торт', '1800', 'bento-torty'),
         )
         for relative, name, price, destination in cases:
             with self.subTest(page=relative, item=name):

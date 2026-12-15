@@ -48,7 +48,7 @@ test('a legacy bento line with a known biscuit keeps it in the key after migrati
   const texts = await lineTexts(page);
   expect(texts).toHaveLength(1);
   expect(texts[0]).toContain('бисквит: шоколадный');
-  expect(texts[0]).toContain('3 200 ₽'); // 2 × 1 600 ₽
+  expect(texts[0]).toContain('3 600 ₽'); // 2 × 1 800 ₽
 
   // Повторная миграция не должна ничего менять и не должна плодить строки.
   await page.reload({ waitUntil: 'domcontentloaded' });
