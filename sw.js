@@ -25,7 +25,7 @@ const PRECACHE = [
   '/js/nav.js?v=20261215r01',
   '/js/mc-2026.js?v=20261116r45',
   '/js/v20-faq-fix.js?v=20260728r27',
-  '/js/gallery/main.js?v=20261205r01',
+  '/js/gallery/main.js?v=20261215r02',
   '/js/gallery/data.js?v=20261120r03',
   '/js/consent-analytics.js?v=20261209r01',
   '/img/head_mobile.avif',

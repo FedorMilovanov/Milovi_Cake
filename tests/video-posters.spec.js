@@ -745,6 +745,29 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
     }
   });
 
+  test('gallery promotes only the newly active lazy photo without CDN', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/swiper-bundle.min.{js,css}', route => route.abort());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/gallery/', { waitUntil: 'load' });
+    await page.locator('#galleryGrid [data-id="p01"]').click();
+    const photos = page.locator('#lbWrapper img.lb-media-photo');
+    const nextPhoto = photos.nth(1);
+    const distantPhoto = photos.nth(6);
+    await expect(nextPhoto).toHaveAttribute('loading', 'lazy');
+    await expect(distantPhoto).toHaveAttribute('loading', 'lazy');
+    await page.locator('#lbNext').click();
+    await page.locator('#lbNext').click();
+    await expect(page.locator('#lbCounter')).toHaveText('03 / 44');
+    const active = page.locator('#lbWrapper .swiper-slide-active img');
+    await expect(active).toHaveAttribute('loading', 'eager');
+    await expect(active).toHaveAttribute('fetchpriority', 'high');
+    await expect.poll(() => active.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+    await expect(distantPhoto).toHaveAttribute('loading', 'lazy');
+    await page.locator('#lbClose').click();
+    await expect(page.locator('#lbRoot')).toHaveCount(0);
+  });
+
   test('gallery media, caption and controls do not overlap without CDN', async ({ page }) => {
 
     /* Контракт этого теста — про лайтбокс и его медиа, а не про движение.
@@ -775,7 +798,11 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
       await page.locator('#lbRoot').evaluate(async (root) => {
         await Promise.all(root.getAnimations().map((animation) => animation.finished.catch(() => {})));
       });
-      await expect.poll(() => page.locator('#lbWrapper .swiper-slide-active img').evaluate((img) => img.complete && img.naturalWidth > 0)).toBe(true);
+      const activePhoto = page.locator('#lbWrapper .swiper-slide-active img');
+      await expect(activePhoto, `active photo at ${viewport.width}x${viewport.height}`).toHaveAttribute('loading', 'eager');
+      await expect(activePhoto).toHaveAttribute('fetchpriority', 'high');
+      await expect.poll(() => activePhoto.evaluate((img) => img.complete && img.naturalWidth > 0),
+        {message: `active photo must decode at ${viewport.width}x${viewport.height}`}).toBe(true);
       const rects = await page.evaluate(() => {
         const bounds = (selector) => document.querySelector(selector).getBoundingClientRect().toJSON();
         const info = document.querySelector('.lb-info');

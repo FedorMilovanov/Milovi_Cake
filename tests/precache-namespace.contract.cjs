@@ -18,7 +18,7 @@ const worker = [
   "  '/js/main.js?v=20261210r06&jsh=1234567890ab',",
   "  '/korporativnye-torty/corporate.css?v=20261211r02',",
   "  '/korporativnye-torty/corporate.js?v=20261210r01',",
-  "  '/js/gallery/main.js?v=20261205r01',",
+  "  '/js/gallery/main.js?v=20261215r02',",
   "  '/favicon.svg',",
   "  '/manifest.json',",
   '];',
