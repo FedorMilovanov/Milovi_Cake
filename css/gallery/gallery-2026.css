@@ -631,8 +631,8 @@ html[data-theme="dark"] .lp-theme-toggle{
 /* Reduced motion must remove delays as well as shorten duration. Otherwise
    backwards-filled caption animations retain a translated position. */
 @media (prefers-reduced-motion:reduce) {
-  .lb-root, .lb-root *, .lb-root *::before, .lb-root *::after {
-    animation-delay:0ms!important;
-    transition-delay:0ms!important;
+  #lbRoot, #lbRoot *, #lbRoot *::before, #lbRoot *::after {
+    animation-delay:0ms;
+    transition-delay:0ms;
   }
 }
