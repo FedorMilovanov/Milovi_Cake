@@ -312,7 +312,7 @@ require(
     'gallery Swiper interaction loader lost integrity metadata',
 )
 require("script.addEventListener('error'" in gallery and 'loading = false;' in gallery, 'gallery Swiper loader cannot retry after CDN failure')
-require('/css/gallery/gallery-2026.css?v=20261127r02" />' in gallery, 'gallery critical local CSS became deferred or changed revision')
+require('/css/gallery/gallery-2026.css?v=20261215r03" />' in gallery, 'gallery critical local CSS became deferred or changed revision')
 final_match = re.search(r"'/css/final-fixes\.css\?v=([^']+)',", sw)
 require(final_match is not None, 'service-worker precache lost its versioned final CSS')
 final_ref = f'/css/final-fixes.css?v={final_match.group(1)}'
@@ -465,7 +465,7 @@ require(main_consumers >= 15, 'shared main.js consumer coverage regressed')
 cache_gen = re.search(r"const CACHE_NAME = 'milovi-cake-v2026\.11\.16-r(\d+)';", sw)
 require(cache_gen, 'service-worker cache generation format drifted')
 require(int(cache_gen.group(1)) >= 186, 'service-worker cache generation rolled back')
-require("'/css/gallery/gallery-2026.css?v=20261127r02'," in sw, 'gallery CSS service-worker revision drifted')
+require("'/css/gallery/gallery-2026.css?v=20261215r03'," in sw, 'gallery CSS service-worker revision drifted')
 require(style_ref != '/css/style.css?v=20261023r01', 'service-worker precache still points at stale shared CSS revision')
 require("'/js/nav.js?v=20261215r01'," in sw, 'service-worker precache still points at stale shared nav.js revision')
 require("'/js/gallery/main.js?v=20261215r02'," in sw, 'service-worker precache still points at stale gallery runtime revision')
