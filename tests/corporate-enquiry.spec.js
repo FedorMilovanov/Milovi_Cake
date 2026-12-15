@@ -18,7 +18,7 @@ test('corporate enquiry keeps formats, invalid inputs and prices in sync', { tag
   await format(page, 'Торт').click();
   await guests.fill('100');
   await weight.fill('15');
-  await expect(total).toContainText(/42\s*000/);
+  await expect(total).toContainText(/45\s*000/);
   await format(page, '3D-торт').click();
   await expect(total).toContainText(/75\s*000/);
   await format(page, 'Многоярусный торт').click();
@@ -57,7 +57,7 @@ test('corporate enquiry keeps formats, invalid inputs and prices in sync', { tag
   await weight.fill('');
   await guests.fill('2000');
   await expect(total).toContainText('индивидуальный расчёт');
-  await expect(total).not.toContainText(/840\s*000/);
+  await expect(total).not.toContainText(/900\s*000/);
   await guests.fill('20.5');
   await expect(guests).toHaveAttribute('aria-invalid', 'true');
   await expect(total).toContainText('уточним по числу гостей');

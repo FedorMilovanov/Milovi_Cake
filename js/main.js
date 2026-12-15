@@ -242,10 +242,10 @@ function goSlide(pid, idx) {
 
 // ── DATA ──
 const products = [
-  { id: 1, name: 'Бисквитный торт', fillGroup: 'biscuit', desc: 'Воздушный торт с нежнейшим кремом и авторским декором', min: 'Заказ от 2 кг, декор рассчитывается отдельно', price: 'от 2 800 ₽/кг', priceNum: 2800, unit: 'кг', minKg: 2, emoji: '🎂', badge: 'Популярно',
+  { id: 1, name: 'Бисквитный торт', fillGroup: 'biscuit', desc: 'Воздушный торт с нежнейшим кремом и авторским декором', min: 'Заказ от 2 кг, декор рассчитывается отдельно', price: 'от 3 000 ₽/кг', priceNum: 3000, unit: 'кг', minKg: 2, emoji: '🎂', badge: 'Популярно',
     slides: [IMG_BASE + '/cake_biscuit_0.webp', IMG_BASE + '/cake_biscuit_1.webp', IMG_BASE + '/cake_biscuit_2.webp', IMG_BASE + '/cake_biscuit_3.webp', IMG_BASE + '/cake_biscuit_4.webp', IMG_BASE + '/cake_biscuit_5.webp'],
     slidePos: ['center 30%', 'center 25%', 'center 20%', 'center 30%', 'center 20%', 'center 25%'] },
-  { id: 2, name: 'Бенто торт', fillGroup: 'bento', desc: 'Миниатюрный торт — идеальный подарок для особенного момента', min: '', price: '1 600 ₽', priceNum: 1600, unit: 'шт', emoji: '🍰',
+  { id: 2, name: 'Бенто торт', fillGroup: 'bento', desc: 'Миниатюрный торт — идеальный подарок для особенного момента', min: '', price: 'от 1 800 ₽', priceNum: 1800, unit: 'шт', emoji: '🍰',
     slides: [IMG_BASE + '/bento_1.webp', IMG_BASE + '/bento_2.webp', IMG_BASE + '/bento_4.webp'],
     slidePos: ['60% 50%', 'center 5%', 'center 40%'],
     slideScale: [1.4, 1, 1],
@@ -257,7 +257,7 @@ const products = [
   },
   { id: 3, name: '3D Торт', fillGroup: 'cake3d', desc: 'Уникальный дизайнерский торт с объёмными элементами', min: 'Заказ от 3 кг', price: '5 000 ₽/кг', priceNum: 5000, unit: 'кг', minKg: 3, emoji: '✨',
     slides: [IMG_BASE + '/cake_3d.webp', IMG_BASE + '/cake_3d_2.webp'], slidePos: ['center 30%', 'center 10%'], slideScale: [1, 1] },
-  { id: 4, name: 'Меренговый рулет', desc: 'Хрустящая меренга с нежным кремом — наш фирменный десерт', min: '', price: '2 500 ₽/шт', priceNum: 2500, unit: 'шт', emoji: '🥐',
+  { id: 4, name: 'Меренговый рулет', desc: 'Хрустящая меренга с нежным кремом — наш фирменный десерт', min: '', price: '2 800 ₽/шт', priceNum: 2800, unit: 'шт', emoji: '🥐',
     slides: [IMG_BASE + '/meringue_roll.webp', IMG_BASE + '/meringue_roll_2.webp', IMG_BASE + '/meringue_roll_3.webp', IMG_BASE + '/meringue_roll_4.webp', IMG_BASE + '/meringue_roll_5.webp', IMG_BASE + '/meringue_roll_6.webp'],
     slidePos: ['center 35%', 'center 40%', 'center 35%', 'center 30%', 'center 25%', 'center 30%'] },
   { id: 5, name: 'Пирожное "Павлова"', minQty: 2, bulkQuantity: true, desc: 'Воздушная меренга с кремом и начинкой из ягод', min: 'Заказ от 2 шт', price: '350 ₽/шт', priceNum: 350, unit: 'шт', emoji: '🍓',
@@ -353,8 +353,8 @@ let _calcQty = 1;
 let _cakeType = 'biscuit';
 
 const CAKE_CONFIGS = {
-  biscuit:   { weightMin: 2, weightMax: 10, weightStep: 0.5, hasWeight: true,  hasQty: false, pricePerKg: 2800, fixedPrice: null, fillGroup: 'calcFill' },
-  bento:     { weightMin: 1, weightMax: 1,  weightStep: 1,   hasWeight: false, hasQty: true,  pricePerKg: null, fixedPrice: 1600, fillGroup: 'calcFillBento' },
+  biscuit:   { weightMin: 2, weightMax: 10, weightStep: 0.5, hasWeight: true,  hasQty: false, pricePerKg: 3000, fixedPrice: null, fillGroup: 'calcFill' },
+  bento:     { weightMin: 1, weightMax: 1,  weightStep: 1,   hasWeight: false, hasQty: true,  pricePerKg: null, fixedPrice: 1800, fillGroup: 'calcFillBento' },
   bentomaxi: { weightMin: 3, weightMax: 5,  weightStep: 0.5, hasWeight: false, hasQty: true,  pricePerKg: null, fixedPrice: 3000, fillGroup: 'calcFillBento' },
   cake3d:    { weightMin: 3, weightMax: 15, weightStep: 0.5, hasWeight: true,  hasQty: false, pricePerKg: 5000, fixedPrice: null, fillGroup: 'calcFill3d'   },
 };

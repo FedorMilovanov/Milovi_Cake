@@ -165,7 +165,7 @@ async function matrixFor(page, testInfo, types, errors) {
       const entry = cart.stored[key];
       expect(entry.decorAdd, `${type.key}/${decor.label}: доплата за декор в сохранённой корзине`).toBe(expectedAdd);
 
-      const productTotal = Number(entry.qty) * (type.key === 'biscuit' ? 2800 : type.key === 'cake3d' ? 5000 : type.key === 'bento' ? 1600 : 3000);
+      const productTotal = Number(entry.qty) * (type.key === 'biscuit' ? 3000 : type.key === 'cake3d' ? 5000 : type.key === 'bento' ? 1800 : 3000);
       const expected = productTotal + expectedAdd;
       expect(preview, `${type.key}/${decor.label}: предварительная стоимость`).toBe(expected);
       expect(money(cart.total), `${type.key}/${decor.label}: итог корзины`).toBe(expected);
@@ -249,12 +249,12 @@ test('author decor surcharge is charged once and survives quantity changes and r
   await resetCart(page);
   await selectType(page, 'biscuit', testInfo);
   await selectDecor(page, 'Авторский');
-  expect(await calcPreview(page)).toBe(6600); // 2 кг × 2 800 + 1 000
+  expect(await calcPreview(page)).toBe(7000); // 2 кг × 3 000 + 1 000
   await addFromCalculator(page, testInfo);
   await openCart(page, testInfo);
   const item = page.locator('#cartDrawer .cart-item');
   await expect(item.locator('.qty-val')).toHaveText('2 кг');
-  expect(money(await item.locator('.cart-line-total').textContent())).toBe(6600);
+  expect(money(await item.locator('.cart-line-total').textContent())).toBe(7000);
 
   await item.locator('.qty-btn').last().click();
   await expect(item.locator('.qty-val')).not.toHaveText('2 кг');
@@ -262,7 +262,7 @@ test('author decor surcharge is charged once and survives quantity changes and r
   const qty = Number.parseFloat(qtyLabel);
   expect(Number.isFinite(qty)).toBe(true);
   // вес шагается по 0,5 кг: доплата за декор остаётся однократной
-  const expected = qty * 2800 + 1000;
+  const expected = qty * 3000 + 1000;
   expect(money(await item.locator('.cart-line-total').textContent())).toBe(expected);
   expect(money(await page.locator('#cartTotal').textContent())).toBe(expected);
   const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
@@ -272,6 +272,38 @@ test('author decor surcharge is charged once and survives quantity changes and r
   await openCart(page, testInfo);
   await expect(page.locator('#cartDrawer .cart-item .qty-val')).toHaveText(qtyLabel);
   expect(money(await page.locator('#cartTotal').textContent())).toBe(expected);
+});
+
+test('legacy mixed cart recalculates current prices and the complete WhatsApp quote', { tag: '@pages-artifact' }, async ({ page }, testInfo) => {
+  await prepare(page, testInfo);
+  await page.evaluate(() => localStorage.setItem('milovicake_cart', JSON.stringify({
+    '1:regular:Микс ягод:Авторский декор': { qty: 2, mode: 'regular', fill: 'Микс ягод', decor: 'Авторский декор', decorAdd: 1000 },
+    '2:regular:Карамель с орехами:Базовый декор:choco': { qty: 2, mode: 'regular', fill: 'Карамель с орехами', decor: 'Базовый декор', decorAdd: 0, biscuit: 'choco' },
+    '4:regular::Базовый декор': { qty: 1, mode: 'regular', fill: '', decor: 'Базовый декор', decorAdd: 0 },
+    '2:maxi:Вишня:Базовый декор:vanilla': { qty: 1, mode: 'maxi', fill: 'Вишня', decor: 'Базовый декор', decorAdd: 0, biscuit: 'vanilla' },
+  })));
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await openCart(page, testInfo);
+  const line = (key) => page.locator(`#cartDrawer .cart-item[data-cart-id^="${key}"]`);
+  await expect(page.locator('#cartDrawer .cart-item')).toHaveCount(4);
+  await expect(line('1:regular')).toContainText('Бисквитный торт');
+  await expect(line('1:regular')).toContainText('Авторский декор');
+  await expect(line('2:regular')).toContainText('Бенто торт');
+  await expect(line('2:regular')).toContainText('бисквит: шоколадный');
+  await expect(line('4:regular')).toContainText('Меренговый рулет');
+  await expect(line('2:maxi')).toContainText('Макси Бенто');
+  expect(money(await line('1:regular').locator('.cart-line-total').textContent())).toBe(7000);
+  expect(money(await line('2:regular').locator('.cart-line-total').textContent())).toBe(3600);
+  expect(money(await line('4:regular').locator('.cart-line-total').textContent())).toBe(2800);
+  expect(money(await line('2:maxi').locator('.cart-line-total').textContent())).toBe(3000);
+  expect(money(await page.locator('#cartTotal').textContent())).toBe(16400);
+  const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('milovicake_cart')));
+  expect(Object.values(stored).every(entry => !Object.hasOwn(entry, 'price') && !Object.hasOwn(entry, 'priceNum'))).toBe(true);
+  const message = await orderMessage(page, testInfo);
+  for (const fragment of ['Бисквитный торт', 'Бенто торт', 'Меренговый рулет', 'Макси Бенто', 'бисквит: шоколадный', 'Авторский декор (+1 000 ₽)']) {
+    expect(message, `в сообщении потерян фрагмент «${fragment}»`).toContain(fragment);
+  }
+  expect(message).toMatch(/Итого \(предварительно\):\s*16\s?400/);
 });
 
 test('long order keeps every position and the contacts in the WhatsApp message', async ({ page }, testInfo) => {
@@ -291,8 +323,8 @@ test('long order keeps every position and the contacts in the WhatsApp message',
   const lines = page.locator('#cartDrawer .cart-item');
   await expect(lines).toHaveCount(5);
   const total = money(await page.locator('#cartTotal').textContent());
-  // 3×2800+1000 + 2×2800 + 4×1600 + 2×3000 + 5×5000+1000
-  expect(total).toBe(8400 + 1000 + 5600 + 6400 + 6000 + 25000 + 1000);
+  // 3×3000+1000 + 2×3000 + 4×1800 + 2×3000 + 5×5000+1000
+  expect(total).toBe(9000 + 1000 + 6000 + 7200 + 6000 + 25000 + 1000);
 
   const message = await orderMessage(page, testInfo);
   expect(message).toBeTruthy();
@@ -301,7 +333,7 @@ test('long order keeps every position and the contacts in the WhatsApp message',
   }
   expect(message).toContain('Виктория');
   expect(message).toContain('+7 911 555 44 33');
-  expect(message).toMatch(/Итого \(предварительно\):\s*53\s?400\s*₽/);
+  expect(message).toMatch(/Итого \(предварительно\):\s*55\s?200\s*₽/);
 });
 
 test('delivery date minimum follows Saint Petersburg time, not UTC', async ({ page }) => {
@@ -386,7 +418,7 @@ test('oversized WhatsApp order offers the entire text without an oversized popup
   const [full] = await page.evaluate(() => window.__cartCopies);
   expect(full).toContain('QA');
   expect(full).toContain('+7 000 000 00 00');
-  expect(full).toMatch(/1\s?600/);
+  expect(full).toMatch(/1\s?800/);
   await expect(recovery.locator('#cartHandoffText')).toHaveValue(full);
   await expect(recovery.locator('#cartHandoffText')).toBeInViewport({ ratio: 0.95 });
   await expect(recovery.getByRole('link')).toBeInViewport({ ratio: 0.95 });
@@ -425,7 +457,7 @@ productionTest('blocked WhatsApp popup keeps the form and supplies an exact retr
   const full = new URL(attempted).searchParams.get('text');
   expect(full).toContain(marker);
   expect(full).toContain('+7 000 000 00 00');
-  expect(full).toMatch(/1\s?600/);
+  expect(full).toMatch(/1\s?800/);
   await expect(recovery.locator('#cartHandoffText')).toHaveValue(full);
   await expect(recovery).toHaveClass(/ym-hide-content/);
   await expect(recovery.locator('#cartHandoffText')).toHaveClass(/ym-disable-keys/);
@@ -476,7 +508,7 @@ test('Telegram copy refusal displays the complete manual text, not false success
   const [full] = await page.evaluate(() => window.__cartCopies);
   expect(full).toContain('QA');
   expect(full).toContain('+7 000 000 00 00');
-  expect(full).toMatch(/1\s?600/);
+  expect(full).toMatch(/1\s?800/);
   await expect(recovery.locator('#cartHandoffText')).toHaveValue(full);
   await expect(recovery.getByRole('link')).toHaveAttribute('href', 'https://t.me/milovi_cake');
   await expect(page.locator('#toast')).not.toHaveText(/Скопировано!/);

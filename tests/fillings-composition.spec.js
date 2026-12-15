@@ -197,7 +197,7 @@ test('a legacy cart with an emoji filling is migrated without losing the order',
   await page.evaluate(() => { if (typeof openCart === 'function') openCart(); });
   await expect(page.locator('.cart-item')).toHaveCount(1);
   expect(await page.locator('.cart-item select').first().inputValue()).toBe('Микс ягод');
-  await expect(page.locator('.cart-inline-total')).toContainText('5 600');
+  await expect(page.locator('.cart-inline-total')).toContainText('6 000');
 
   // Количество меняется поверх мигрированной строки (шаг «Выбор»).
   await page.locator('.cart-item .qty-btn').filter({ hasText: '+' }).first().click();
@@ -213,7 +213,7 @@ test('a legacy cart with an emoji filling is migrated without losing the order',
   const flat = message.replace(/[\u00a0\u202f]/g, ' ');
   expect(flat).toContain('начинка: Микс ягод');
   expect(flat).not.toContain('🍓');
-  expect(flat).toContain('7 000');
+  expect(flat).toContain('7 500');
 });
 
 test('catalog CTA row keeps one baseline on wide screens', async ({ page }) => {
