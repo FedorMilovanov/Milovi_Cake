@@ -795,6 +795,22 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
     }
   });
 
+  test('gallery reduced motion removes caption delays and phantom portrait overflow', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.route('**/swiper-bundle.min.{js,css}', route => route.abort());
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/gallery/', { waitUntil: 'load' });
+    await page.locator('#galleryGrid [data-id="p01"]').click();
+    const info = page.locator('.lb-info');
+    await expect(info.locator('.lb-info-inner')).toHaveCSS('display', 'flow-root');
+    await expect(info.locator('.lb-actions')).toHaveCSS('display', 'flex');
+    await expect(info.locator('.lb-disclaimer')).toHaveCSS('animation-delay', '0s');
+    await expect(info.locator('.lb-title')).toHaveCSS('animation-delay', '0s');
+    await expect.poll(() => info.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
+    await page.locator('#lbClose').click();
+    await expect(page.locator('#lbRoot')).toHaveCount(0);
+  });
+
   test('caption reflows and remains keyboard reachable with enlarged text', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.route('**/swiper-bundle.min.{js,css}', (route) => route.abort());
