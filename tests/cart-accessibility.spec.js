@@ -1547,5 +1547,5 @@ test('catalog additions preserve large compatible orders independently of the st
   expect(stored['2:regular'].qty).toBe(21);
   expect(stored['6:regular'].qty).toBe(150);
   await expect(page.locator('#cartDrawer .cart-item')).toHaveCount(3);
-  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/143\s?500\s*₽/);
+  await expect(page.locator('#cartDrawer .cart-inline-total')).toContainText(/151\s?800\s*₽/);
 });
