@@ -1029,6 +1029,10 @@ test('mobile calculator panel stays reachable and restores keyboard focus', asyn
     // <section aria-label> получает роль region неявно; явный атрибут даёт
     // «redundant role» в html-validate.
     await expect(region).toHaveRole('region');
+    await expect(bar).toHaveRole('button');
+    expect(await bar.evaluate(el => el.tagName)).toBe('BUTTON');
+    await expect(bar).toHaveAttribute('type', 'button');
+    await expect(bar).toHaveAttribute('aria-controls', 'calcExpandable');
     await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expect(add).toBeHidden();
     await expectDockGrownOutOfNav(page, `${route} closed price dock`);
@@ -1048,6 +1052,12 @@ test('mobile calculator panel stays reachable and restores keyboard focus', asyn
     await page.keyboard.press('Escape');
     await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expectCalculatorFocus(page, bar);
+    await expect(add).toBeHidden();
+    await page.keyboard.press('Space');
+    await expect(bar).toHaveAttribute('aria-expanded', 'true');
+    await expect(add).toBeVisible();
+    await page.keyboard.press('Space');
+    await expect(bar).toHaveAttribute('aria-expanded', 'false');
     await expect(add).toBeHidden();
     await bar.click();
     await add.click();
@@ -1173,6 +1183,7 @@ test('wider calculator result keeps its labelled keyboard focus visible', async 
     for (const route of ['/', '/prigorody/pushkin/']) {
       await page.goto(route, { waitUntil: 'domcontentloaded' });
       const region = page.locator('#calcExpandable');
+      await expect(page.locator('#calcCollapsedBar')).toBeHidden();
       await expect(region).toHaveCSS('display', 'flex');
       await expect(region).toHaveAccessibleName('Итог расчёта торта');
       await page.locator('#calcDecor .calc-opt').last().focus();

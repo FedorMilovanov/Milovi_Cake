@@ -2,7 +2,7 @@
   "schema_version": 1,
   "pages": {
     "/": {
-      "hash": "4ce64c582ac6223f31fce7134a5d74faf7deeaac9a6738c2d1f19d317e6ab2b0",
+      "hash": "1bddeef1f40ec1158058dfe9b38e89807ea3d7d59bedada2db259c53f8949ff1",
       "date": "2026-12-15"
     },
     "/zakazat-tort-spb/": {
@@ -14,7 +14,7 @@
       "date": "2026-12-15"
     },
     "/meringue-roll/": {
-      "hash": "1ee94679c2fc053f77d023d59aec1d11b424396c8854880ad360f9bc5efd93f3",
+      "hash": "a4ad59200f8f5a6df30f476f3a6d0c01c4dd6b230aeca1ede09fc18a9defb805",
       "date": "2026-12-15"
     },
     "/prigorody/": {
@@ -22,59 +22,59 @@
       "date": "2026-12-15"
     },
     "/prigorody/vsevolozhsk/": {
-      "hash": "65a34b40018b3fe27575b8d197f39d1cbc55de3631738184ac17008859609d21",
+      "hash": "33b8dfd801211d11bab47baf33c5960f15d90bf122e1683f77614a7a3f9bfca7",
       "date": "2026-12-15"
     },
     "/prigorody/murino/": {
-      "hash": "19b1cd29e2c19cf4bc23c6a297d1d1a69dd970e37c03e98e566e99f8d78b5e19",
+      "hash": "a87b84d7b61582ca91b4f696bb962f1d038924d4b69da3884d7df59793a72cf7",
       "date": "2026-12-15"
     },
     "/prigorody/kudrovo/": {
-      "hash": "abee97d85ec717a5986a1a6400fb81308259f4b473a57841f090cceea45daf28",
+      "hash": "eb0d2c15c69173e1face39cd335a8f4a33cd9129baa6551b4d7fac72ed903cae",
       "date": "2026-12-15"
     },
     "/prigorody/gatchina/": {
-      "hash": "28008ec6f607c25c5375f59f7afcb1986b7f25986088e5320b6298f4050be984",
+      "hash": "ae51b5aad968aa9c5363d147b62a700ab80a3c397c54ec2cb322510b2a079abd",
       "date": "2026-12-15"
     },
     "/prigorody/pushkin/": {
-      "hash": "1f6d1ed77dd8da5437c9affe445dc8a5e553343ed498e989e276861e064894e5",
+      "hash": "7c98de0b608f8366a6470acf2b325019578dd5ac2d5b5d219817ad04c03e81e6",
       "date": "2026-12-15"
     },
     "/prigorody/peterhof/": {
-      "hash": "ab7b5263325f474eec5858da231fc9aac2ac81bf2611806284905c285dba7e7d",
+      "hash": "e4adfb8320a09c84f7be137c084c9a3acc7a218af836372e6b83c9bcef94fadd",
       "date": "2026-12-15"
     },
     "/prigorody/kolpino/": {
-      "hash": "6bafca5fe0539f68a89579240d1c5fc8dd0e1a20c06057a4e03df20e85f121af",
+      "hash": "09c996d1974de8c14bc0a13118a62c6c95c8b387d2021fc189abb94b3f7ebaa6",
       "date": "2026-12-15"
     },
     "/prigorody/kronshtadt/": {
-      "hash": "920b12e381acb1c2c0854de9d99f5032e80e954ad82abf421527738d23886900",
+      "hash": "270b21c82647112d7587a7334f04b2188372bd69539f90e6420f8bf485532847",
       "date": "2026-12-15"
     },
     "/prigorody/lomonosov/": {
-      "hash": "13d3e2f7cb0fedb82649e53c07faf274f9d5701b8429dfb387faa4e3674f72fc",
+      "hash": "377b6019b21977ae1275560c12f0380727d4fdc1c94ad5b074e2297dc0713a48",
       "date": "2026-12-15"
     },
     "/prigorody/pavlovsk/": {
-      "hash": "39657d9dfc0a7d19ab969bb94a513e84a893d486335997648fe349a7466fb133",
+      "hash": "50ca2ea9bb706abdb1edc24710619d4bf191ee4c056e408dad4048f01792d7c2",
       "date": "2026-12-15"
     },
     "/prigorody/sestroretsk/": {
-      "hash": "4b4f26d7a1d06711d6469b2499856d9fb3b0e28882b923f0fc4827d17eb0ade6",
+      "hash": "ce9d5d0cfdfc27661ad3e18991fe0aedbbf0aea0cad7e4bd048db9b436c78d55",
       "date": "2026-12-15"
     },
     "/prigorody/shushary/": {
-      "hash": "dd08a06c5649e552fbcdf3014c6e5057b66d8d4c41cb0600cb9b3304288ff780",
+      "hash": "47d08b47323e0032f4a6e6aef1fd3ff7eb305c3c4b05f81d8908811b14137e5f",
       "date": "2026-12-15"
     },
     "/prigorody/tosno/": {
-      "hash": "4f0c115fbbdc5412121c68e5fad05c9b28a9b2ba88086c1b0581d7c4e6273806",
+      "hash": "b63a1731e67a9a2c900585fffe286b06baecf15dee6a220db896c6bd35e14631",
       "date": "2026-12-15"
     },
     "/prigorody/krasnoe-selo/": {
-      "hash": "c919e11d1560847de9010ae67e30a7a9fc6ef48c8190eea860f3d455e3a22cd8",
+      "hash": "3d11569cd668566bbe33b21823d44d79ef55cc502929f942f0454381d28a0fd8",
       "date": "2026-12-15"
     },
     "/certificates/": {

@@ -27,7 +27,7 @@ jobs:
     name: WebKit storage × service worker matrix (experimental)
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --shm-size=1g
     timeout-minutes: 30
     env:
@@ -92,7 +92,7 @@ jobs:
     name: Service worker over TLS (experimental)
     runs-on: ubuntu-24.04
     container:
-      image: mcr.microsoft.com/playwright:v1.65.2-noble
+      image: mcr.microsoft.com/playwright:v1.66.0-noble
       options: --shm-size=1g
     timeout-minutes: 25
     env:
