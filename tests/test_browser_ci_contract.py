@@ -1,8 +1,20 @@
 import json
+import re
 import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def official_image_tags(workflow):
+    return re.findall(r"(?m)^\s*image:\s*[\"']?mcr\.microsoft\.com/playwright:([^\s\"'#]+)", workflow)
+
+
+def assert_image_versions(test, workflow, version):
+    tags = official_image_tags(workflow)
+    for tag in tags:
+        test.assertEqual(tag, f'v{version}-noble')
+    return tags
 
 
 class BrowserCompatibilityContractTest(unittest.TestCase):
@@ -15,7 +27,26 @@ class BrowserCompatibilityContractTest(unittest.TestCase):
         self.assertEqual(package['devDependencies']['@playwright/test'], version)
         self.assertEqual(lock['packages']['node_modules/playwright']['version'], version)
         self.assertEqual(lock['packages']['node_modules/@playwright/test']['version'], version)
-        self.assertIn(f'image: mcr.microsoft.com/playwright:v{version}-noble', workflow)
+        self.assertEqual(lock['packages']['node_modules/playwright-core']['version'], version)
+        self.assertEqual(lock['packages']['']['devDependencies']['playwright'], version)
+        self.assertEqual(lock['packages']['']['devDependencies']['@playwright/test'], version)
+        counts = {}
+        for path in sorted((ROOT / '.github/workflows').glob('*.y*ml')):
+            source = path.read_text(encoding='utf-8')
+            tags = assert_image_versions(self, source, version)
+            if tags:
+                counts[path.name] = len(tags)
+                jobs = re.split(r'(?m)^  [a-zA-Z0-9_-]+:\s*$', source)
+                for job in jobs:
+                    if official_image_tags(job):
+                        self.assertIn('python3 -m unittest discover -s tests -p test_browser_ci_contract.py', job)
+                        self.assertLess(job.index('Verify locked browser images before launch'), job.index('npm ci'))
+        self.assertGreaterEqual(counts.get('browser-compatibility.yml', 0), 5)
+        self.assertGreaterEqual(counts.get('sw-diagnostics.yml', 0), 2)
+        # One stale image must fail even when other image pins still match.
+        stale = workflow.replace(f'playwright:v{version}-noble', 'playwright:v0.0.0-noble', 1)
+        with self.assertRaises(AssertionError):
+            assert_image_versions(self, stale, version)
         self.assertIn('options: --shm-size=1g', workflow)
         self.assertIn('Record browser shared memory', workflow)
         self.assertRegex(workflow, r'--reporter=[^\n]*github')
@@ -170,6 +201,15 @@ class BrowserCompatibilityContractTest(unittest.TestCase):
                 section = workflow.split(f'- name: {name}', 1)[1].split('\n      - name:', 1)[0]
                 self.assertIn('\n        shell: bash\n', section)
                 self.assertIn('set -o pipefail', section)
+
+
+    def test_sw_diagnostics_pipelines_explicitly_use_bash(self):
+        workflow = (ROOT / '.github/workflows/sw-diagnostics.yml').read_text(encoding='utf-8')
+        piped = [step for step in workflow.split('\n      - name:') if 'set -o pipefail' in step]
+        self.assertEqual(len(piped), 3)
+        for step in piped:
+            self.assertIn('\n        shell: bash\n', step)
+            self.assertIn('--retries=0', step)
 
 
 if __name__ == '__main__':
