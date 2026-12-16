@@ -620,3 +620,19 @@ html[data-theme="dark"] .lp-theme-toggle{
   text-decoration:none;cursor:pointer}
 .lb-draft-panel :is(button,a,textarea):focus-visible{outline:2px solid #f5c78b;outline-offset:2px}
 .lb-draft-panel #lbDraftStatus{min-height:1.4em;margin:9px 0 0}
+
+/* Match the existing short-landscape formatting on narrow portrait screens:
+   avoid inline-line-box overflow from platform font descenders. The region
+   remains scrollable when enlarged text really exceeds the available space. */
+@media (max-width:768px) and (orientation:portrait) {
+  .lb-info-inner { display:flow-root; width:fit-content; margin-inline:auto; }
+  .lb-actions { display:flex; width:fit-content; margin-inline:auto; }
+}
+/* Reduced motion must remove delays as well as shorten duration. Otherwise
+   backwards-filled caption animations retain a translated position. */
+@media (prefers-reduced-motion:reduce) {
+  #lbRoot, #lbRoot *, #lbRoot *::before, #lbRoot *::after {
+    animation-delay:0ms;
+    transition-delay:0ms;
+  }
+}

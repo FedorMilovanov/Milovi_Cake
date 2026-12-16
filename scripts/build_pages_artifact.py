@@ -131,7 +131,7 @@ def main() -> int:
             raise ValueError(f'{route}: release meta injection is not unique')
         html = html.replace('</head>',
                             f'  <meta name="milovi-release-sha" content="{resolved_sha}">\n</head>', 1)
-        page.write_text(html, encoding='utf-8')
+        page.write_bytes(html.encode('utf-8'))
 
     # Keep readable scripts in source; minify only the deployed Pages artifact.
     # Also derive the SW cache namespace and HTML script revisions from bytes.
@@ -142,9 +142,10 @@ def main() -> int:
         'repository': 'FedorMilovanov/Milovi_Cake',
         'sha': resolved_sha,
     }
-    (OUT / 'release.json').write_text(
-        json.dumps(release, ensure_ascii=False, separators=(',', ':')) + '\n',
-        encoding='utf-8',
+    # Generated witnesses are hashed by the SW and live byte proof. Never
+    # translate their LF to the host platform's native line ending.
+    (OUT / 'release.json').write_bytes(
+        (json.dumps(release, ensure_ascii=False, separators=(',', ':')) + '\n').encode('utf-8'),
     )
 
     print(f'Pages artifact built: {copied} source files + .nojekyll + release.json')
