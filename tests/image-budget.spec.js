@@ -161,8 +161,19 @@ test('@image-budget meringue: у каждого <picture> есть srcset и siz
       sources.forEach((source, sourceIndex) => {
         if (!source.getAttribute('srcset')) bad.push(`#${index} source#${sourceIndex}: нет srcset`);
         if (!source.getAttribute('sizes')) bad.push(`#${index} source#${sourceIndex}: нет sizes`);
-        if (source.getAttribute('type') !== 'image/avif') {
-          bad.push(`#${index} source#${sourceIndex}: тип ${source.getAttribute('type')}`);
+        const type = source.getAttribute('type');
+        if (!['image/avif', 'image/webp'].includes(type)) {
+          bad.push(`#${index} source#${sourceIndex}: тип ${type}`);
+        }
+        // A WebP source is permitted only as a true fallback after an AVIF
+        // source for the same art-directed viewport and candidate sizing.
+        if (type === 'image/webp') {
+          const priorAvif = sources.slice(0, sourceIndex).some((candidate) =>
+            candidate.getAttribute('type') === 'image/avif' &&
+            candidate.getAttribute('media') === source.getAttribute('media') &&
+            candidate.getAttribute('sizes') === source.getAttribute('sizes')
+          );
+          if (!priorAvif) bad.push(`#${index} source#${sourceIndex}: WebP без предшествующего AVIF с теми же media/sizes`);
         }
       });
       // Арт-дирекшн (разные кадры под брейкпоинты) живёт в <source media>,
