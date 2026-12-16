@@ -445,7 +445,7 @@
     @media(max-width:768px){#catalogGrid{grid-template-columns:repeat(2,1fr);gap:16px;padding:0 16px 32px}}
     @media(max-width:560px){#catalogGrid{grid-template-columns:1fr;gap:20px;padding:0 16px 36px}}
   </style>
-<link rel="stylesheet" href="css/style.css?v=20261210r06" />
+<link rel="stylesheet" href="css/style.css?v=20261215r02" />
   <link rel="stylesheet" href="css/mc-2026.css?v=20261210r06" />
   <link rel="stylesheet" href="css/premium-overrides.css?v=20261212r02" />
   <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261210r06">
@@ -964,16 +964,16 @@
           <div class="calc-result" id="calcResultBox">
 
             <!-- Компактная полоска — всегда видна, тап раскрывает -->
-            <div class="calc-result-collapsed" id="calcCollapsedBar" aria-controls="calcExpandable" aria-expanded="false" onclick="toggleCalcPanel()">
-              <div class="calc-result-collapsed-handle"></div>
-              <div class="calc-result-collapsed-main">
+            <button type="button" class="calc-result-collapsed" id="calcCollapsedBar" aria-controls="calcExpandable" aria-expanded="false" onclick="toggleCalcPanel()">
+              <span class="calc-result-collapsed-handle"></span>
+              <span class="calc-result-collapsed-main">
                 <span class="calc-result-collapsed-label">Примерная стоимость</span>
                 <span class="calc-result-collapsed-price" id="calcResultCollapsed">6 000 ₽</span>
-              </div>
-              <div class="calc-result-collapsed-arrow" aria-hidden="true">
+              </span>
+              <span class="calc-result-collapsed-arrow" aria-hidden="true">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-              </div>
-            </div>
+              </span>
+            </button>
 
             <!-- Раскрывающаяся часть — полный блок -->
             <section class="calc-result-expandable" id="calcExpandable" aria-label="Итог расчёта торта" tabindex="0">
