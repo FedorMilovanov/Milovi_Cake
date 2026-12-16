@@ -51,6 +51,25 @@ class BrowserCompatibilityContractTest(unittest.TestCase):
         self.assertIn('Record browser shared memory', workflow)
         self.assertRegex(workflow, r'--reporter=[^\n]*github')
 
+    def test_pages_build_has_stable_runner_and_budget_for_all_gates(self):
+        workflow = (ROOT / '.github/workflows/deploy.yml').read_text(encoding='utf-8')
+        build = workflow.split('  build:', 1)[1].split('  deploy:', 1)[0]
+        self.assertIn('runs-on: ubuntu-24.04', build)
+        self.assertNotIn('runs-on: ubuntu-latest', build)
+        budget = re.search(r'timeout-minutes: (\d+)', build)
+        self.assertIsNotNone(budget)
+        self.assertGreaterEqual(int(budget.group(1)), 60)
+        stages = (
+            'npx playwright install --with-deps chromium',
+            'npm run qa', 'npm run build:pages', 'npm run audit:pages',
+            'npm run test:pages', 'scripts/production_runtime_proof.py manifest',
+            'actions/upload-pages-artifact@',
+        )
+        self.assertEqual([build.index(stage) for stage in stages],
+                         sorted(build.index(stage) for stage in stages))
+        self.assertNotIn('continue-on-error', build)
+        self.assertNotIn('|| true', build)
+
     def test_motion_ordering_is_independent_and_uses_exact_source(self):
         workflow = (ROOT / '.github/workflows/browser-compatibility.yml').read_text(encoding='utf-8')
         motion = workflow.split('  motion-ordering:', 1)[1].split('  webkit-native-investigation:', 1)[0]

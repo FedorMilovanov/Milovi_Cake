@@ -12,7 +12,7 @@ const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
   '/',
-  '/css/style.css?v=20261210r06',
+  '/css/style.css?v=20261215r02',
   '/css/fonts.css?v=20261102r01',
   '/css/fonts-italic.css?v=20261102r01',
   '/css/mc-2026.css?v=20261210r06',
@@ -20,12 +20,12 @@ const PRECACHE = [
   '/css/v20-dark-and-fixes.css?v=20261210r06',
   '/css/v20-fixes.css?v=20261205r01',
   '/css/final-fixes.css?v=20261212r01',
-  '/css/gallery/gallery-2026.css?v=20261127r02',
+  '/css/gallery/gallery-2026.css?v=20261215r03',
   '/js/main.js?v=20261215r01',
   '/js/nav.js?v=20261215r01',
   '/js/mc-2026.js?v=20261116r45',
   '/js/v20-faq-fix.js?v=20260728r27',
-  '/js/gallery/main.js?v=20261205r01',
+  '/js/gallery/main.js?v=20261215r02',
   '/js/gallery/data.js?v=20261120r03',
   '/js/consent-analytics.js?v=20261209r01',
   '/img/head_mobile.avif',

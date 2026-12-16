@@ -717,7 +717,15 @@ function ensureSlideMedia(index, priority = 'auto') {
   const slide = $$('#lbWrapper .swiper-slide')[index];
   if (!slide) return;
   const photo = $('.lb-media-photo', slide);
-  if (photo) ensurePhotoUpgrade(photo, priority);
+  if (photo) {
+    // A slide created offscreen may remain lazy in WebKit after navigation.
+    // Promote only the active image; distant slides retain lazy loading.
+    if (index === state.lbIndex) {
+      photo.loading = 'eager';
+      photo.fetchPriority = 'high';
+    }
+    ensurePhotoUpgrade(photo, priority);
+  }
   const video = $('video.lb-media', slide);
   if (video) ensureVideoReady(video, index === state.lbIndex);
 }

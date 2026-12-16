@@ -2894,7 +2894,8 @@ test('meringue decorative backgrounds remain lazy and fill their sections', asyn
     await expect(image).toHaveAttribute('src',sources[i]);
     await expect(image).toHaveAttribute('loading','lazy');
     await expect(image).toHaveAttribute('alt','');
-    await expect(image).toHaveAttribute('aria-hidden','true');
+    // Empty alt exposes a presentational image without redundant aria-hidden.
+    await expect(image.and(page.getByRole('img'))).toHaveCount(0);
     await image.scrollIntoViewIfNeeded();
     await expect.poll(()=>image.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
     const geometry=await image.evaluate(e=>{
