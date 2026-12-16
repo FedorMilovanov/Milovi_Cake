@@ -365,6 +365,23 @@ class SchemaContentContractTest(unittest.TestCase):
         self.assertIn('Срок изготовления и возможность срочного заказа уточняйте при обращении.', html)
         self.assertIn('Упаковку и возможность доставки согласуем при заказе.', html)
 
+    def test_corporate_landing_has_contextual_navigation_from_existing_routes(self):
+        # #249: an indexable page needs useful crawlable discovery beyond the footer.
+        cases = (
+            ('index.html', r'<div class="cb-tags">(.+?)</div>'),
+            ('tort-na-den-rozhdeniya/index.html', r'<nav class="lp-related"[^>]*>(.+?)</nav>'),
+            ('gallery/index.html', r'<nav class="gx-seo-facts"[^>]*>(.+?)</nav>'),
+        )
+        for relative, pattern in cases:
+            with self.subTest(page=relative):
+                html = (ROOT / relative).read_text(encoding='utf-8')
+                main = re.search(r'<main\b[^>]*>(.+?)</main>', html, re.S)
+                self.assertIsNotNone(main)
+                navigation = re.search(pattern, main.group(1), re.S)
+                self.assertIsNotNone(navigation)
+                self.assertEqual(navigation.group(1).count('href="/korporativnye-torty/"'), 1)
+                self.assertIn('href="/korporativnye-torty/">Корпоративные торты</a>', navigation.group(1))
+
     def test_bento_weight_copy_matches_catalog_approximation(self):
         for relative in ('zakazat-tort-spb/index.html', 'bento-torty/index.html',
                          'o-konditere/index.html', 'dostavka-i-oplata/index.html',

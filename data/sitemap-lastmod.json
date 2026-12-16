@@ -2,7 +2,7 @@
   "schema_version": 1,
   "pages": {
     "/": {
-      "hash": "f5b79c24adcd22ce8b801a79b3c6044b88a686d5e70026d4e9cdbc6ff872e70f",
+      "hash": "d4058196af603a6ddcc33911e6f6e37d6cd0b58d2c3f9bc2740843e1407c3074",
       "date": "2026-12-16"
     },
     "/zakazat-tort-spb/": {
@@ -10,8 +10,8 @@
       "date": "2026-12-15"
     },
     "/tort-na-den-rozhdeniya/": {
-      "hash": "960dcfad30f1c15932e59645f43cdda43b8ce8419f36a090a0ef37555c58d7ca",
-      "date": "2026-12-15"
+      "hash": "e748ea85f2b6fd9d2b016ee37f2c742f0c8238236d725dacb067d2f45097bed6",
+      "date": "2026-12-16"
     },
     "/meringue-roll/": {
       "hash": "6e5fd67fe552b1f1bacf971c8320618722acf8bae6c91b8b96a027da93e54dd2",
@@ -82,8 +82,8 @@
       "date": "2026-12-05"
     },
     "/gallery/": {
-      "hash": "d34331da99f18c724300c88b532579ff538a25af5bbbf7b3ffaca61752aff3fd",
-      "date": "2026-12-15",
+      "hash": "417b064bd7c7e6210f3debbf765dafdab61034a1d29bdfca64be1700a5c8643e",
+      "date": "2026-12-16",
       "gallery_data_hash": "4cf3ec90c1d7e482e59bcf9155eb03cd1f3eb89d68138acb068979d180eef383"
     },
     "/tort-s-dostavkoy/": {
