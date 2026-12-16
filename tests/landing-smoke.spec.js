@@ -2850,33 +2850,48 @@ test('meringue scroll progress skips document height at zero and tracks actual s
 
 test.describe('meringue responsive hero formats', () => {
   test.use({ serviceWorkers: 'block' });
-  test('meringue hero selects one cropped image with or without AVIF support', async ({page}) => {
-    await page.emulateMedia({reducedMotion:'reduce'});
-    await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));
-    let noAvif = false;
-    const requests = [];
+  test('meringue hero selects one cropped image with or without AVIF support', async ({browser}, testInfo) => {
+    const baseURL = testInfo.project.use.baseURL;
+    // The desktop and mobile projects each own one representative viewport.
+    // Do not resize a mobile emulation to desktop mid-test: Chromium may issue
+    // both responsive preload candidates while recalculating the viewport.
+    const viewport = testInfo.project.use.isMobile
+      ? {width:390,height:844}
+      : {width:1440,height:900};
     const heroPath = /\/img\/meringue_roll(?:-hero-[md](?:2x)?)?\.(?:avif|webp)$/;
-    page.on('request', request => {
-      const path = new URL(request.url()).pathname;
-      if (heroPath.test(path)) requests.push(path);
-    });
-    await page.route('**/meringue-roll/', async route => {
-      if (!noAvif) return route.continue();
-      const response = await route.fetch();
-      const body = (await response.text()).replaceAll('type="image/avif"', 'type="image/x-unsupported"');
-      await route.fulfill({response, body});
-    });
-    for (const viewport of [{width:390,height:844}, {width:1440,height:900}]) {
-      await page.setViewportSize(viewport);
-      for (noAvif of [false, true]) {
-        requests.length = 0;
+    for (const noAvif of [false, true]) {
+      const context = await browser.newContext({
+        baseURL, viewport, serviceWorkers:'block',
+        deviceScaleFactor:testInfo.project.use.deviceScaleFactor,
+        isMobile:testInfo.project.use.isMobile,
+        hasTouch:testInfo.project.use.hasTouch,
+      });
+      try {
+        const page = await context.newPage();
+        await page.emulateMedia({reducedMotion:'reduce'});
+        await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));
+        const requests = [];
+        page.on('request', request => {
+          const path = new URL(request.url()).pathname;
+          if (heroPath.test(path)) requests.push(path);
+        });
+        if (noAvif) {
+          await page.route('**/meringue-roll/', async route => {
+            const response = await route.fetch();
+            const body = (await response.text()).replaceAll('type="image/avif"', 'type="image/x-unsupported"');
+            await route.fulfill({response, body});
+          });
+        }
         await page.goto('/meringue-roll/', {waitUntil:'load'});
         const image = page.locator('.hero-photo picture img');
-        await expect.poll(() => image.evaluate(img => img.complete && img.naturalWidth > 0)).toBe(true);
+        await image.evaluate(img => img.decode());
+        await page.waitForLoadState('networkidle');
         const path = await image.evaluate(img => new URL(img.currentSrc).pathname);
-        const crop = viewport.width === 390 ? 'm' : 'd';
+        const crop = viewport.width <= 1024 ? 'm' : 'd';
         expect(path).toMatch(new RegExp('/img/meringue_roll-hero-' + crop + '(?:2x)?\\.' + (noAvif ? 'webp' : 'avif') + '$'));
         expect(requests, 'exactly one hero asset, no portrait original or duplicate fallback').toEqual([path]);
+      } finally {
+        await context.close();
       }
     }
   });
