@@ -659,6 +659,25 @@ require(
     'meringue WebP fallback or hero priority drifted',
 )
 
+# Preserve responsive art direction when the browser does not support AVIF.
+# The AVIF preloads stay unchanged; never preload WebP in parallel.
+hero_picture = re.search(r'<picture>.*?meringue_roll-hero-m\.avif.*?</picture>', meringue, re.S)
+require(hero_picture is not None, 'meringue hero picture missing')
+if hero_picture:
+    hero = hero_picture.group()
+    expected_hero_sources = (
+        'meringue_roll-hero-m.avif 820w, ../img/meringue_roll-hero-m2x.avif 1024w',
+        'meringue_roll-hero-d.avif 760w, ../img/meringue_roll-hero-d2x.avif 1024w',
+        'meringue_roll-hero-m.webp 820w, ../img/meringue_roll-hero-m2x.webp 1024w',
+        'meringue_roll-hero-d.webp 760w, ../img/meringue_roll-hero-d2x.webp 1024w',
+    )
+    require(all(token in hero for token in expected_hero_sources)
+            and [hero.find(token) for token in expected_hero_sources]
+                == sorted(hero.find(token) for token in expected_hero_sources),
+            'meringue AVIF-first responsive WebP fallback missing or reordered')
+require(not re.search(r'<link[^>]*rel="preload"[^>]*meringue_roll-hero-[md](?:2x)?\.webp', meringue),
+        'meringue duplicate responsive WebP hero preload returned')
+
 # Контракт адаптивных картинок на /meringue-roll/: каждый <source> обязан нести
 # и srcset, и sizes — иначе браузер берёт первый кандидат (1024w) и снова тянет
 # тяжёлый кадр в маленький слот. 11 <picture> = hero + 5 галерейных + 2 сплита
