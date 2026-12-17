@@ -30,6 +30,10 @@
 - удалять классы `messenger-group--ring`, `btn-hero-ring`, `.hero-ring-text`, `.hero-flat-text`
 - переписывать R9/R10 protected CSS-блок в `css/premium-overrides.css`
 
+**Уточнение владельца, 18.11.2026 (home desktop от 769 px):** на главной разрешён облегчённый вариант без фоновых кругов и видимой рамки. Три фирменных inline-SVG сохраняются; названия строятся SVG textPath и плавно переходят в подпись при hover/focus. Отдельный обработчик работает только на десктопе и при уходе на mobile восстанавливает исходные inline-стили; пригороды и мобильные кнопки остаются в прежней системе. См. функцию desktop hero messenger motion в js/main.js и protected-тест.
+
+Это уточнение действующего разрешения из `AGENTS.md` §3.1, а не разрешение на новые изменения защищённого интерфейса.
+
 ## 2. Где защищённый код
 
 - `index.html` — hero-блок главной, группа `.messenger-group--ring`
@@ -107,7 +111,7 @@ npm run audit:pages
 
 `npm run qa` включает статические аудиты и все браузерные тесты Playwright; перед его запуском должны быть установлены зависимости проекта и Chromium для Playwright. В CI для сборки и проверки кандидата задаётся один и тот же `RELEASE_SHA`. Локальный `_site/` генерируется заново и не должен попадать в Git.
 
-При изменении любого версионируемого CSS/JS ассета — **поднять cache-bust версию** `?v=` синхронно во всех HTML-потребителях и в `sw.js` (`PRECACHE` + `CACHE_NAME`), а при изменении `prigorody/_template.html` или `prigorody/_cities.csv` запустить:
+При изменении версионируемого CSS/JS ассета — поднять `?v=` **только для изменённого файла** во всех HTML/ESM-потребителях и для этого же файла в `sw.js` (`PRECACHE`). `CACHE_NAME` обновлять при изменении семантики Service Worker. Разные неизменённые assets могут сохранять разные revisions. Выполнить `npm run audit:release`; см. `AGENTS.md` §6.2. При изменении `prigorody/_template.html` или `prigorody/_cities.csv` запустить:
 ```bash
 python3 prigorody/build.py
 python3 scripts/sync_prigorody_sitemap.py
@@ -117,14 +121,16 @@ python3 scripts/sync_prigorody_sitemap.py
 
 См. `AGENTS.md` §2.
 
-**Запрещено создавать новые CSS-файлы**. Есть ровно 7:
-- `style.css`, `mc-2026.css`, `premium-overrides.css`
+**Запрещено создавать новые CSS-файлы**. В `css/` — ровно 9:
+- `style.css`, `fonts.css`, `fonts-italic.css`, `mc-2026.css`, `premium-overrides.css`
 - `v20-dark-and-fixes.css`, `v20-fixes.css`, `final-fixes.css`
 - `gallery/gallery-2026.css`
 
-**Файловая структура JS — ровно 7 файлов:**
+**В `js/` — 7 runtime-файлов:**
 - `main.js`, `nav.js`, `mc-2026.js`, `consent-analytics.js`, `v20-faq-fix.js`
 - `gallery/main.js`, `gallery/data.js`
+
+Существующее отдельное исключение для корпоративного лендинга: `korporativnye-torty/corporate.css` и `korporativnye-torty/corporate.js`. Канонический исполняемый allowlist — `ALLOWED_CSS` / `ALLOWED_JS` в `scripts/audit.py`: всего 10 CSS и 8 runtime JS, включая это исключение. Не расширять allowlist и не переносить файлы без явного изменения архитектуры и согласования; это перечисление не даёт разрешения на изменения protected UI.
 
 ## 10. SEO / Schema.org / GEO Guardrails (проверяются `scripts/audit.py`)
 
