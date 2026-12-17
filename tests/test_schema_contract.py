@@ -59,6 +59,16 @@ class SchemaContentContractTest(unittest.TestCase):
                 self.assertEqual(offer['priceCurrency'], 'RUB')
                 self.assertNotIn('availability', offer)
 
+    def test_meringue_category_uses_google_bakery_taxonomy(self):
+        # GSC reported the former generic Text category as invalid on this item.
+        # Keep the canonical bakery category, not an invented stock/offer claim.
+        roll = product('meringue-roll/index.html', 'Меренговый рулет')
+        self.assertEqual(roll.get('category'), {
+            '@type': 'CategoryCode',
+            'inCodeSet': 'https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt',
+            'codeValue': '2194',
+        })
+
     def test_bento_offers_are_explicit_minimum_prices(self):
         pages = (
             'index.html', 'bento-torty/index.html', 'detskie-torty/index.html',
