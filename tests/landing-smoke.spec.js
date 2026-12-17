@@ -1518,12 +1518,21 @@ test.describe('revised navigation and credentials', () => {
   test('homepage section links are readable, unique and lead to real sections', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     const sectionLinks = page.locator('.cb-tags a');
-    await expect(sectionLinks).toHaveCount(9);
+    await expect(sectionLinks).toHaveCount(10);
     const destinations = await sectionLinks.evaluateAll((links) => links.map((link) => link.getAttribute('href')));
     expect(new Set(destinations).size).toBe(destinations.length);
-    expect(destinations).toEqual(expect.arrayContaining(['/gallery/', '/prigorody/', '/meringue-roll/']));
+    expect(destinations).toEqual([
+      '/zakazat-tort-spb/', '/bento-torty/', '/svadebnye-torty/', '/detskie-torty/',
+      '/tort-na-den-rozhdeniya/', '/korporativnye-torty/', '/meringue-roll/',
+      '/tort-s-dostavkoy/', '/gallery/', '/prigorody/',
+    ]);
     await expect(page.locator('.cb-tags-label')).toHaveText('Разделы сайта');
     await expect(sectionLinks.first()).toBeVisible();
+    const corporateLink = sectionLinks.filter({ hasText: 'Корпоративные торты' });
+    await expect(corporateLink).toBeVisible();
+    await expect(corporateLink).toHaveAttribute('href', '/korporativnye-torty/');
+    await corporateLink.click();
+    await expect(page).toHaveURL(/\/korporativnye-torty\/$/);
   });
 
   test('confectioner portrait reserves its real aspect ratio', async ({ page }) => {
