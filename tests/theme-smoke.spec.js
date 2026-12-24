@@ -995,3 +995,89 @@ test.describe('forensic visual regressions', () => {
     await expect(page.locator('.mc-consent-dialog')).toBeVisible();
   });
 });
+
+/* Цвета наведения раньше задавались светлым золотом и слоновой костью без оглядки
+   на тему: на кремовом фоне слово под курсором исчезало (до 1.0:1). */
+// Подложка с учётом полупрозрачных слоёв: effectiveBg принимает rgba(…, .04) за сплошной цвет.
+const paintedBg = (locator) => locator.evaluate((el) => {
+  const layers = [];
+  for (let node = el; node; node = node.parentElement) {
+    const [r, g, b, a = 1] = getComputedStyle(node).backgroundColor.match(/[\d.]+/g).map(Number);
+    layers.push([r, g, b, a]);
+    if (a === 1) break;
+  }
+  const mixed = layers.reverse().reduce((under, [r, g, b, a]) => [r, g, b].map((v, i) => v * a + under[i] * (1 - a)), [255, 255, 255]);
+  return `rgb(${mixed.map(Math.round).join(', ')})`;
+});
+
+test.describe('text stays readable under the pointer', () => {
+  const targets = [
+    ['/', '#card-1', '#card-1 h3'],
+    ['/bento-torty/', '.lp-related a', '.lp-related a'],
+    ['/meringue-roll/', '#composition .ingredient', '#composition .ingredient-name'],
+    ['/meringue-roll/', '#composition .ingredient', '#composition .ingredient-desc'],
+    ['/meringue-roll/', '.feature-title', '.feature-title'],
+    ['/meringue-roll/', '.footer-col-title', '.footer-col-title'],
+    ['/certificates/', '.trust-cta', '.trust-cta'],
+    ['/404.html', '.btn-home', '.btn-home'],
+    ['/call/', '.back a', '.back a'],
+  ];
+  for (const theme of ['light', 'dark']) {
+    test(`${theme}: hovered text keeps 4.5:1`, async ({ page }, testInfo) => {
+      test.skip(testInfo.project.name.includes('mobile'), 'hover needs a pointer');
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      await applyTheme(page, theme);
+      let current = '';
+      for (const [route, hovered, text] of targets) {
+        if (route !== current) await page.goto(route, { waitUntil: 'domcontentloaded' });
+        current = route;
+        if (route === '/') await page.locator('#catalog').scrollIntoViewIfNeeded();
+        const label = page.locator(text).first();
+        await label.scrollIntoViewIfNeeded();
+        await label.hover();
+        await expect(page.locator(`${hovered}:hover`).first(), `${route} ${hovered} is hovered`).toBeAttached();
+        await expect.poll(async () => contrastRatio(
+          await label.evaluate((el) => getComputedStyle(el).color), await paintedBg(label),
+        ), { message: `${route} ${text}` }).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+  }
+});
+
+test('dark slider dots do not paint their 24px tap area', async ({ page }) => {
+  await applyTheme(page, 'dark');
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('#catalog').scrollIntoViewIfNeeded();
+  const dots = page.locator('#card-1 .slide-dots .dot');
+  await dots.first().waitFor({ state: 'attached' });
+  const painted = await dots.evaluateAll((nodes) => nodes.map((el) => getComputedStyle(el).backgroundColor));
+  expect(new Set(painted)).toEqual(new Set(['rgba(0, 0, 0, 0)']));
+});
+
+test('legal line in the roll footer is readable by day on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await applyTheme(page, 'light');
+  await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+  const legal = page.locator('.footer-bottom > span').last();
+  await expect(legal).toContainText('ИНН');
+  const surface = await page.locator('.site-footer').evaluate((el) => getComputedStyle(el).backgroundColor);
+  expect(contrastRatio(await legal.evaluate((el) => getComputedStyle(el).color), surface)).toBeGreaterThanOrEqual(4.5);
+});
+
+test('narrow phones show service pages in full, with one main landmark', async ({ page }) => {
+  await applyTheme(page, 'light');
+  for (const route of ['/call/', '/privacy/', '/prigorody/', '/404.html', '/certificates/', '/meringue-roll/']) {
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.goto(route, { waitUntil: 'load' });
+      await expect(page.locator('main')).toHaveCount(1);
+      const clipped = await page.evaluate(() => [...document.querySelectorAll('main a, main button, main h1, main p')]
+        .filter((el) => { const box = el.getBoundingClientRect(); return box.width > 0 && (box.right > innerWidth + 1 || box.left < -1); })
+        .map((el) => `${el.tagName}.${el.className}`));
+      expect(clipped, `${route} at ${width}px`).toEqual([]);
+      if (['/call/', '/privacy/', '/prigorody/', '/404.html'].includes(route)) {
+        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${route} at ${width}px`).toBeLessThanOrEqual(width);
+      }
+    }
+  }
+});

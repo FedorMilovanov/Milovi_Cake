@@ -580,7 +580,8 @@ html[data-theme="dark"] body #mcNav.mc-nav {
 }
 
 /* The footer deliberately stays dark in both themes, so it must not inherit
-   the daytime page ink. Keep every legal/project label readable. */
+   the daytime page ink. Keep every legal/project label readable. A page whose
+   footer does turn light (the roll page by day) passes its own --footer-legal-*. */
 html body .site-footer .footer-projects-label { color:#c99551 !important; }
 html body .site-footer .footer-projects-link {
   color:#ead4b1 !important;
@@ -598,11 +599,11 @@ html body .site-footer .footer-projects-desc { color:rgba(246,229,204,.68) !impo
 html body .site-footer .footer-projects-arrow { color:#d4a76a !important; }
 html body .site-footer .footer-bottom,
 html body .site-footer .footer-bottom > span,
-html body .site-footer .footer-bottom > div { color:rgba(241,222,194,.78) !important; opacity:1 !important; }
-html body .site-footer .footer-bottom a { color:rgba(238,218,187,.76) !important; opacity:1 !important; }
+html body .site-footer .footer-bottom > div { color:var(--footer-legal-ink, rgba(241,222,194,.78)) !important; opacity:1 !important; }
+html body .site-footer .footer-bottom a { color:var(--footer-legal-ink, rgba(238,218,187,.76)) !important; opacity:1 !important; }
 html body .site-footer .footer-bottom a:hover,
-html body .site-footer .footer-bottom a:focus-visible { color:rgba(255,237,207,.96) !important; }
-html body .site-footer .footer-bottom .mc-consent-trigger { color:rgba(226,192,145,.84) !important; }
+html body .site-footer .footer-bottom a:focus-visible { color:var(--footer-legal-hover, rgba(255,237,207,.96)) !important; }
+html body .site-footer .footer-bottom .mc-consent-trigger { color:var(--footer-legal-ink, rgba(226,192,145,.84)) !important; }
 
 /* Final R4 polish — remove two residual visual artifacts found in the live-state audit. */
 

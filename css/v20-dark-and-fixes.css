@@ -1647,7 +1647,7 @@ details.faq-item[open] {
   display: inline-flex !important;
   align-items: center !important;
   justify-content: center !important;
-  color: var(--gold, #c9934a) !important;
+  color: var(--gold-ink, #865a24) !important;
   background: rgba(201,147,74,.055) !important;
   transform: rotate(0deg) !important;
   transition: transform .32s cubic-bezier(.34,1.56,.64,1), background .22s ease, border-color .22s ease !important;
