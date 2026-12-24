@@ -1081,3 +1081,19 @@ test('narrow phones show service pages in full, with one main landmark', async (
     }
   }
 });
+
+test('information pages use brand links and one FAQ marker instead of browser defaults', async ({ page }) => {
+  await applyTheme(page, 'light');
+  for (const route of ['/otzyvy/', '/o-konditere/', '/dostavka-i-oplata/', '/zakazat-tort-spb/', '/bento-torty/']) {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    const defaults = await page.evaluate(() => ({
+      blue: [...document.querySelectorAll('main p a, main li a')]
+        .filter((a) => getComputedStyle(a).color === 'rgb(0, 0, 238)').map((a) => a.textContent.trim()),
+      markers: [...document.querySelectorAll('.lp-faq-item summary')]
+        .filter((s) => getComputedStyle(s).listStyleType !== 'none').length,
+      small: [...document.querySelectorAll('.lp-faq-item summary')]
+        .filter((s) => s.getBoundingClientRect().height < 44).length,
+    }));
+    expect(defaults, route).toEqual({ blue: [], markers: 0, small: 0 });
+  }
+});
