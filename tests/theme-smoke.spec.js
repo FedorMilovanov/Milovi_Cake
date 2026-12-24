@@ -1076,7 +1076,8 @@ test('narrow phones show service pages in full, with one main landmark', async (
         .map((el) => `${el.tagName}.${el.className}`));
       expect(clipped, `${route} at ${width}px`).toEqual([]);
       if (['/call/', '/privacy/', '/prigorody/', '/404.html'].includes(route)) {
-        expect(await page.evaluate(() => document.documentElement.scrollWidth), `${route} at ${width}px`).toBeLessThanOrEqual(width);
+        // body — потому что overflow:hidden у html прячет переполнение от его scrollWidth.
+        expect(await page.evaluate(() => Math.max(document.documentElement.scrollWidth, document.body.scrollWidth)), `${route} at ${width}px`).toBeLessThanOrEqual(width);
       }
     }
   }
