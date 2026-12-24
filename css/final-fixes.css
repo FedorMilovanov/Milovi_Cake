@@ -660,6 +660,9 @@ html[data-theme="dark"] #contacts .card:not(.card--dark) .form-note { color:rgba
   body.has-mc-nav footer.site-footer {
     padding-bottom:calc(104px + env(safe-area-inset-bottom,0px)) !important;
   }
+  /* Место под бар уже внутри подвала; второй отступ у body рисовал под тёмным
+     подвалом светлую полосу страницы. */
+  body.has-mc-nav:has(.site-footer) { padding-bottom:0 !important; }
 }
 
 @media (max-width:768px) {
@@ -840,10 +843,10 @@ html #contacts .card.card--dark .contact-primary-icon {
    out of reach until the calculator becomes relevant. Slide-in reveal. */
 @media (max-width:560px) {
   /* [r29] Выезд без пружины и без scale: монотонная ease-out кривая, только
-     transform. Скрытое положение — ровно под баром: сдвиг на собственную
-     высоту + перекрытие + 2 px, поэтому ни верхняя кромка, ни боковины не
-     показываются в промежуточных кадрах (панель физически выходит из-под
-     бара, который её перекрывает). */
+     transform. Панель выходит из-под бара, который её перекрывает, а скрытое
+     положение — целиком за нижним краем экрана: бар приподнят над ним на
+     --mc-nav-gap и safe-area, и остановка «под баром» оставляла в этом
+     просвете полосу панели на каждой странице с калькулятором. */
   .calc-right-col {
     transition: transform var(--mc-dock-dur) var(--mc-dock-ease);
     will-change: transform;
@@ -854,7 +857,7 @@ html #contacts .card.card--dark .contact-primary-icon {
   body.mc-dock-idle .calc-right-col,
   body.mc-dock-out .calc-right-col {
     pointer-events: none;
-    transform: translateY(calc(100% + var(--mc-dock-overlap) + 2px));
+    transform: translateY(calc(100% + var(--mc-dock-bottom) + 16px));
   }
   /* [r29] Раскрытая смета растёт не «до низа экрана», а до бара: нижние
      --mc-dock-overlap панели спрятаны за баром, поэтому контент (кнопка
