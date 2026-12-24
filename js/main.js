@@ -293,6 +293,7 @@ function renderCatalog() {
               <img ${i === 0 ? `src="${src}"` : `data-src="${src}"`} alt="${escapeHtml(p.name)}" width="600" height="800" loading="lazy" decoding="async" onerror="this.outerHTML='<div class=slide-img-fallback>${p.emoji || '🎂'}</div>'" />
             </div>`;
           }).join('')}
+          <button type="button" class="slide-zoom" aria-label="Увеличить фото — ${escapeHtml(p.name)}">Увеличить фото</button>
           ${p.slides.length > 1 ? `
             <button type="button" class="slide-btn slide-prev" onclick="sliderStep('${p.id}',-1)" aria-label="Предыдущее фото — ${escapeHtml(p.name)}">&#8249;</button>
             <button type="button" class="slide-btn slide-next" onclick="sliderStep('${p.id}',1)" aria-label="Следующее фото — ${escapeHtml(p.name)}">&#8250;</button>
@@ -306,8 +307,8 @@ function renderCatalog() {
       ? `<div class="bento-header-row">
            <h3 id="name-${p.id}">${p.name}</h3>
            <div class="bento-seg" id="bento-pill-${p.id}">
-             <span class="bento-seg-opt active" id="tab-regular-${p.id}" onclick="switchBentoTab(${p.id}, 'regular')" data-tip="~350 гр">Стандарт</span>
-             <span class="bento-seg-opt" id="tab-maxi-${p.id}" onclick="switchBentoTab(${p.id}, 'maxi')" data-tip="~1100 гр">Макси</span>
+             <span class="bento-seg-opt active" id="tab-regular-${p.id}" aria-pressed="true" onclick="switchBentoTab(${p.id}, 'regular')" data-tip="~350 гр">Стандарт</span>
+             <span class="bento-seg-opt" id="tab-maxi-${p.id}" aria-pressed="false" onclick="switchBentoTab(${p.id}, 'maxi')" data-tip="~1100 гр">Макси</span>
            </div>
          </div>`
       : `<h3 id="name-${p.id}">${p.name}</h3>`;
@@ -459,8 +460,8 @@ function switchBentoTab(pid, mode) {
   showBentoWeightToast(isMaxi ? '~1100 гр' : '~350 гр');
   const tabReg  = document.getElementById('tab-regular-' + pid);
   const tabMaxi = document.getElementById('tab-maxi-' + pid);
-  if (tabReg)  tabReg.classList.toggle('active', !isMaxi);
-  if (tabMaxi) tabMaxi.classList.toggle('active', isMaxi);
+  if (tabReg)  { tabReg.classList.toggle('active', !isMaxi); tabReg.setAttribute('aria-pressed', String(!isMaxi)); }
+  if (tabMaxi) { tabMaxi.classList.toggle('active', isMaxi); tabMaxi.setAttribute('aria-pressed', String(isMaxi)); }
   const descEl  = document.getElementById('desc-' + pid);
   const minEl   = document.getElementById('min-' + pid);
   const priceEl = document.getElementById('price-' + pid);
@@ -473,6 +474,8 @@ function switchBentoTab(pid, mode) {
 
   const wrap = document.getElementById('slider-' + pid);
   if (wrap) {
+    const zoomBtn = wrap.querySelector('.slide-zoom');
+    if (zoomBtn) zoomBtn.setAttribute('aria-label', 'Увеличить фото — ' + variant.name);
     wrap._slideTicket = (wrap._slideTicket || 0) + 1;
     wrap._slidePending = null;
     wrap.removeAttribute('aria-busy');
@@ -1309,6 +1312,33 @@ function unlockBody() {
 }
 window.lockBody = lockBody;
 window.unlockBody = unlockBody;
+
+/* Фокус полноэкранных окон (фото каталога, скриншоты отзывов, список отзывов).
+   Их видимость меняется через transition: visibility, и до первого кадра
+   перехода браузер отказывается ставить фокус внутрь. Поэтому завершаем только
+   переход видимости (прозрачность и сдвиг доигрывают как задумано) и сразу
+   ставим фокус, а не ждём таймером. */
+function focusIntoOverlay(root, target) {
+  if (!root || !target) return;
+  root.inert = false;
+  if (typeof root.getAnimations === 'function') {
+    root.getAnimations({ subtree: true }).forEach(function (animation) {
+      if (animation.transitionProperty === 'visibility') animation.finish();
+    });
+  }
+  target.focus({ preventScroll: true });
+}
+/* Возврат фокуса туда, откуда окно открыли. Если открыли не с клавиатуры и
+   возвращаться некуда — просто не оставляем фокус в скрытом окне. */
+function restoreOverlayFocus(root, opener) {
+  if (opener && opener !== document.body && opener.isConnected && opener.getClientRects().length) {
+    opener.focus({ preventScroll: true });
+  }
+  if (!root) return;
+  if (root.contains(document.activeElement)) document.activeElement.blur();
+  // Пока окно гаснет, его кнопки ещё видимы — Tab не должен в них возвращаться.
+  root.inert = true;
+}
 
 // ═══════════════════════════════════════════════════════════════
 // CART — State machine
@@ -2398,11 +2428,12 @@ function openLightbox(src, srcs) {
   _lbIdx = _lbSrcs.findIndex(s => src.endsWith(s) || s.endsWith(src) || src === s);
   if (_lbIdx < 0) _lbIdx = 0;
   lbImg.src = _lbSrcs[_lbIdx]; lbImg.alt = _lbAltFromSrc(_lbSrcs[_lbIdx]);
+  openLightbox._opener = document.activeElement;
   lb.classList.add('open'); lockBody();
   _lbUpdateArrows();
   /* r32: bug #38 — focus trap for lightbox */
   if (window._trapFocus) { window._lbTrapRelease = window._trapFocus(lb); }
-  setTimeout(function(){ var c = lb.querySelector('.lightbox-close'); if (c) c.focus(); }, 100);
+  focusIntoOverlay(lb, lb.querySelector('.lightbox-close'));
 }
 
 function lbNavigate(dir) {
@@ -2432,6 +2463,8 @@ function closeLightbox() {
   /* r32: bug #38 — release focus trap */
   if (window._lbTrapRelease) { window._lbTrapRelease(); window._lbTrapRelease = null; }
   lb.classList.remove('open'); unlockBody();
+  restoreOverlayFocus(lb, openLightbox._opener);
+  openLightbox._opener = null;
   _lbSrcs = []; _lbIdx = 0;
 }
 
@@ -2453,7 +2486,8 @@ function wireProductLightbox() {
     wrap._lbBound = true;
     wrap.addEventListener('click', (e) => {
       if (wrap._wasSwiped) return;
-      const img = e.target.closest('.slide-img');
+      // Кадр увеличивают щелчком; .slide-zoom даёт то же с клавиатуры.
+      const img = e.target.closest('.slide-img, .slide-zoom');
       if (!img || img.classList.contains('slide-video')) return;
       const activeIdx = (typeof sliderCurrentIdx !== 'undefined' && sliderCurrentIdx[p.id]) ? sliderCurrentIdx[p.id] : 0;
       const mode = typeof bentoModes !== 'undefined' && bentoModes[p.id];
@@ -2756,7 +2790,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'ArrowLeft')  lbNavigate(-1);
   if (e.key === 'Escape') {
     if (typeof closeLightbox === 'function') closeLightbox();
-    if (typeof lbIsOpen !== 'undefined' && lbIsOpen && typeof closeLB === 'function') closeLB();
     closeCalcPanel();
     const _cartDr = document.getElementById('cartDrawer');
     if (_cartDr && _cartDr.classList.contains('open')) closeCart();
@@ -2865,18 +2898,35 @@ document.querySelectorAll('.btn-primary, .btn-wa, .calc-order-btn, .btn-add, .he
 })();
 
 // ── CHAT GALLERY LIGHTBOX ──
+/* #lbOverlay открывают двое: лента скриншотов на телефоне (openChatLightbox) и
+   парящие миниатюры на десктопе (openLB). Состояние, таймеры и фокус общие. */
 let _lbReviewIdx = 0;
+let lbIsOpen = false, lbBusy = false, _lbOpener = null, _lbTimers = [];
 const CHAT_SRCS = [IMG_BASE + '/review_1.webp', IMG_BASE + '/review_2.webp', IMG_BASE + '/review_3.webp', IMG_BASE + '/review_4.webp', IMG_BASE + '/review_5.webp', IMG_BASE + '/review_6.webp', IMG_BASE + '/review_7.webp', IMG_BASE + '/review_8.webp'];
 
+function lbLater(fn, delay) { _lbTimers.push(setTimeout(fn, delay)); }
+/* Отложенная очистка прошлого закрытия не должна сработать в новом открытии:
+   она стирала src, и быстро открытый следом скриншот оказывался пустым. */
+function lbClearTimers() { _lbTimers.forEach(clearTimeout); _lbTimers = []; }
+function lbTakeFocus(overlay) {
+  if (!overlay.contains(document.activeElement)) _lbOpener = document.activeElement;
+  /* r15: a11y — focus trap for the review lightbox */
+  if (window._chatLbTrapRelease) window._chatLbTrapRelease();
+  window._chatLbTrapRelease = window._trapFocus ? window._trapFocus(overlay) : null;
+  focusIntoOverlay(overlay, document.getElementById('lbX'));
+}
+
 function openChatLightbox(idx) {
-  if (typeof lbBusy !== 'undefined' && lbBusy) { if (typeof lbBusy !== 'undefined') { window.lbBusy = false; window.lbIsOpen = false; } }
   if (typeof window.closeMcSheet === 'function') window.closeMcSheet();
   closeCalcPanel();
   const overlay = document.getElementById('lbOverlay'), img = document.getElementById('lbImg');
-  if (!overlay || !img) return;
+  if (!overlay || !img || overlay.classList.contains('active')) return;
+  lbClearTimers();
+  lbBusy = false; lbIsOpen = true;
   const safeIdx = ((idx % CHAT_SRCS.length) + CHAT_SRCS.length) % CHAT_SRCS.length;
   _lbReviewIdx = safeIdx;
   img.src = CHAT_SRCS[safeIdx];
+  img.alt = 'Отзыв ' + (safeIdx + 1) + ': ' + REVIEWS[safeIdx].text;
   img.style.opacity = '1'; img.style.transform = 'scale(1)'; img.style.transition = 'opacity 0.2s, transform 0.2s';
   const counter = document.getElementById('lbArrCounter');
   if (counter) counter.textContent = (safeIdx + 1) + ' / ' + CHAT_SRCS.length;
@@ -2887,20 +2937,8 @@ function openChatLightbox(idx) {
   var mcn = document.getElementById('mcNav');
   if (mcn) { mcn.classList.add('mc-nav--hidden'); document.body.classList.add('mc-nav-hidden'); }
   const lbXBtn = document.getElementById('lbX');
-  if (lbXBtn) { lbXBtn.style.opacity = '0'; lbXBtn.style.transform = 'scale(0.5)'; lbXBtn.style.pointerEvents = 'none'; setTimeout(() => { lbXBtn.style.opacity = '1'; lbXBtn.style.transform = 'scale(1)'; lbXBtn.style.pointerEvents = ''; }, 500); }
-  /* r15: a11y — focus trap + ESC-to-close for the review lightbox */
-  if (window._trapFocus) { if (window._chatLbTrapRelease) window._chatLbTrapRelease(); window._chatLbTrapRelease = window._trapFocus(overlay); }
-  setTimeout(function(){ if (lbXBtn) try { lbXBtn.focus(); } catch(e){} }, 120);
-  if (!window._chatLbEscBound) {
-    window._chatLbEscBound = function(e){
-      var ov = document.getElementById('lbOverlay');
-      if (e.key === 'Escape' && ov && ov.classList.contains('active')) {
-        var x = document.getElementById('lbX'); if (x) x.click();
-        if (window._chatLbTrapRelease) { window._chatLbTrapRelease(); window._chatLbTrapRelease = null; }
-      }
-    };
-    document.addEventListener('keydown', window._chatLbEscBound);
-  }
+  if (lbXBtn) { lbXBtn.style.opacity = '0'; lbXBtn.style.transform = 'scale(0.5)'; lbXBtn.style.pointerEvents = 'none'; lbLater(() => { lbXBtn.style.opacity = '1'; lbXBtn.style.transform = 'scale(1)'; lbXBtn.style.pointerEvents = ''; }, 500); }
+  lbTakeFocus(overlay);
 }
 
 // ══════════════════════════════════════════
@@ -2912,10 +2950,13 @@ function openReviewsModal(tab) {
   const modal = document.getElementById('reviewsModal');
   if (!modal) return;
   if (modal.classList.contains('open')) return;
+  openReviewsModal._opener = document.activeElement;
   lockBody();
-  requestAnimationFrame(() => { modal.classList.add('open'); });
+  modal.classList.add('open');
   switchReviewsTab(tab || 'yandex');
   document.addEventListener('keydown', handleReviewsEscape);
+  if (window._trapFocus) openReviewsModal._trapRelease = window._trapFocus(modal);
+  focusIntoOverlay(modal, modal.querySelector('.reviews-modal-close'));
   var bn = document.getElementById('bottomNav');
   if (bn) bn.classList.add('hidden');
   var mcn = document.getElementById('mcNav');
@@ -2928,6 +2969,9 @@ function closeReviewsModal() {
   if (!modal.classList.contains('open')) return;
   modal.classList.remove('open');
   document.removeEventListener('keydown', handleReviewsEscape);
+  if (openReviewsModal._trapRelease) { openReviewsModal._trapRelease(); openReviewsModal._trapRelease = null; }
+  restoreOverlayFocus(modal, openReviewsModal._opener);
+  openReviewsModal._opener = null;
   var bn = document.getElementById('bottomNav');
   if (bn) bn.classList.remove('hidden');
   var mcn = document.getElementById('mcNav');
@@ -3006,6 +3050,10 @@ if (scField && trackEl && dotsEl && stageEl) {
     hint.innerHTML = `<span class="hint-text">кликни на меня</span><span class="hint-emoji">👆</span><span class="hint-text">чтобы увеличить</span>`;
     th.appendChild(hint);
     th.addEventListener('click', ()=>{ if(i !== cur) { if (!_goToBusy) goTo(i); return; } if(STATE==='waiting'||STATE==='zoom_in'||STATE==='typing') openLB(th, rv.src, i); });
+    // С клавиатуры: отзыв выбирают точками, а его скриншот открывают Enter или пробелом.
+    th.setAttribute('role', 'button'); th.tabIndex = i === 0 ? 0 : -1;
+    th.setAttribute('aria-label', `Открыть скриншот отзыва ${i + 1} в полном размере`);
+    th.addEventListener('keydown', e => { if (e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); openLB(th, rv.src, i); });
     scField.appendChild(th); thumbs.push(th);
     const ar = document.createElement('div'); ar.className = 'sc-arrows';
     ar.style.left = '0'; ar.style.top = '0'; ar.style.willChange = 'transform';
@@ -3141,11 +3189,11 @@ if (scField && trackEl && dotsEl && stageEl) {
     const prevTxt = slides[cur]?.querySelector('.review-text');
     if (prevTxt) prevTxt.innerHTML = '';
     dissolveGen++;
-    thumbs[cur].classList.remove('is-active'); slides[cur].classList.remove('active'); dts[cur].classList.remove('on');
+    thumbs[cur].classList.remove('is-active'); thumbs[cur].tabIndex = -1; slides[cur].classList.remove('active'); dts[cur].classList.remove('on');
     if (filmItems[cur]) filmItems[cur].classList.remove('active');
     cur = (n + REVIEWS.length) % REVIEWS.length; zoomP = 0; STATE = 'typing';
     ZOOM_IN_SPD_CUR = ZOOM_IN_SPD; dissolved = false;
-    thumbs[cur].classList.add('is-active'); slides[cur].classList.add('active'); dts[cur].classList.add('on');
+    thumbs[cur].classList.add('is-active'); thumbs[cur].tabIndex = 0; slides[cur].classList.add('active'); dts[cur].classList.add('on');
     if (filmItems[cur]) {
       filmItems[cur].classList.add('active');
       var strip = filmItems[cur].closest('.review-filmstrip') || filmItems[cur].parentElement;
@@ -3199,7 +3247,7 @@ if (scField && trackEl && dotsEl && stageEl) {
     if (!secEl) { if (loopActive) requestAnimationFrame(loop); return; }
     const dt = Math.min(ts-lastT, 40); lastT = ts;
     if(STATE === 'idle'){ requestAnimationFrame(loop); return; }
-    if(STATE === 'zoom_in' && (typeof lbIsOpen === 'undefined' || !lbIsOpen)){ zoomP += (1 - zoomP) * ZOOM_IN_SPD_CUR; }
+    if(STATE === 'zoom_in' && !lbIsOpen){ zoomP += (1 - zoomP) * ZOOM_IN_SPD_CUR; }
     else if(STATE === 'zoom_out'){
       zoomP += (0 - zoomP) * ZOOM_OUT_SPD;
       if (!dissolved && zoomP < 0.72) { dissolved = true; dissolveText(); }
@@ -3247,25 +3295,23 @@ if (scField && trackEl && dotsEl && stageEl) {
   const lbOverlay = document.getElementById('lbOverlay'), lbBg = document.getElementById('lbBg'), lbBox = document.getElementById('lbBox');
   const lbImg = document.getElementById('lbImg'), lbX = document.getElementById('lbX'), lbArrows = document.getElementById('lbArrows');
   const lbPrevBtn = document.getElementById('lbPrev'), lbNextBtn = document.getElementById('lbNext'), lbArrCounter = document.getElementById('lbArrCounter');
-  let lbIsOpen = false, lbBusy = false, fromRect = null;
 
   function _lbReviewNav(dir) {
     _lbReviewIdx = (_lbReviewIdx + dir + REVIEWS.length) % REVIEWS.length;
     if (!lbImg) return;
     lbImg.style.opacity = '0'; lbImg.style.transform = 'scale(0.95)';
-    setTimeout(() => { const rev = REVIEWS[_lbReviewIdx]; lbImg.src = rev.src; lbImg.alt = 'Отзыв ' + (_lbReviewIdx + 1) + ': ' + rev.text; lbImg.onload = () => { lbImg.style.opacity = '1'; lbImg.style.transform = 'scale(1)'; }; }, 150);
+    lbLater(() => { const rev = REVIEWS[_lbReviewIdx]; lbImg.src = rev.src; lbImg.alt = 'Отзыв ' + (_lbReviewIdx + 1) + ': ' + rev.text; lbImg.onload = () => { lbImg.style.opacity = '1'; lbImg.style.transform = 'scale(1)'; }; }, 150);
     if (lbArrCounter) lbArrCounter.textContent = (_lbReviewIdx + 1) + ' / ' + REVIEWS.length;
   }
   if (lbPrevBtn) lbPrevBtn.addEventListener('click', () => _lbReviewNav(-1));
   if (lbNextBtn) lbNextBtn.addEventListener('click', () => _lbReviewNav(1));
   if (lbOverlay) { (function(){ let _sx = 0; lbOverlay.addEventListener('touchstart', e => { _sx = e.touches[0].clientX; }, { passive: true }); lbOverlay.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - _sx; if (Math.abs(dx) > 50) _lbReviewNav(dx < 0 ? 1 : -1); }, { passive: true }); })(); }
 
-  function lerp(a,b,t){ return a+(b-a)*t; }
-
   function openLB(triggerEl, src, idx){
     if (typeof window.closeMcSheet === 'function') window.closeMcSheet();
     closeCalcPanel();
-    if(lbBusy){ lbBusy=false; lbIsOpen=false; lbOverlay.classList.remove('active'); }
+    if (lbOverlay.classList.contains('active')) return;
+    lbClearTimers();
     if(waitTimer){ clearTimeout(waitTimer); waitTimer=null; }
     hideArrows(); lbBusy=true; lbIsOpen=true;
     lbImg.src = src; _lbReviewIdx = typeof idx === 'number' ? idx : 0;
@@ -3274,14 +3320,17 @@ if (scField && trackEl && dotsEl && stageEl) {
     if (lbArrCounter) lbArrCounter.textContent = (_lbReviewIdx + 1) + ' / ' + REVIEWS.length;
     lockBody(); lbOverlay.classList.add('active');
     if (lbX) lbX.style.pointerEvents = 'none';
-    setTimeout(()=>{ if (lbX) { lbX.style.opacity = '1'; lbX.style.transform = 'scale(1)'; lbX.style.pointerEvents = ''; } }, 600);
-    setTimeout(()=>{ if (lbBox) lbBox.classList.add('clickable'); lbBusy = false; }, 950);
+    lbLater(()=>{ if (lbX) { lbX.style.opacity = '1'; lbX.style.transform = 'scale(1)'; lbX.style.pointerEvents = ''; } }, 600);
+    lbLater(()=>{ if (lbBox) lbBox.classList.add('clickable'); lbBusy = false; }, 950);
+    lbTakeFocus(lbOverlay);
   }
 
-  function closeLB(){
-    const overlay = document.getElementById('lbOverlay');
-    if(lbBusy) return;
-    if(!lbIsOpen && !(overlay && overlay.classList.contains('active'))) return;
+  /* lbBusy гасит второй щелчок двойного клика, пока окно открывается; Escape —
+     осознанное действие и срабатывает сразу. */
+  function closeLB(e){
+    if (!lbOverlay || !lbOverlay.classList.contains('active')) return;
+    if (lbBusy && !(e && e.type === 'keydown')) return;
+    lbClearTimers();
     lbBusy=true; lbIsOpen=false;
     if (lbBox) lbBox.classList.remove('clickable');
     if (lbX) { lbX.style.opacity = '0'; lbX.style.transform = 'scale(0.5)'; lbX.style.pointerEvents = 'none'; }
@@ -3293,12 +3342,20 @@ if (scField && trackEl && dotsEl && stageEl) {
     if (bn) bn.classList.remove('hidden');
     var mcn = document.getElementById('mcNav');
     if (mcn) { mcn.classList.remove('mc-nav--hidden'); document.body.classList.remove('mc-nav-hidden'); }
-    setTimeout(()=>{ if (lbImg) lbImg.src = ''; lbBusy = false; hideArrows(); STATE = 'zoom_out'; }, 600);
+    restoreOverlayFocus(lbOverlay, _lbOpener);
+    _lbOpener = null;
+    lbLater(()=>{ if (lbImg) lbImg.src = ''; lbBusy = false; hideArrows(); STATE = 'zoom_out'; }, 600);
   }
 
   if (lbBg) lbBg.addEventListener('click', closeLB);
   if (lbBox) lbBox.addEventListener('click', closeLB);
   if (lbX) lbX.addEventListener('click', closeLB);
+  document.addEventListener('keydown', e => {
+    if (!lbOverlay || !lbOverlay.classList.contains('active')) return;
+    if (e.key === 'Escape') closeLB(e);
+    if (e.key === 'ArrowRight') _lbReviewNav(1);
+    if (e.key === 'ArrowLeft') _lbReviewNav(-1);
+  });
 
   document.addEventListener('visibilitychange', () => { if (document.hidden && lbBusy) lbBusy = false; });
 }
