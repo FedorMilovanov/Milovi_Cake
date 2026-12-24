@@ -70,6 +70,13 @@ class MessengerCtaContractTest(unittest.TestCase):
             script_targets(main_js.replace("fitCartWhatsAppUrl(chat, msg)",
                                            "fitCartWhatsAppUrl(other, msg)"))
 
+    def test_llms_txt_sends_orders_to_the_chat_and_not_to_the_channel(self):
+        # t.me/MiloviCake — канал без возможности написать; заказ принимает личный чат.
+        facts = (ROOT / "llms.txt").read_text(encoding="utf-8")
+        telegram = set(re.findall(r"https://t\.me/[A-Za-z0-9_]+", facts))
+        self.assertEqual(telegram, {script_targets()["btnTG"]})
+        self.assertIn(script_targets()["btnWA"], facts)
+
     def test_no_page_uses_hash_placeholder_links(self):
         offenders = [str(p.relative_to(ROOT)) for p in html_pages() if 'href="#"' in p.read_text(encoding="utf-8")]
         self.assertEqual(offenders, [], f"href=\"#\" снова появился в: {offenders}")
