@@ -1192,13 +1192,13 @@ function resetContactHandoffRecovery() {
   document.getElementById('contactHandoffRecovery')?.remove();
 }
 
-function openContactMessenger(url) {
+function openContactMessenger(url, channel = 'whatsapp') {
   const opened = openPrivateMessenger(url);
-  if (opened && window.MiloviConsent) window.MiloviConsent.leadHandoff('whatsapp', 'contact_form');
+  if (opened && window.MiloviConsent) window.MiloviConsent.leadHandoff(channel, 'contact_form');
   return opened;
 }
 
-function showContactHandoffRecovery(form, text, chat, retryUrl) {
+function showContactHandoffRecovery(form, text, chat, retryUrl, app = 'WhatsApp') {
   resetContactHandoffRecovery();
   const panel = document.createElement('div');
   panel.id = 'contactHandoffRecovery';
@@ -1207,7 +1207,9 @@ function showContactHandoffRecovery(form, text, chat, retryUrl) {
   status.setAttribute('role', 'status');
   status.textContent = retryUrl
     ? 'Не удалось открыть WhatsApp. Повторите попытку или скопируйте полный текст.'
-    : 'Заявка не помещается в ссылку. Скопируйте полный текст и вставьте его в чат WhatsApp.';
+    : app === 'WhatsApp'
+      ? 'Заявка не помещается в ссылку. Скопируйте полный текст и вставьте его в чат WhatsApp.'
+      : `Скопируйте текст заявки и вставьте его в чат ${app}.`;
   const group = document.createElement('div');
   const label = document.createElement('label');
   label.htmlFor = 'contactHandoffText';
@@ -1224,7 +1226,7 @@ function showContactHandoffRecovery(form, text, chat, retryUrl) {
   retry.href = chat;
   retry.target = '_blank';
   retry.rel = 'noopener noreferrer';
-  retry.textContent = 'Открыть WhatsApp';
+  retry.textContent = `Открыть ${app}`;
   if (retryUrl) {
     retry.addEventListener('click', event => {
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -1240,23 +1242,49 @@ function showContactHandoffRecovery(form, text, chat, retryUrl) {
   form.append(panel);
   area.focus({preventScroll:true});
   panel.scrollIntoView({block:'center', inline:'nearest', behavior:'instant'});
+  return status;
 }
 
-function sendFormWA() {
+/* Общая проверка и текст заявки для обеих кнопок; null — заявка ещё не готова. */
+function readContactDraft() {
   resetContactHandoffRecovery();
   const name = document.getElementById('fname').value.trim() || '—';
   const phoneEl = document.getElementById('fphone');
   const phone = phoneEl.value.trim();
   const comment = document.getElementById('fcomment').value.trim() || '—';
-  if (!phone) { showToast('Пожалуйста, укажите телефон'); phoneEl.focus(); return; }
+  if (!phone) { showToast('Пожалуйста, укажите телефон'); phoneEl.focus(); return null; }
   const phoneDigits = phone.replace(/\D/g, '');
-  if (phoneDigits.length < 11) { showToast('Введите корректный номер телефона'); phoneEl.focus(); return; }
+  if (phoneDigits.length < 11) { showToast('Введите корректный номер телефона'); phoneEl.focus(); return null; }
+  return { form: phoneEl.form, text: `Привет! 👋\nИмя: ${name}\nТелефон: ${phone}\nКомментарий: ${comment}` };
+}
+
+function sendFormWA() {
+  const draft = readContactDraft();
+  if (!draft) return;
   const chat = 'https://wa.me/79119038886';
-  const text = `Привет! 👋\nИмя: ${name}\nТелефон: ${phone}\nКомментарий: ${comment}`;
+  const { form, text } = draft;
   const url = chat + '?text=' + encodeURIComponent(text);
   const retryUrl = url.length <= 4096 ? url : null;
   if (retryUrl && openContactMessenger(retryUrl)) return;
-  showContactHandoffRecovery(phoneEl.form, text, chat, retryUrl);
+  showContactHandoffRecovery(form, text, chat, retryUrl);
+}
+
+/* WhatsApp в России открывается не у всех, поэтому у заявки есть второй путь.
+   Telegram не принимает готовый текст по ссылке надёжно: копируем его, а копию
+   оставляем на экране — вставить нужно самому посетителю. */
+function sendFormTG() {
+  const draft = readContactDraft();
+  if (!draft) return;
+  const chat = 'https://t.me/milovi_cake';
+  const copying = copyCartText(draft.text, cartHandoffAttempt);
+  const opened = openContactMessenger(chat, 'telegram');
+  const status = showContactHandoffRecovery(draft.form, draft.text, chat, null, 'Telegram');
+  copying.then(copied => {
+    status.textContent = (copied
+      ? 'Текст заявки скопирован. Вставьте его в чат Telegram.'
+      : 'Скопируйте текст заявки и вставьте его в чат Telegram.')
+      + (opened ? '' : ' Чат откроется по ссылке ниже.');
+  });
 }
 
 document.getElementById('fphone')?.form?.addEventListener('input', event => {
@@ -3443,6 +3471,7 @@ window.openReviewsModal = openReviewsModal;
 window.removeFromCart = removeFromCart;
 window.selectOpt = selectOpt;
 window.sendFormWA = sendFormWA;
+window.sendFormTG = sendFormTG;
 window.showBentoWeightToast = showBentoWeightToast;
 window.sliderStep = sliderStep;
 window.stepWeight = stepWeight;

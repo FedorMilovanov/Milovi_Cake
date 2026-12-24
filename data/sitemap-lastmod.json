@@ -2,16 +2,16 @@
   "schema_version": 1,
   "pages": {
     "/": {
-      "hash": "d0357ac50e97eb560da4f3ba96f6a2376013c9031378b1626cc8f34784c6dbce",
+      "hash": "e190639a259a33b4a8e488849c389f944994ca45d4e6c030cb13a81a11bad4ff",
       "date": "2026-12-24"
     },
     "/zakazat-tort-spb/": {
-      "hash": "dc62009ab4f9da37b1012ffc22a0741a832de4043b80940dd60d30a234cf7ecc",
-      "date": "2026-12-15"
+      "hash": "b9406c7614797c02ebdbd8c4c999d1fa6551cfdcfddffe4968f46f3fdcad4869",
+      "date": "2026-12-24"
     },
     "/tort-na-den-rozhdeniya/": {
-      "hash": "e748ea85f2b6fd9d2b016ee37f2c742f0c8238236d725dacb067d2f45097bed6",
-      "date": "2026-12-16"
+      "hash": "197caed79cf8e2cbc860219771c9bff65ac2aefed18c41f3e0d422601bb7e0b5",
+      "date": "2026-12-24"
     },
     "/meringue-roll/": {
       "hash": "b35f9f02fbbd7e3233c5f2b799586876a4817f6faf5ee536a7de354a53f107cd",
@@ -22,63 +22,63 @@
       "date": "2026-12-24"
     },
     "/prigorody/vsevolozhsk/": {
-      "hash": "397418215241d30d7b7bd41ae981541e48e39eda81926191974cf77aa91c866c",
+      "hash": "29dd57c188dff5221b1a8281c77850be5e683c962dace7578d95352da2ff89af",
       "date": "2026-12-24"
     },
     "/prigorody/murino/": {
-      "hash": "5fa87d589408375c8a97d735a1fda984341621515bffdc9e17d587e1fc761ac8",
+      "hash": "d591b22e1a9dd65453e6baa71d5f6137d0c9d88a6a443defb0abe592ee176604",
       "date": "2026-12-24"
     },
     "/prigorody/kudrovo/": {
-      "hash": "ad26df11ea8d5a92512a979d790cdd6a0245af091fd439cc2f165280883e5996",
+      "hash": "4eb2c79de6ddce636ce58e0a7aa2281ce4d32fe55684841d2a04eb28e82ad962",
       "date": "2026-12-24"
     },
     "/prigorody/gatchina/": {
-      "hash": "fb85f829193dd4afcc77a11b86b93849f6c11f81bada2354af50027140f0dd21",
+      "hash": "b64bd0fce6fbd7d120bd7245d8c9e3ad4cfb9e8c8f0b2f9393792f262875cf9e",
       "date": "2026-12-24"
     },
     "/prigorody/pushkin/": {
-      "hash": "8d315c78751a070b59a94a233939ff31c2c79f0d4c8a7a45defd4e45ba0aab2c",
+      "hash": "09dbc6f2838c7d8b9970afda366231d6b0f76c41cce858684066adc996b81f15",
       "date": "2026-12-24"
     },
     "/prigorody/peterhof/": {
-      "hash": "85af13d832c4c1faa42c3a67597d56bda571c783bbcf5677f93d9a89e792ed95",
+      "hash": "0dec94f7a1300364629dc22e0f5ddfe3b7763fbd54520d0eed3c7a96978a07a0",
       "date": "2026-12-24"
     },
     "/prigorody/kolpino/": {
-      "hash": "cd8af931197e6ab91b4e58e82b38801666ea8d1ba1c320bbe4f0a79b950c76a2",
+      "hash": "75ee967ffe196748a94d4505176d6d5e5b6e832f6bddeb3e2c86a0078ff8d755",
       "date": "2026-12-24"
     },
     "/prigorody/kronshtadt/": {
-      "hash": "d1e735db6f9cc595bed79504cf29fd171d4049ae9e1851f910bcf507a2bfba9b",
+      "hash": "80bf8559909348a3131de295e9e4d044d6d0cfd6a1b615cc9b22c43dd9f044ed",
       "date": "2026-12-24"
     },
     "/prigorody/lomonosov/": {
-      "hash": "c3356742528430ba48ca853606ec2a6615934c7eb3c5e8f608fb602e0bc50366",
+      "hash": "7d03397f72bcc989de1a2faf2dc942de14c93486afa565d0103ca36a706dd174",
       "date": "2026-12-24"
     },
     "/prigorody/pavlovsk/": {
-      "hash": "fc2d632dd3b93da7b1aa6befaa3cf97f952309d805a4e158f52839e13d0f148c",
+      "hash": "e46584db0ac3fd366a90a045bb6d34b9038a2b578abf41459b7ce21a13d24ff8",
       "date": "2026-12-24"
     },
     "/prigorody/sestroretsk/": {
-      "hash": "017941111a29079364ae7877138d4827412c5774d946a93972b2817d8f476576",
+      "hash": "dde054852e87ce60a4e3c17fc7c9f90bdf40c60a45fa04d4d6c828916939ec02",
       "date": "2026-12-24"
     },
     "/prigorody/shushary/": {
-      "hash": "42a339392b6f2c21644d31d16a3f3afd6b6d8392bd46ab459a182d7d68fa48f8",
+      "hash": "056baba29566eca49b644499386dbc9fb13871618c0795e7ee00ffb4956d93f4",
       "date": "2026-12-24"
     },
     "/prigorody/tosno/": {
-      "hash": "a1b71b50813576935946bdddbaca3f7d93baa6861771b4713539ef57a465182f",
+      "hash": "a09e6d0b3005fd590fdb963cd0c879958c226571cdf1ce89e5bc9dbe90c86768",
       "date": "2026-12-24"
     },
     "/prigorody/krasnoe-selo/": {
-      "hash": "945052eb803dd328bae9226fd485a7669cdcc5230323fdbe107f81db5213e647",
+      "hash": "5234dc8c1a5976cc0016051259205ba8b28c5dc780b7e49434905b872f24bbc7",
       "date": "2026-12-24"
     },
     "/certificates/": {
-      "hash": "e2172d8bd54e208648589561f7f0c21481fc92b19725b9effd1692eaa64626b7",
+      "hash": "8a664958d04f1ef74ecfaa63d8dc054973d9c9641d421dbdf8e64943b884bfc1",
       "date": "2026-12-24"
     },
     "/gallery/": {
@@ -87,35 +87,35 @@
       "gallery_data_hash": "4cf3ec90c1d7e482e59bcf9155eb03cd1f3eb89d68138acb068979d180eef383"
     },
     "/tort-s-dostavkoy/": {
-      "hash": "d9ed6acab453f2d976c4274159f1dc857950ef38a29e900906db9bab1101c720",
-      "date": "2026-12-15"
+      "hash": "76eeda092b7940af57a02105e87facfdd5bfec78ddff0378fa5cebae239d51f0",
+      "date": "2026-12-24"
     },
     "/bento-torty/": {
-      "hash": "894520ebe168950a7445355d65eca3c6fd0e73e1f0a1e10c0de72d37f65ed9d6",
-      "date": "2026-12-15"
+      "hash": "7f93083f194a13f3e71b17df9b2f333faafaf5eadef4e3a13411386e3fca36d6",
+      "date": "2026-12-24"
     },
     "/detskie-torty/": {
-      "hash": "219b6de4896651e9093fca3da17f293ddf43410214ecb7a6a49e83112b3fed4d",
-      "date": "2026-12-15"
+      "hash": "3bf16a5f8191c2f702f9211953e14e53c2341ad06d0eed4ed534feda5897c499",
+      "date": "2026-12-24"
     },
     "/svadebnye-torty/": {
       "hash": "f3db1452a26b6786b8b27738c45029ba60de52351984a0e11169095e3fae25b9",
       "date": "2026-12-24"
     },
     "/o-konditere/": {
-      "hash": "ef3aa239bf5cb6c93ff801a7f56f357f15140121f9767d641b087d9a2256c1ca",
-      "date": "2026-12-15"
+      "hash": "6336d25041976112236038496d143f8aa7a026ceee247bd9276da1b96b69ab78",
+      "date": "2026-12-24"
     },
     "/dostavka-i-oplata/": {
-      "hash": "fa0277431a7a0c3601ce3b43804759d96eef07ae79ce271d8f4a275879212d75",
-      "date": "2026-12-15"
+      "hash": "e05162a1ca517921de1bb253fccef6007e7786a19c572be042f3b8b8c787904c",
+      "date": "2026-12-24"
     },
     "/otzyvy/": {
-      "hash": "c4b8f168181ba3e38126c67c6855e03ed6a827617d5a341ba96de63005c4a9a7",
-      "date": "2026-12-15"
+      "hash": "538a86e7dc0b444e8598192ace8df3d82b771e0c4b23b10a78f8384557c15aa9",
+      "date": "2026-12-24"
     },
     "/privacy/": {
-      "hash": "b39e410376448a9332a7294a496cb3e40f442559dcadac19836076034665977b",
+      "hash": "5f51abe4f65ffeb6c582d7b4bf1f2e7e5103897cbd9d57c2bf05369d44734600",
       "date": "2026-12-24"
     },
     "/korporativnye-torty/": {

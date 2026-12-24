@@ -77,6 +77,16 @@ class MessengerCtaContractTest(unittest.TestCase):
         self.assertEqual(telegram, {script_targets()["btnTG"]})
         self.assertIn(script_targets()["btnWA"], facts)
 
+    def test_every_whatsapp_order_page_offers_another_channel(self):
+        # WhatsApp в России открывается не у всех: заказ не должен зависеть от него одного.
+        for page in html_pages():
+            html = page.read_text(encoding="utf-8")
+            if script_targets()["btnWA"] not in html or "_site" in page.parts:
+                continue
+            with self.subTest(page=str(page.relative_to(ROOT))):
+                self.assertIn('href="https://t.me/milovi_cake"', html)
+                self.assertIn('href="https://max.ru/u/', html)
+
     def test_no_page_uses_hash_placeholder_links(self):
         offenders = [str(p.relative_to(ROOT)) for p in html_pages() if 'href="#"' in p.read_text(encoding="utf-8")]
         self.assertEqual(offenders, [], f"href=\"#\" снова появился в: {offenders}")

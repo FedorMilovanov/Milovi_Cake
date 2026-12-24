@@ -2031,3 +2031,12 @@ body.vview-open{overflow:hidden}
   opacity:0; pointer-events:none;
 }
 .product-card .slider-wrap > .slide-zoom:focus-visible{ opacity:1; }
+
+/* Второй путь заявки: тихая текстовая кнопка под основной. */
+.form-alt-send{
+  display:block; width:100%; min-height:44px; margin-top:12px; padding:0 12px; text-wrap:balance;
+  border:0; background:none; color:var(--gold-ink); cursor:pointer;
+  font:400 14px/1.4 'Jost',sans-serif;
+  text-decoration:underline; text-decoration-color:rgba(201,147,74,.5); text-underline-offset:4px;
+}
+.form-alt-send:hover{ text-decoration-color:currentColor; }
