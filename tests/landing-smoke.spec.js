@@ -1420,8 +1420,9 @@ test.describe('revised navigation and credentials', () => {
         expect(bounds.right, `${theme} ${width}px storage text ends outside viewport`).toBeLessThanOrEqual(width);
         expect(bounds.titleRight, `${theme} ${width}px storage label overlaps value`).toBeLessThanOrEqual(bounds.left + 1);
         expect(bounds.scrollWidth, `${theme} ${width}px storage text is clipped`).toBeLessThanOrEqual(bounds.clientWidth + 1);
-        expect(await contrastOnBackground(storage.locator('.ingredient-name'), '.split-text'), `${theme} storage label contrast`).toBeGreaterThanOrEqual(4.5);
-        expect(await contrastOnBackground(description, '.split-text'), `${theme} storage value contrast`).toBeGreaterThanOrEqual(4.5);
+        // Цвет меняется переходом 0.35 с: ждём итоговый, а не промежуточный.
+        await expect.poll(() => contrastOnBackground(storage.locator('.ingredient-name'), '.split-text'), { message: `${theme} storage label contrast` }).toBeGreaterThanOrEqual(4.5);
+        await expect.poll(() => contrastOnBackground(description, '.split-text'), { message: `${theme} storage value contrast` }).toBeGreaterThanOrEqual(4.5);
       }
     }
     const faq = page.locator('details.mr-faq-item').filter({ hasText: 'Сколько хранится меренговый рулет?' });
