@@ -12,18 +12,18 @@ const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
   '/',
-  '/css/style.css?v=20261215r02',
+  '/css/style.css?v=20261224r01',
   '/css/fonts.css?v=20261102r01',
   '/css/fonts-italic.css?v=20261102r01',
-  '/css/mc-2026.css?v=20261210r06',
-  '/css/premium-overrides.css?v=20261212r02',
-  '/css/v20-dark-and-fixes.css?v=20261210r06',
+  '/css/mc-2026.css?v=20261224r01',
+  '/css/premium-overrides.css?v=20261224r01',
+  '/css/v20-dark-and-fixes.css?v=20261224r01',
   '/css/v20-fixes.css?v=20261205r01',
   '/css/final-fixes.css?v=20261212r01',
   '/css/gallery/gallery-2026.css?v=20261215r03',
-  '/js/main.js?v=20261215r01',
+  '/js/main.js?v=20261224r01',
   '/js/nav.js?v=20261215r01',
-  '/js/mc-2026.js?v=20261116r45',
+  '/js/mc-2026.js?v=20261224r01',
   '/js/v20-faq-fix.js?v=20260728r27',
   '/js/gallery/main.js?v=20261215r02',
   '/js/gallery/data.js?v=20261120r03',
@@ -36,7 +36,7 @@ const PRECACHE = [
   '/favicon.svg',
   '/gallery/',
   '/korporativnye-torty/',
-  '/korporativnye-torty/corporate.css?v=20261211r02',
+  '/korporativnye-torty/corporate.css?v=20261224r01',
   '/korporativnye-torty/corporate.js?v=20261215r01'
 ];
 

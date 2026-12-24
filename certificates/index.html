@@ -455,6 +455,8 @@
     /* Кнопка настроек аналитики наследует светлый футер этой страницы:
        глобальный стиль рассчитан на тёмный .site-footer и здесь давал 1.04:1. */
     .cert-footer .mc-consent-trigger { color: var(--text-muted); }
+    .cert-footer .mc-consent-trigger:hover,
+    .cert-footer .mc-consent-trigger:focus-visible { color: var(--gold); border-bottom-color: currentColor; }
 
     .lb-img-wrap {
       position: relative;
@@ -555,9 +557,10 @@
       transition: background 0.2s, transform 0.2s;
     }
     .trust-cta:hover {
-      background: #b8822f;
+      background: #734a1d;
       transform: translateY(-2px);
     }
+    html[data-theme="dark"] .trust-cta:hover { background: #e8c07a; }
 
     /* ── FOOTER ── */
     .cert-footer {
@@ -721,8 +724,8 @@
     }
   </style>
 
-  <link rel="stylesheet" href="/css/premium-overrides.css?v=20261212r02" />
-  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261210r06">
+  <link rel="stylesheet" href="/css/premium-overrides.css?v=20261224r01" />
+  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261224r01">
   <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01">
 <style id="lp-theme-toggle-css">
 .lp-theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;border-radius:50%;border:1px solid rgba(201,147,74,.3);background:rgba(255,255,255,.04);color:var(--gold,#c9934a);cursor:pointer;padding:0;flex-shrink:0;margin-left:auto;-webkit-tap-highlight-color:transparent;transition:border-color .2s,background .2s,transform .15s}
@@ -747,6 +750,32 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
       outline: 2px solid var(--gold); outline-offset: 3px;
     }
 </style>
+  <!-- [P100] Детерминированный пропуск offscreen-layout на первом кадре:
+       content-visibility:auto для секций ниже сгиба работает только до 2 кадров
+       после FCP (или до первого взаимодействия / жёсткого таймаута 1500 мс),
+       затем класс снимается и документ раскладывается точно как раньше.
+       Без JavaScript и в браузерах без content-visibility класс не добавляется —
+       обычная отрисовка. Геометрия после загрузки идентична базовой. -->
+  <style id="mc-fast-init-css">
+    html.mc-fast-init main > *:not(#home):not(.section-fade-divider){content-visibility:auto;contain-intrinsic-size:auto 1000px}
+  </style>
+  <script>
+    (function(){
+      var d=document.documentElement;
+      d.classList.add('mc-fast-init');
+      var done=false;
+      function rm(){if(done)return;done=true;d.classList.remove('mc-fast-init');}
+      function after2raf(){requestAnimationFrame(function(){requestAnimationFrame(rm);});}
+      try{var po=new PerformanceObserver(function(list){for(var i=0;i<list.getEntries().length;i++){if(list.getEntries()[i].name==='first-contentful-paint'){po.disconnect();after2raf();}}});po.observe({type:'paint',buffered:true});}catch(e){after2raf();}
+      window.addEventListener('load',function(){setTimeout(after2raf,0);},false);
+      setTimeout(rm,1500);
+      window.addEventListener('pageshow',function(){setTimeout(rm,50);},false);
+      window.addEventListener('pointerdown',rm,{once:true,passive:true,capture:true});
+      window.addEventListener('keydown',rm,{once:true,passive:true,capture:true});
+      window.addEventListener('wheel',rm,{once:true,passive:true,capture:true});
+      window.addEventListener('touchstart',rm,{once:true,passive:true,capture:true});
+    })();
+  </script>
 </head>
 <body>
 
@@ -769,6 +798,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   </div>
 
   <!-- HERO -->
+  <main id="main-content">
   <section class="hero">
     <div class="hero-badge"><svg class="ui-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="9" r="5"/><path d="M8.5 13.5L7 21l5-2.5L17 21l-1.5-7.5"/></svg> Подтверждённое обучение</div>
     <h1>Пройденные мной <em>школы обучения</em></h1>
@@ -953,6 +983,8 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
     </a>
   </section>
+
+  </main>
 
   <!-- FOOTER -->
   <footer class="cert-footer">

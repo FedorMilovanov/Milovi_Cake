@@ -67,14 +67,20 @@
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     :root {
-      --gold: #c9934a;
+      --gold: #865a24;
+      --gold-hover: #734a1d;
+      --on-gold: #fff;
+      --wa-ink: #166c3d;
       --brown: #3d2b1f;
       --cream: #f5f0e8;
-      --text-muted: #9a7a62;
+      --text-muted: #765941;
     }
     html[data-theme="dark"]{ color-scheme: dark; }
     html[data-theme="dark"] body{
       --gold: #d4a76a;
+      --gold-hover: #e8b87a;
+      --on-gold: #1a1108;
+      --wa-ink: #25d366;
       --brown: #f0e4d0;
       --cream: #1a1108;
       --text-muted: #c8a880;
@@ -93,6 +99,7 @@
       text-align: center;
       padding: 40px 24px;
     }
+    main { display: flex; flex-direction: column; align-items: center; max-width: 100%; }
     .icon { font-size: 72px; margin-bottom: 24px; line-height: 1; }
     h1 {
       font-family: 'Cormorant Garamond', Georgia, serif;
@@ -115,7 +122,7 @@
       align-items: center;
       gap: 8px;
       background: var(--gold);
-      color: #fff;
+      color: var(--on-gold);
       padding: 14px 32px;
       border-radius: 50px;
       text-decoration: none;
@@ -126,13 +133,13 @@
       transition: background 0.2s, transform 0.15s;
       margin-bottom: 16px;
     }
-    .btn-home:hover { background: #d4a76a; transform: translateY(-2px); }
+    .btn-home:hover { background: var(--gold-hover); transform: translateY(-2px); }
     .btn-wa {
       display: inline-flex;
       align-items: center;
       gap: 8px;
       background: none;
-      color: #25D366;
+      color: var(--wa-ink);
       border: 1.5px solid rgba(37,211,102,0.35);
       padding: 13px 28px;
       border-radius: 50px;
@@ -173,10 +180,12 @@
       .btn-home, .btn-wa { width: 100%; justify-content: center; }
     }
   </style>
-  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261210r06" />
+  <link rel="stylesheet" href="/css/fonts.css?v=20261102r01" />
+  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261224r01" />
   <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01" />
 </head>
 <body>
+  <main>
   <div class="icon" aria-hidden="true"><svg class="ui-ico" width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8V6"/><path d="M5.5 21h13v-6.5a4 4 0 0 0-4-4h-5a4 4 0 0 0-4 4z"/></svg></div>
   <h1>Страница не найдена</h1>
   <p>Кажется, этот торт уже съели.<br />Но у нас есть ещё много вкусного на главной.</p>
@@ -197,6 +206,7 @@
     <a href="/gallery/">Галерея работ</a>
     <a href="/prigorody/">Доставка в пригороды</a>
   </nav>
+  </main>
   <div class="brand">Milovi Cake · Санкт-Петербург</div>
   <script defer src="/js/consent-analytics.js"></script>
 </body>

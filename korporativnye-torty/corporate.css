@@ -1736,7 +1736,7 @@ input[type='range']::-moz-range-thumb {
 }
 .reference__links a { color: var(--ink-2); border-bottom: 1px solid var(--line-mid); padding-bottom: 2px; font-size: 13.5px; }
 @media (min-width: 861px) { .reference__links { gap: 10px 26px; } }
-.reference__links a:hover { color: #75501f; border-color: currentColor; }
+.reference__links a:hover { color: var(--gold-deep); border-color: currentColor; }
 
 /* 16. FOOTER & MOBILE CTA ------------------------------------------------- */
 .footer {

@@ -761,14 +761,6 @@
 }
 
 
-[data-theme="dark"] .dot {
-  background: rgba(212,167,106,0.25) !important;
-}
-[data-theme="dark"] .dot.active {
-  background: var(--gold) !important;
-}
-
-
 [data-theme="dark"] .slide-btn {
   background: rgba(0,0,0,0.45) !important;
   color: rgba(255,255,255,0.88) !important;
@@ -983,7 +975,7 @@ section:has(details.faq-item),
 
 .faq-question:hover,
 .faq-item summary:hover {
-  color: #c9934a !important;
+  color: var(--gold-ink, #865a24) !important;
 }
 
 
