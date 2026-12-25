@@ -392,6 +392,34 @@ class SchemaContentContractTest(unittest.TestCase):
                 self.assertEqual(navigation.group(1).count('href="/korporativnye-torty/"'), 1)
                 self.assertIn('href="/korporativnye-torty/">Корпоративные торты</a>', navigation.group(1))
 
+    def test_business_hours_close_at_22_in_every_published_schema(self):
+        with (ROOT / 'prigorody/_cities.csv').open(encoding='utf-8', newline='') as source:
+            suburbs = [row['slug'] for row in csv.DictReader(source)]
+        pages = [
+            'index.html', 'bento-torty/index.html', 'call/index.html',
+            'detskie-torty/index.html', 'dostavka-i-oplata/index.html',
+            'meringue-roll/index.html', 'o-konditere/index.html',
+            'otzyvy/index.html', 'svadebnye-torty/index.html',
+            'tort-na-den-rozhdeniya/index.html', 'tort-s-dostavkoy/index.html',
+            'zakazat-tort-spb/index.html', 'prigorody/index.html',
+            *(f'prigorody/{slug}/index.html' for slug in suburbs),
+        ]
+        weekdays = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+        for relative in pages:
+            with self.subTest(page=relative):
+                html = (ROOT / relative).read_text(encoding='utf-8')
+                self.assertNotIn('21:00', html)
+                schedules = [node for node in page_nodes(relative)
+                             if node.get('@type') == 'OpeningHoursSpecification']
+                self.assertTrue(schedules, f'{relative}: business schedule is missing')
+                for schedule in schedules:
+                    self.assertEqual(schedule.get('dayOfWeek'), weekdays)
+                    self.assertEqual(schedule.get('opens'), '10:00')
+                    self.assertEqual(schedule.get('closes'), '22:00')
+        template = (ROOT / 'prigorody/_template.html').read_text(encoding='utf-8')
+        self.assertNotIn('21:00', template)
+        self.assertIn('Mo-Sa 10:00-22:00', template)
+
     def test_bento_weight_copy_matches_catalog_approximation(self):
         for relative in ('zakazat-tort-spb/index.html', 'bento-torty/index.html',
                          'o-konditere/index.html', 'dostavka-i-oplata/index.html',

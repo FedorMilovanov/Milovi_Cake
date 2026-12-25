@@ -1335,7 +1335,9 @@ with R.section("12. robots.txt & Sitemap"):
     # Business hours must be consistent across visible text and JSON-LD.
     hours_files = [ROOT / "index.html", ROOT / "llms.txt", ROOT / "prigorody" / "_template.html", ROOT / "prigorody" / "_cities.csv"]
     hours_files += [path for _, path in html_pages]
-    forbidden_hours = ("Пн–Вс", "Пн-Вс", "Ежедневно", "ежедневно", "Sunday", "Mo-Su")
+    # The owner approved Monday–Saturday, 10:00–22:00. Keep the former
+    # closing time as a regression marker so a partial HTML/JSON-LD update fails.
+    forbidden_hours = ("Пн–Вс", "Пн-Вс", "Ежедневно", "ежедневно", "Sunday", "Mo-Su", "21:00")
     hours_issues = []
     for hp in dict.fromkeys(hours_files):
         if not hp.exists() or is_excluded_path(hp):
@@ -1350,7 +1352,7 @@ with R.section("12. robots.txt & Sitemap"):
         for issue in hours_issues[:20]:
             R.err(f"Business hours: {issue}")
     else:
-        R.ok("Business hours consistent: Пн–Сб / Mo-Sa")
+        R.ok("Business hours consistent: Пн–Сб, 10:00–22:00 / Mo-Sa")
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CHECK 13: HTML Size Check
