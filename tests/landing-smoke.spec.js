@@ -1206,7 +1206,9 @@ test.describe('premium media blocks', () => {
     await page.locator('.wed-date-form .wed-btn').click();
     const handoff = await page.evaluate(() => window.weddingHandoff);
     expect(handoff).toMatch(/^https:\/\/wa\.me\/79119038886\?text=/);
-    expect(decodeURIComponent(handoff)).toContain(chosen.label);
+    const handoffText = decodeURIComponent(handoff);
+    expect(handoffText).toContain(chosen.label + ' Площадка');
+    expect(handoffText).not.toContain('г..');
   });
 
   test('wedding date opens a private WhatsApp tab even when the date is undecided', async ({ page }) => {
