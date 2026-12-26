@@ -68,6 +68,23 @@ class WeddingContentContractTest(unittest.TestCase):
                 text = (ROOT / relative).read_text(encoding='utf-8').lower()
                 self.assertNotRegex(text, r'бант[^<.]{0,40}вафельн|вафельн[^<.]{0,40}бант')
 
+    def test_wedding_social_alt_and_calculator_do_not_promise_unconfirmed_flowers(self):
+        page = (ROOT / 'svadebnye-torty' / 'index.html').read_text(encoding='utf-8')
+        alt = 'Светлый свадебный торт с сухоцветами — Milovi Cake'
+        self.assertIn(f'<meta property="og:image:alt" content="{alt}"', page)
+        self.assertIn(f'<meta name="twitter:image:alt" content="{alt}"', page)
+        self.assertNotIn('Декор живыми цветами', page)
+        # The visible initial value and the calculator's subsequent updates must agree.
+        self.assertEqual(page.count('Декор, конструкция и доставка согласуются отдельно'), 2)
+
+    def test_date_hint_keeps_the_existing_alternative_channels_after_reset(self):
+        page = (ROOT / 'svadebnye-torty' / 'index.html').read_text(encoding='utf-8')
+        fallback = 'Если WhatsApp недоступен, выберите Telegram или MAX ниже.'
+        # One initial hint and one hint restored by resetRecovery().
+        self.assertEqual(page.count(fallback), 2)
+        self.assertIn(canonical_telegram_chat(), page)
+        self.assertIn('https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs', page)
+
     def test_rutube_is_not_attached_to_runtime_pages_or_llms(self):
         self.assertNotIn('rutube.ru', (ROOT / 'llms.txt').read_text(encoding='utf-8').lower())
         excluded = {'node_modules', '_site', '.git', '_mockups', '_review_screens', 'tests', 'audit'}

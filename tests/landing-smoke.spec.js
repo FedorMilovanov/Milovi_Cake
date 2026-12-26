@@ -1329,6 +1329,8 @@ test.describe('premium media blocks', () => {
     await expect(page.locator('#wedGuestsOut')).toHaveText('150');
     await expect(page.locator('#wedCalcOut')).toHaveText('≈ 25,5 кг · 3–4 яруса');
     await expect(page.locator('#wedCalcPrice')).toContainText('76 500 ₽');
+    await expect(page.locator('#wedCalcPrice')).toContainText('Декор, конструкция и доставка согласуются отдельно');
+    await expect(page.locator('#wedCalcPrice')).not.toContainText('живыми цветами');
   });
 
   test('commercial pages include portfolio images or videos', async ({ page }) => {
@@ -2390,6 +2392,7 @@ test('wedding contacts have valid named groups and blocked popup is announced', 
   await expect(page.getByRole('group', { name: 'Связаться с Milovi Cake' })).toHaveCount(2);
   await expect(page.getByRole('navigation', { name: 'Связанные разделы' })).toHaveCount(1);
   await expect(page.locator('#wedDateHint')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('#wedDateHint')).toContainText('Если WhatsApp недоступен, выберите Telegram или MAX ниже.');
   await page.evaluate(() => { window.open = () => null; });
   await page.locator('#wedDate').evaluate((input) => input.form.requestSubmit());
   await expect(page.locator('#wedDateHint')).toContainText('заблокировал');
