@@ -12,7 +12,7 @@ const CACHE_PREFIX = 'milovi-cake-v';
 
 const PRECACHE = [
   '/',
-  '/css/style.css?v=20261224r01',
+  '/css/style.css?v=20261226r01',
   '/css/fonts.css?v=20261102r01',
   '/css/fonts-italic.css?v=20261102r01',
   '/css/mc-2026.css?v=20261224r01',
