@@ -54,7 +54,7 @@
   <meta property="og:image:type" content="image/jpeg" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="Свадебный торт с живыми цветами — Milovi Cake" />
+  <meta property="og:image:alt" content="Светлый свадебный торт с сухоцветами — Milovi Cake" />
   <meta property="og:url" content="https://milovicake.ru/svadebnye-torty/" />
   <meta property="og:type" content="website" />
   <meta property="og:locale" content="ru_RU" />
@@ -63,13 +63,14 @@
   <meta name="twitter:title" content="Свадебные торты на заказ в СПб — Milovi Cake" />
   <meta name="twitter:description" content="Свадебные торты на заказ в Санкт-Петербурге: камерные и многоярусные торты, цветочный декор, нежные начинки и доставка по СПб." />
   <meta name="twitter:image" content="https://milovicake.ru/img/og-svadebnye-torty.jpg" />
+  <meta name="twitter:image:alt" content="Светлый свадебный торт с сухоцветами — Milovi Cake" />
 <!-- Preload only the hero source selected at this viewport. -->
   <link rel="preload" as="image" type="image/avif" media="(max-width: 500px)" href="/img/wedding-hero-mobile.avif" fetchpriority="high" />
   <link rel="preload" as="image" type="image/avif" media="(min-width: 501px)" href="/img/wedding-hero.avif" fetchpriority="high" />
   <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/cormorant-garamond-cyrillic-wght-normal.woff2" />
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/jost-cyrillic-wght-normal.woff2" />
 <link rel="stylesheet" href="/css/fonts.css?v=20261102r01" />
-<link rel="stylesheet" href="/css/style.css?v=20261215r02" />
+<link rel="stylesheet" href="/css/style.css?v=20261226r01" />
   <style>
     /* A blocked popup must expose an actionable, keyboard-accessible handoff. */
     .wed-wrap #wedDateFallback[hidden] { display:none!important }
@@ -253,14 +254,13 @@
       "openingHoursSpecification": [
         {
           "@type": "OpeningHoursSpecification",
-          "dayOfWeek": [
-            "Monday",
-            "Tuesday",
-            "Wednesday",
-            "Thursday",
-            "Friday",
-            "Saturday"
-          ],
+          "dayOfWeek": ["Monday"],
+          "opens": "10:00",
+          "closes": "22:00"
+        },
+        {
+          "@type": "OpeningHoursSpecification",
+          "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
           "opens": "10:00",
           "closes": "21:00"
         }
@@ -438,7 +438,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 }
 @media (hover:hover) and (pointer:fine) {
   .wed-wrap .lp-nav a:hover::after { opacity: 1; transform: scaleX(1); }
-  .wed-wrap .lp-header .lp-logo:hover { color: var(--gold); text-shadow: 0 0 20px rgba(201,147,74,.13); }
+  .wed-wrap .lp-header .lp-logo:hover { color: var(--gold-ink); text-shadow: 0 0 20px rgba(201,147,74,.13); }
   .wed-wrap .wed-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(61,43,31,.12); }
   .wed-wrap .wed-btn:hover span[aria-hidden="true"],
   .wed-wrap .wed-link:hover span[aria-hidden="true"] { transform: translateX(5px); }
@@ -994,7 +994,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
           <form class="wed-date-form" id="wedDateForm">
             <label class="wed-date-label" for="wedDate">Дата вашей свадьбы</label>
             <div class="wed-date-row"><input type="date" id="wedDate" class="ym-disable-keys" name="weddingDate" aria-label="Дата свадьбы" aria-describedby="wedDateHint"><button class="wed-btn" type="submit">Уточнить дату <span aria-hidden="true">→</span></button></div>
-            <p class="wed-note" id="wedDateHint" aria-live="polite">Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении.</p>
+            <p class="wed-note" id="wedDateHint" aria-live="polite">Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении. Если WhatsApp недоступен, выберите Telegram или MAX ниже.</p>
             <div class="wed-brief-export ym-hide-content" id="wedDateRecovery" hidden>
               <label for="wedDateRecoveryText">Текст заявки</label>
               <textarea id="wedDateRecoveryText" class="ym-disable-keys" rows="4" readonly></textarea>
@@ -1146,7 +1146,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     <div class="lp-section-head"><h2 id="wedCalcTitle">Сколько торта нужно вашим гостям</h2><p>Ориентир — 170 г на гостя. Ползунок покажет вес с округлением до 0,1 кг, число ярусов и бюджет от&nbsp;3&nbsp;000&nbsp;₽/кг по показанному весу. Точную стоимость согласуем после брифа.</p></div>
     <div class="wed-calc">
       <div class="bridal-mini"><strong><span id="wedGuestsOut">50</span> гостей</strong><label for="wedGuests" style="display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)">Количество гостей</label><input type="range" id="wedGuests" min="15" max="150" step="5" value="50" aria-describedby="wedCalcOut"><span>От камерного торта до большой многоярусной композиции.</span></div>
-      <div class="bridal-mini"><strong id="wedCalcOut">≈ 8,5 кг · 3 яруса</strong><span id="wedCalcPrice" role="status">Ориентир по торту: ≈ 25&nbsp;500&nbsp;₽. Декор живыми цветами, конструкция и доставка рассчитываются отдельно.</span></div>
+      <div class="bridal-mini"><strong id="wedCalcOut">≈ 8,5 кг · 3 яруса</strong><span id="wedCalcPrice" role="status">Ориентир по торту: ≈ 25&nbsp;500&nbsp;₽. Декор, конструкция и доставка согласуются отдельно.</span></div>
     </div>
   </div>
 </section>
@@ -1307,7 +1307,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         <address>
           <span>Пулковская ул., 19, Санкт-Петербург</span>
           <a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>
-          <span>Пн–Сб, 10:00–21:00</span>
+          <span>Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00</span>
         </address>
         <nav aria-label="Полезные страницы">
           <a href="/o-konditere/">О кондитере</a>
@@ -1449,7 +1449,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         retryUrl = '';
         recovery.hidden = true;
         recoveryText.value = '';
-        hint.textContent = 'Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении.';
+        hint.textContent = 'Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении. Если WhatsApp недоступен, выберите Telegram или MAX ниже.';
       }
       function tryOpenDate(url) {
         var popup = null;
@@ -1514,7 +1514,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         guestsOut.textContent = guests;
         weightOut.textContent = '≈ ' + weight.toFixed(1).replace('.', ',') + ' кг · ' + tiers;
         priceOut.textContent = 'Ориентир по торту: ≈ ' + Math.round(weight * 3000).toLocaleString('ru-RU') +
-          '\u00a0₽. Декор живыми цветами, конструкция и доставка рассчитываются отдельно.';
+          '\u00a0₽. Декор, конструкция и доставка согласуются отдельно.';
       }
       slider.addEventListener('input', update);
       update();

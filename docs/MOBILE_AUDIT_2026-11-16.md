@@ -352,7 +352,7 @@ python3 _mockups/serve.py 8100     # /  → стенд, /index.html → реал
   `run_contract_tests.py` — OK.
 
 Ревизии: `final-fixes.css` и `js/main.js` → `?v=20261116r10`, `sw.js` → `r128`.
-Кадры: `sheet-4-r10-mobile-fixes.png` (лист), `_mockups/shots/r10-*.png`.
+Кадры: [`sheet-4-r10-mobile-fixes.png`](shots/sheet-4-r10-mobile-fixes.png) (лист), `_mockups/shots/r10-*.png`.
 
 ## 12. Раунд 2026-11-16r11 — контраст: то, что «видно, но не читается»
 
@@ -397,4 +397,4 @@ python3 _mockups/serve.py 8100     # /  → стенд, /index.html → реал
 Гейты после правок: `audit.py` PASSED (`!important` 308/308, бюджет не тронут),
 `a11y_static.py` 34, `release_contract.py` OK, `run_contract_tests.py` OK.
 Ревизии: `final-fixes.css` → `r11`, `v20-dark-and-fixes.css` → `r10`, `sw.js` → `r129`.
-Лист: `sheet-5-r11-contrast.png`.
+Лист: [`sheet-5-r11-contrast.png`](shots/sheet-5-r11-contrast.png).

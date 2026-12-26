@@ -190,7 +190,7 @@ test.describe('new SEO landing pages', () => {
       await expect(page.locator('h1')).toContainText(pageInfo.h1);
       await expect(page.locator('link[rel="canonical"]')).toHaveAttribute('href', new RegExp(`${pageInfo.path.replace(/\//g, '\\/')}$`));
       await expect(page.locator('.landing-footer')).toBeVisible();
-      await expect(page.locator('.landing-footer')).toContainText('Пн–Сб, 10:00–21:00');
+      await expect(page.locator('.landing-footer')).toContainText('Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00');
       await expect(page.locator('body')).not.toContainText('Пн–Вс');
 
       // The page may contain a deliberately hidden popup-block recovery link.
@@ -1329,6 +1329,8 @@ test.describe('premium media blocks', () => {
     await expect(page.locator('#wedGuestsOut')).toHaveText('150');
     await expect(page.locator('#wedCalcOut')).toHaveText('≈ 25,5 кг · 3–4 яруса');
     await expect(page.locator('#wedCalcPrice')).toContainText('76 500 ₽');
+    await expect(page.locator('#wedCalcPrice')).toContainText('Декор, конструкция и доставка согласуются отдельно');
+    await expect(page.locator('#wedCalcPrice')).not.toContainText('живыми цветами');
   });
 
   test('commercial pages include portfolio images or videos', async ({ page }) => {
@@ -1420,8 +1422,9 @@ test.describe('revised navigation and credentials', () => {
         expect(bounds.right, `${theme} ${width}px storage text ends outside viewport`).toBeLessThanOrEqual(width);
         expect(bounds.titleRight, `${theme} ${width}px storage label overlaps value`).toBeLessThanOrEqual(bounds.left + 1);
         expect(bounds.scrollWidth, `${theme} ${width}px storage text is clipped`).toBeLessThanOrEqual(bounds.clientWidth + 1);
-        expect(await contrastOnBackground(storage.locator('.ingredient-name'), '.split-text'), `${theme} storage label contrast`).toBeGreaterThanOrEqual(4.5);
-        expect(await contrastOnBackground(description, '.split-text'), `${theme} storage value contrast`).toBeGreaterThanOrEqual(4.5);
+        // Цвет меняется переходом 0.35 с: ждём итоговый, а не промежуточный.
+        await expect.poll(() => contrastOnBackground(storage.locator('.ingredient-name'), '.split-text'), { message: `${theme} storage label contrast` }).toBeGreaterThanOrEqual(4.5);
+        await expect.poll(() => contrastOnBackground(description, '.split-text'), { message: `${theme} storage value contrast` }).toBeGreaterThanOrEqual(4.5);
       }
     }
     const faq = page.locator('details.mr-faq-item').filter({ hasText: 'Сколько хранится меренговый рулет?' });
@@ -1652,13 +1655,17 @@ test.describe('SEO infrastructure', () => {
     expect(sitemap).not.toContain('https://milovicake.ru/call/');
   });
 
-  test('homepage business hours are Monday-Saturday in visible text and schema', async ({ page }) => {
+  test('homepage business hours split Monday from Tuesday-Saturday in visible text and schema', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('body')).toContainText('Пн–Сб, 10:00–21:00');
+    await expect(page.locator('body')).toContainText('Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00');
     await expect(page.locator('body')).not.toContainText('Пн–Вс');
     const graph = await page.locator('head script[type="application/ld+json"]').evaluate((node) => JSON.parse(node.textContent)['@graph']);
     const business = graph.find((item) => Array.isArray(item['@type']) && item['@type'].includes('LocalBusiness'));
-    expect(JSON.stringify(business)).toContain('Saturday');
+    expect(business.openingHoursSpecification).toEqual([
+      expect.objectContaining({ dayOfWeek: ['Monday'], opens: '10:00', closes: '22:00' }),
+      expect.objectContaining({ dayOfWeek: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '10:00', closes: '21:00' }),
+    ]);
+    expect(business.contactPoint.hoursAvailable).toHaveLength(2);
     expect(JSON.stringify(business)).not.toContain('Sunday');
   });
 });
@@ -2385,6 +2392,7 @@ test('wedding contacts have valid named groups and blocked popup is announced', 
   await expect(page.getByRole('group', { name: 'Связаться с Milovi Cake' })).toHaveCount(2);
   await expect(page.getByRole('navigation', { name: 'Связанные разделы' })).toHaveCount(1);
   await expect(page.locator('#wedDateHint')).toHaveAttribute('aria-live', 'polite');
+  await expect(page.locator('#wedDateHint')).toContainText('Если WhatsApp недоступен, выберите Telegram или MAX ниже.');
   await page.evaluate(() => { window.open = () => null; });
   await page.locator('#wedDate').evaluate((input) => input.form.requestSubmit());
   await expect(page.locator('#wedDateHint')).toContainText('заблокировал');

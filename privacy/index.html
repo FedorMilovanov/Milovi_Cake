@@ -25,7 +25,7 @@
 
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="/icon-apple.png" />
-  <link rel="stylesheet" href="/css/style.css?v=20261215r02" />
+  <link rel="stylesheet" href="/css/style.css?v=20261226r01" />
   <meta name="theme-color" content="#c9934a" data-light="#c9934a" data-dark="#1a1108" />
   <style id="theme-canvas">
     html[data-theme="light"]{background:var(--cream,#f5f0e8);color-scheme:light}
@@ -99,10 +99,13 @@
   <style>
     .privacy-page{max-width:900px;margin:0 auto;padding:clamp(32px,7vw,88px) 22px 120px;color:var(--brown,#3d2b1f)}
     .privacy-page h1,.privacy-page h2{font-family:'Cormorant Garamond',Georgia,serif;font-weight:500;line-height:1.08}
-    .privacy-page h1{font-size:clamp(42px,7vw,72px);margin:0 0 18px}.privacy-page h2{font-size:clamp(28px,4vw,38px);margin:42px 0 12px}
-    .privacy-page p,.privacy-page li{font-size:17px;line-height:1.72}.privacy-page ul{padding-left:22px}.privacy-page a{color:#8a5723}
+    .privacy-page h1{overflow-wrap:break-word;font-size:clamp(26px,8vw,72px);margin:0 0 18px}.privacy-page h2{font-size:clamp(28px,4vw,38px);margin:42px 0 12px}
+    .privacy-page p,.privacy-page li{font-size:17px;line-height:1.72}.privacy-page ul{padding-left:22px}.privacy-page p+p,.privacy-page ul+p{margin-top:14px}.privacy-page li+li{margin-top:6px}.privacy-page a{color:#8a5723}
     .privacy-page__lead{font-size:20px;max-width:760px;color:#725f50}.privacy-page__back{display:inline-flex;margin-bottom:34px;text-decoration:none}
     .privacy-page__panel{margin-top:28px;padding:22px;border:1px solid rgba(201,147,74,.35);border-radius:18px;background:rgba(201,147,74,.08)}
+    /* Блик кнопки лежит на абсолютных псевдоэлементах: без своей рамки он улетал к краю страницы и растягивал её. */
+    .privacy-page .btn-primary{position:relative;overflow:hidden;justify-content:center;text-align:center;--gold:#865a24}
+    html[data-theme="dark"] .privacy-page .btn-primary{--gold:#d4a76a;--btn-primary-ink:#1a1108}
     html[data-theme="dark"] .privacy-page{color:#f0e4d0}html[data-theme="dark"] .privacy-page__lead{color:#c8a880}html[data-theme="dark"] .privacy-page a{color:#e8b87a}
   </style>
   <!-- [P100] Детерминированный пропуск offscreen-layout на первом кадре:

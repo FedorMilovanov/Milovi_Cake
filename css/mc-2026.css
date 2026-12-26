@@ -672,7 +672,7 @@ input, textarea, select{
   border-top: 1px solid rgba(255,255,255,0.07);
 }
 .header-crumb-strip a {
-  color: rgba(255,235,185,0.50);
+  color: rgba(255,235,185,0.60);
   text-decoration: none;
   transition: color 0.2s;
 }
@@ -2019,3 +2019,24 @@ body.vview-open{overflow:hidden}
 .city-story__text p:last-child{margin-bottom:0}
 .city-story__lead{font-size:1.14em;color:var(--text)}
 @media (max-width:640px){.city-story{padding:40px 0}}
+
+/* Увеличение фото товара с клавиатуры. Мышь и палец увеличивают сам кадр, поэтому
+   кнопка видна только в фокусе; матовое кремовое стекло — как у стрелок карточки. */
+.product-card .slider-wrap > .slide-zoom{
+  position:absolute; top:20px; left:20px; z-index:8;
+  min-height:36px; padding:0 16px;
+  border:1px solid rgba(201,147,74,.5); border-radius:18px;
+  background:rgba(255,250,242,.95); color:#5a3e26;
+  font:500 13px/1 'Jost',sans-serif; letter-spacing:.02em;
+  opacity:0; pointer-events:none;
+}
+.product-card .slider-wrap > .slide-zoom:focus-visible{ opacity:1; }
+
+/* Второй путь заявки: тихая текстовая кнопка под основной. */
+.form-alt-send{
+  display:block; width:100%; min-height:44px; margin-top:12px; padding:0 12px; text-wrap:balance;
+  border:0; background:none; color:var(--gold-ink); cursor:pointer;
+  font:400 14px/1.4 'Jost',sans-serif;
+  text-decoration:underline; text-decoration-color:rgba(201,147,74,.5); text-underline-offset:4px;
+}
+.form-alt-send:hover{ text-decoration-color:currentColor; }

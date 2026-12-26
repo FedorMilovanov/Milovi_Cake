@@ -142,16 +142,16 @@ html { scroll-padding-top: 88px; }
 .mr-cities__inner { max-width: 880px; margin: 0 auto; text-align: center; }
 .mr-cities__eyebrow { display: inline-block; font-family: 'Jost', sans-serif; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold-ink); margin-bottom: 14px; }
 .mr-cities__title { font-family: 'Cormorant Garamond', serif; font-size: clamp(28px, 4vw, 42px); font-weight: 500; color: var(--brown, #3d2b1f); margin: 0 0 12px; letter-spacing: -0.012em; }
-.mr-cities__sub { font-size: 15px; color: var(--text-muted, #9a7a62); font-weight: 300; line-height: 1.7; margin: 0 auto 32px; max-width: 560px; }
+.mr-cities__sub { font-size: 15px; color: var(--text-muted, #765941); font-weight: 300; line-height: 1.7; margin: 0 auto 32px; max-width: 560px; }
 .mr-cities__grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; margin-bottom: 24px; }
 .mr-city-tag { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; background: rgba(255,255,255,0.85); border: 1px solid rgba(201,147,74,0.18); border-radius: 14px; text-decoration: none; color: var(--brown, #3d2b1f); font-family: 'Jost', sans-serif; transition: transform 0.32s cubic-bezier(.34,1.56,.64,1), border-color 0.28s ease, box-shadow 0.28s ease, background 0.28s ease; }
 .mr-city-tag:hover { transform: translateY(-3px); border-color: var(--gold, #c9934a); background: #fff; box-shadow: 0 10px 28px rgba(201,147,74,0.16); }
 .mr-city-tag__name { font-size: 15px; font-weight: 500; letter-spacing: 0.01em; }
-.mr-city-tag__price { font-size: 12px; color: var(--text-muted, #9a7a62); letter-spacing: 0.04em; }
-.mr-city-tag:hover .mr-city-tag__price { color: var(--gold, #c9934a); }
-.mr-cities__note { font-size: 13px; color: var(--text-muted, #9a7a62); font-weight: 300; margin-top: 14px; line-height: 1.6; }
-.mr-cities__note a { color: var(--gold, #c9934a); text-decoration: none; border-bottom: 1px solid rgba(201,147,74,0.4); transition: border-color .25s, color .25s; }
-.mr-cities__note a:hover { color: #a87030; border-color: var(--gold, #c9934a); }
+.mr-city-tag__price { font-size: 12px; color: var(--text-muted, #765941); letter-spacing: 0.04em; }
+.mr-city-tag:hover .mr-city-tag__price { color: var(--gold-ink, #865a24); }
+.mr-cities__note { font-size: 13px; color: var(--text-muted, #765941); font-weight: 300; margin-top: 14px; line-height: 1.6; }
+.mr-cities__note a { color: var(--gold-ink, #865a24); text-decoration: none; border-bottom: 1px solid rgba(201,147,74,0.4); transition: border-color .25s, color .25s; }
+.mr-cities__note a:hover { border-color: var(--gold, #c9934a); }
 @media (max-width: 600px) {
   .mr-cities { padding: 44px 18px 52px; }
   .mr-cities__grid { grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -160,15 +160,15 @@ html { scroll-padding-top: 88px; }
 .mr-city-tag.is-target { background: linear-gradient(135deg, rgba(201,147,74,0.12), rgba(201,147,74,0.04)); border-color: var(--gold, #c9934a); box-shadow: 0 8px 28px rgba(201,147,74,0.18); }
 
 
-.meringue-promo[data-city] .meringue-promo__city { font-weight: 500; color: var(--gold, #c9934a); white-space: nowrap; }
+.meringue-promo[data-city] .meringue-promo__city { font-weight: 500; color: var(--gold-ink, #865a24); white-space: nowrap; }
 .prigorody-page .hero-orb { display: none; }
 .meringue-promo { background: linear-gradient(135deg, #faf6ef 0%, #f3e8d5 100%); padding: 36px 24px; position: relative; overflow: hidden; }
 .meringue-promo::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(201,147,74,0.10), transparent 60%), radial-gradient(ellipse 60% 40% at 100% 100%, rgba(201,147,74,0.06), transparent 50%); pointer-events: none; }
 .meringue-promo .container { max-width: 760px; margin: 0 auto; position: relative; z-index: 1; }
 .meringue-promo__text { font-family: 'Cormorant Garamond', serif; font-size: clamp(17px, 2.2vw, 21px); line-height: 1.65; color: var(--brown, #3d2b1f); text-align: center; margin: 0; font-weight: 400; letter-spacing: 0.005em; }
-.meringue-promo__link { color: var(--gold, #c9934a); text-decoration: none; border-bottom: 1px dashed rgba(201,147,74,0.5); transition: color .25s ease, border-color .25s ease; font-weight: 500; }
-.meringue-promo__link:hover { color: #a87030; border-bottom-color: var(--gold, #c9934a); border-bottom-style: solid; }
-.meringue-promo__city { display: inline-block; color: var(--gold, #c9934a); font-weight: 500; font-style: italic; white-space: nowrap; position: relative; }
+.meringue-promo__link { color: var(--gold-ink, #865a24); text-decoration: none; border-bottom: 1px dashed rgba(201,147,74,0.5); transition: color .25s ease, border-color .25s ease; font-weight: 500; }
+.meringue-promo__link:hover { border-bottom-color: var(--gold, #c9934a); border-bottom-style: solid; }
+.meringue-promo__city { display: inline-block; color: var(--gold-ink, #865a24); font-weight: 500; font-style: italic; white-space: nowrap; position: relative; }
 .meringue-promo__city::after { content: ''; position: absolute; left: 0; right: 0; bottom: -2px; height: 1px; background: linear-gradient(90deg, transparent, rgba(201,147,74,0.5), transparent); }
 @media (max-width: 600px) {
   .meringue-promo { padding: 28px 18px; }
@@ -297,9 +297,6 @@ html { scroll-padding-top: 88px; }
   background: #2a1d10;
   color: var(--gold, #d4a76a);
 }
-[data-theme="dark"] .dot.active {
-  background: var(--gold, #d4a76a);
-}
 [data-theme="dark"] .map-badge-yandex[aria-expanded="true"] {
   background: #2a1208;
   color: #f0d6b0;
@@ -343,8 +340,8 @@ html { scroll-padding-top: 88px; }
 #contacts .card:not(.card--dark) h3 .wave-text .w:hover,
 #contacts .card:not(.card--dark) h3 .wave-text .w.w-auto,
 #contacts .card:not(.card--dark) h3 .wave-text .w.w-auto-near {
-  color: var(--gold, #c9934a) !important;
-  -webkit-text-fill-color: var(--gold, #c9934a) !important;
+  color: var(--gold-ink, #865a24) !important;
+  -webkit-text-fill-color: var(--gold-ink, #865a24) !important;
   text-shadow: 0 0 14px rgba(201,147,74,0.22) !important;
 }
 
@@ -669,7 +666,7 @@ form .btn-wa {
 }
 .form-note a:hover,
 .consent-note a:hover {
-  color: var(--gold, #c9934a) !important;
+  color: var(--gold-ink, #865a24) !important;
   border-bottom-color: var(--gold, #c9934a);
 }
 [data-theme="dark"] .form-note,
@@ -1099,7 +1096,7 @@ form .btn-wa {
 }
 @media (hover: hover) and (pointer: fine) {
   .calc-stepper-btn:hover {
-    background: var(--gold, #c9934a) !important;
+    background: var(--gold-ink, #865a24) !important;
     color: #fff !important;
   }
 }

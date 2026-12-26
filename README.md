@@ -14,7 +14,7 @@
 
 ## Текущий production-статус
 
-- Режим работы: **Пн–Сб, 10:00–21:00**.
+- Режим работы: **Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00**.
 - Release identity: **exact Git SHA** из live `/release.json`; cache revisions проверяются per-asset через `npm run audit:release`.
 - `npm run qa` — JS/privacy/a11y/release/Lighthouse regression+aggregation/security/site audits + idempotency пригородов + Playwright desktop/mobile/responsive matrix.
 - `npm run smoke:prod` — transport/content smoke; `npm run smoke:prod:release` — exact SHA + privacy + true 404 contract.
@@ -35,7 +35,7 @@
 ├── f5c91a4d89e84b2ca6d4f3e7a1029b6c.txt # IndexNow key-file
 ├── favicon.svg, icon-*.png       # Иконки PWA и Apple Touch
 │
-├── css/                          # РОВНО 9 CSS-файлов
+├── css/                          # РОВНО 9 CSS-файлов (плюс korporativnye-torty/corporate.css)
 │   ├── fonts.css                 # Самохостинг основных начертаний
 │   ├── fonts-italic.css          # Отложенный курсив
 │   ├── style.css                 # Базовый визуальный слой + shared landing styles
@@ -126,7 +126,7 @@
 ### Structured data & GEO (`robots.txt` + `llms.txt`)
 
 - Главная использует один consolidated JSON-LD `@graph`.
-- Статический аудит проверяет JSON-LD на 29 индексируемых страницах и адрес бизнес-узлов (`Пулковская ул., 19, Санкт-Петербург, 196158`, GPS `59.83494, 30.350265`). Для страниц с FAQ сравниваются вопросы **и ответы** разметки с FAQ в HTML.
+- Статический аудит проверяет JSON-LD на 30 индексируемых страницах и адрес бизнес-узлов (`Пулковская ул., 19, Санкт-Петербург, 196158`, GPS `59.83494, 30.350265`). Для страниц с FAQ сравниваются вопросы **и ответы** разметки с FAQ в HTML.
 - `robots.txt` открывает публичные страницы через общую группу `*` и отдельную группу Yandex с теми же ограничениями внутренних путей; `/call/` доступен для чтения `noindex`. Отдельная политика по использованию данных для обучения AI не задана.
 - `llms.txt` — публичная справка о бренде, ориентировочных ценах, доставке и страницах. Google прямо указывает, что не использует `llms.txt` для ранжирования; файл не гарантирует появления в поиске или AI-ответах [1](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide).
 
@@ -139,7 +139,7 @@
 - **Touch target:** не ниже 44 px на мобильных.
 - **FOUC protection:** тема применяется inline-скриптом до рендера.
 
-**Открытый вопрос:** `AGENTS.md` описывает светлый default для всего сайта, кроме тёмной страницы рулета, но действующие скрипты главной и `js/main.js` без сохранённого выбора учитывают системную тему. Не менять это защищённое поведение до решения владельца; после согласования проверить все страницы и anti-FOUC.
+**Тема без сохранённого выбора:** светлая на всём сайте, тёмная только на `/meringue-roll/`; системная тема не учитывается, выбор посетителя хранится в `localStorage` (`mc_theme`).
 
 ## Защищённые UI-контракты
 

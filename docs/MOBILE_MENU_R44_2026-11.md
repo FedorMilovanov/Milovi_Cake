@@ -86,7 +86,7 @@
 
 - `tests/mobile-menu.spec.js` (новый): IA и уникальность ссылок, знак MAX и адреса мессенджеров, геометрия и тап-зоны на 320/360/390/430 × обе темы, контраст текста ≥ 4.5:1, модальное поведение, переключатель темы, перекрытие нижнего бара, reduced-motion. Скриншоты складываются в `test-results/ui-audit` (артефакт деплоя).
 - `scripts/menu_visual_proof.cjs` + `.github/workflows/menu-visual-proof.yml`: рендерит меню на 320/360/390/430/768, 390×420 и 667×375 в обеих темах, снимает опубликованный сайт как «было» и рабочее дерево как «стало»; на PR с меткой `visual-proof` коммитит снимки в `_review_screens/menu/`.
-- Сводный лист: `sheet-27-r44-menu.png`.
+- Сводный лист: [`sheet-27-r44-menu.png`](shots/sheet-27-r44-menu.png).
 - `npm run qa`, `audit.py`, `a11y_static.py`, `analytics_contract.py`, `release_contract.py`, `lighthouse_regressions.py` — см. PR.
 
 ### 6.1 Поправки после первого прогона CI

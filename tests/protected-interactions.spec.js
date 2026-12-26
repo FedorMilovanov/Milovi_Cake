@@ -458,13 +458,11 @@ test.describe('mobile app bar hides under overlays', () => {
       trapped: true,
     },
     'reviews modal': {
-      // У модалки отзывов своего focus-trap нет (см. §35 аудита) — здесь
-      // проверяем только контракт бара: Tab не должен попадать в него.
       root: '#reviewsModal',
       open: "window.openReviewsModal('yandex')",
       close: 'window.closeReviewsModal()',
       visible: '#reviewsModal.open',
-      trapped: false,
+      trapped: true,
     },
   };
 
@@ -527,6 +525,98 @@ test.describe('mobile app bar hides under overlays', () => {
       });
     }
   }
+});
+
+/* Полноэкранные окна: фокус обязан попасть внутрь сразу, не выходить на
+   страницу позади и вернуться туда, откуда окно открыли. Раньше фокус ставил
+   таймер на 100–120 мс, и ранний Tab уходил под затемнение. */
+test.describe('overlay focus contract', () => {
+  const activeIn = (page, selector) => page.evaluate(
+    (sel) => Boolean(document.querySelector(sel)?.contains(document.activeElement)), selector);
+
+  async function expectTrapped(page, root, label) {
+    for (let i = 0; i < 8; i += 1) {
+      await page.keyboard.press(i % 3 === 2 ? 'Shift+Tab' : 'Tab');
+      expect(await activeIn(page, root), `${label}: Tab #${i + 1} stays inside`).toBe(true);
+    }
+  }
+
+  test('catalog photo zoom works from the keyboard and returns focus', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#catalog').scrollIntoViewIfNeeded();
+    const zoom = page.locator('#card-1 .slide-zoom');
+    await zoom.waitFor({ state: 'attached' });
+    // Обработчик фото подключается в requestIdleCallback после отрисовки каталога.
+    await expect.poll(() => page.evaluate(() => Boolean(document.getElementById('slider-1')?._lbBound))).toBe(true);
+    await zoom.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#lightbox')).toHaveClass(/open/);
+    await expectTrapped(page, '#lightbox', 'catalog lightbox');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#lightbox')).not.toHaveClass(/open/);
+    await expect(zoom).toBeFocused();
+    // Окно ещё гаснет, но Tab уже принадлежит странице.
+    await page.keyboard.press('Tab');
+    expect(await activeIn(page, '#lightbox'), 'the closing lightbox takes no focus').toBe(false);
+  });
+
+  test('zoom button is named after the selected bento size', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#catalog').scrollIntoViewIfNeeded();
+    const maxi = page.locator('[id^="tab-maxi-"]').first();
+    await maxi.waitFor({ state: 'attached' });
+    const card = page.locator('.product-card', { has: maxi });
+    const before = await card.locator('.slide-zoom').getAttribute('aria-label');
+    await maxi.click();
+    await expect(maxi).toHaveAttribute('aria-pressed', 'true');
+    await expect(card.locator('.slide-zoom')).not.toHaveAttribute('aria-label', before);
+    await expect(card.locator('.slide-zoom')).toHaveAttribute('aria-label', /^Увеличить фото — .*макси/i);
+  });
+
+  test('desktop review screenshot opens from the keyboard, traps and restores focus', async ({ page }, testInfo) => {
+    test.skip(testInfo.project.name.includes('mobile'), 'floating thumbnails are desktop-only');
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.locator('#reviews').scrollIntoViewIfNeeded();
+    const thumb = page.locator('.sc-thumb').first();
+    await thumb.waitFor({ state: 'attached' });
+    await thumb.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
+    await expectTrapped(page, '#lbOverlay', 'review lightbox');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+    await expect(thumb).toBeFocused();
+    await expect.poll(() => page.evaluate(() => Number(document.body.dataset.lockCount || 0))).toBe(0);
+  });
+
+  test('review screenshot reopened at once keeps its picture', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => {
+      window.openChatLightbox(0);
+      document.getElementById('lbX').click();
+      window.openChatLightbox(1);
+    });
+    await expect(page.locator('#lbOverlay')).toHaveClass(/active/);
+    // Отложенная очистка прошлого закрытия — 600 мс; даём ей шанс сработать.
+    await page.waitForTimeout(800);
+    await expect(page.locator('#lbImg')).toHaveAttribute('src', /review_2\.webp/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#lbOverlay')).not.toHaveClass(/active/);
+  });
+
+  test('reviews list traps focus and returns it to the opener', async ({ page }) => {
+    await page.goto('/', { waitUntil: 'domcontentloaded' });
+    const opener = page.locator('[onclick*="openReviewsModal"]').first();
+    await opener.scrollIntoViewIfNeeded();
+    await opener.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#reviewsModal')).toHaveClass(/open/);
+    await expect(page.locator('#reviewsModal .reviews-modal-close')).toBeFocused();
+    await expectTrapped(page, '#reviewsModal', 'reviews list');
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#reviewsModal')).not.toHaveClass(/open/);
+    await expect(opener).toBeFocused();
+  });
 });
 
 test.describe('hero motion performance contract', () => {

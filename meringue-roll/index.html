@@ -134,7 +134,13 @@
     "openingHoursSpecification": [
       {
         "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        "dayOfWeek": ["Monday"],
+        "opens": "10:00",
+        "closes": "22:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
         "opens": "10:00",
         "closes": "21:00"
       }
@@ -159,7 +165,7 @@
       "latitude": 59.83494,
       "longitude": 30.350265
     },
-    "openingHours": "Mo-Sa 10:00-21:00",
+    "openingHours": ["Mo 10:00-22:00", "Tu-Sa 10:00-21:00"],
     "priceRange": "₽₽",
     "sameAs": [
       "https://vk.com/milovi_cake",
@@ -213,6 +219,12 @@
       --gold3:   #f0c98a;   /* meringue highlight — one step lighter than gold2 */
       --text:    #ede0cc;
       --muted:   rgba(237,224,204,0.56);
+      /* Цвета наведения. День и ночь задают их сами: раньше они были зашиты в
+         :hover слоновой костью, и на кремовой теме слова под курсором исчезали. */
+      --hover-ink:      rgba(245,237,224,0.97);
+      --hover-ink-near: rgba(237,224,204,0.7);
+      --gold-ink:       #e8b87a;
+      --on-gold:        #130c07;
       --serif:   'Cormorant Garamond', Georgia, serif;
       --sans:    'Jost', system-ui, sans-serif;
       /* [mobile shell] Геометрия нижнего бара. Эта страница — единственная,
@@ -292,7 +304,7 @@
       cursor: default;
     }
     .hdr-logo-sub .sub-w:hover {
-      color: rgba(201,147,74,0.7);
+      color: #d4a76a;
       letter-spacing: 0.28em;
     }
     .hdr-right { display: flex; align-items: center; gap: 20px; }
@@ -328,7 +340,7 @@
       24%  { box-shadow: 0 0 0px rgba(201,147,74,0); }
       100% { box-shadow: 0 0 0px rgba(201,147,74,0); }
     }
-    .hdr-order:hover { background: var(--gold); border-color: var(--gold); color: var(--ink); transform: scale(1.06); }
+    .hdr-order:hover { background: var(--gold); border-color: var(--gold); color: var(--on-gold); transform: scale(1.06); }
 
     /* ─── BREADCRUMB ─── */
     .breadcrumb {
@@ -341,7 +353,7 @@
       margin-bottom: 12px;
     }
     .breadcrumb a { color: rgba(237,224,204,0.75); text-decoration: none; transition: color 0.3s, letter-spacing 0.3s; }
-    .breadcrumb a:hover { color: var(--gold2); letter-spacing: 0.16em; }
+    .breadcrumb a:hover { color: var(--gold-ink); letter-spacing: 0.16em; }
     .breadcrumb span { color: rgba(201,147,74,0.4); }
     .breadcrumb .breadcrumb-current {
       color: var(--gold2);
@@ -350,7 +362,7 @@
       transition: color 0.4s ease, letter-spacing 0.4s ease, text-shadow 0.4s ease;
     }
     .breadcrumb .breadcrumb-current:hover {
-      color: var(--gold2);
+      color: var(--gold-ink);
       letter-spacing: 0.14em;
       text-shadow: 0 0 12px rgba(201,147,74,0.25);
     }
@@ -452,12 +464,12 @@
       cursor: default;
     }
     .ht-word:hover {
-      color: rgba(245,237,224,0.95);
+      color: var(--hover-ink);
       text-shadow: 0 0 40px rgba(245,237,224,0.15);
       letter-spacing: 0.01em;
     }
     .ht-word-wide:hover {
-      color: rgba(245,237,224,0.95);
+      color: var(--hover-ink);
       text-shadow: 0 0 40px rgba(245,237,224,0.15);
       letter-spacing: 0.03em;
     }
@@ -535,13 +547,13 @@
       transition: color 0.3s ease, letter-spacing 0.3s ease;
       cursor: default;
     }
-    .hero-price-weight:hover { color: rgba(237,224,204,0.85); letter-spacing: 0.16em; }
+    .hero-price-weight:hover { color: var(--hover-ink); letter-spacing: 0.16em; }
     .hero-price-portions {
       font-size: 11px; letter-spacing: 0.1em; color: var(--gold3); opacity: 0.7;
       transition: color 0.3s ease, opacity 0.3s ease, transform 0.3s cubic-bezier(.16,1,.3,1), letter-spacing 0.3s ease;
       cursor: default; display: inline-block;
     }
-    .hero-price-portions:hover { opacity: 1; color: var(--gold2); transform: translateY(-2px); letter-spacing: 0.14em; }
+    .hero-price-portions:hover { opacity: 1; color: var(--gold-ink); transform: translateY(-2px); letter-spacing: 0.14em; }
 
     .hero-tags {
       display: flex; flex-wrap: wrap; gap: 8px;
@@ -564,7 +576,7 @@
     .hero-tag:hover {
       transform: translateY(-3px);
       border-color: rgba(201,147,74,0.65);
-      color: var(--gold3);
+      color: var(--gold-ink);
       background: rgba(201,147,74,0.08);
       box-shadow: 0 4px 14px rgba(201,147,74,0.12);
     }
@@ -576,21 +588,21 @@
       will-change: transform;
     }
     .wave-text .w:hover {
-      color: rgba(245,237,224,0.9);
+      color: var(--hover-ink);
       text-shadow: 0 0 14px rgba(240,201,138,0.2);
       transform: translateY(-2px);
     }
     .wave-text .w.near {
-      color: rgba(237,224,204,0.7);
+      color: var(--hover-ink-near);
       transform: translateY(-1px);
     }
     .wave-gold .w:hover {
-      color: var(--gold2);
+      color: var(--gold-ink);
       text-shadow: 0 0 12px rgba(201,147,74,0.2);
       transform: translateY(-2px);
     }
     .wave-gold .w.near {
-      color: var(--gold);
+      color: var(--gold-ink);
       transform: translateY(-1px);
     }
 
@@ -866,7 +878,7 @@
       transition: color 0.35s ease;
     }
     .ingredient:hover .ingredient-num {
-      color: rgba(201,147,74,0.95);
+      color: var(--gold-ink);
     }
     .ingredient-name {
       font-family: var(--serif); font-size: 18px; font-weight: 400;
@@ -874,8 +886,7 @@
       transition: color 0.35s ease, text-shadow 0.35s ease;
     }
     .ingredient:hover .ingredient-name {
-      color: rgba(245,237,224,0.97);
-      text-shadow: 0 0 20px rgba(245,237,224,0.08);
+      color: var(--hover-ink);
     }
     .ingredient-desc {
       font-size: 11px; letter-spacing: 0.08em; color: var(--gold); text-align: right;
@@ -883,7 +894,7 @@
       opacity: 0.85;
     }
     .ingredient:hover .ingredient-desc {
-      color: var(--gold2);
+      color: var(--gold-ink);
       opacity: 1;
     }
 
@@ -964,8 +975,7 @@
     }
     .feature-card:hover .feature-title,
     .feature-card:hover h3.feature-title {
-      color: rgba(245,237,224,0.97);
-      text-shadow: 0 0 20px rgba(245,237,224,0.1);
+      color: var(--hover-ink);
     }
     .feature-text { font-size: 13px; line-height: 1.7; color: var(--muted); }
 
@@ -1183,7 +1193,7 @@
     }
     .price-card:hover .price-card-label {
       letter-spacing: 0.36em;
-      color: var(--gold2);
+      color: var(--gold-ink);
     }
     .price-card-num {
       font-family: var(--serif); font-size: 80px; font-weight: 600;
@@ -1192,7 +1202,7 @@
     }
     .price-card:hover .price-card-num {
       transform: scale(1.06);
-      color: var(--gold3);
+      color: var(--gold-ink);
       text-shadow: 0 0 30px rgba(201,147,74,0.35);
     }
     .price-card-rub { font-size: 40px; vertical-align: super; }
@@ -1202,7 +1212,7 @@
     }
     .price-card:hover .price-card-note {
       transform: scale(1.04);
-      color: rgba(237,224,204,0.75);
+      color: var(--hover-ink-near);
       letter-spacing: 0.04em;
     }
     .price-card-tags {
@@ -1222,13 +1232,13 @@
     }
     .price-card:hover .pct {
       border-color: rgba(201,147,74,0.5);
-      color: var(--gold3);
+      color: var(--gold-ink);
       background: rgba(201,147,74,0.06);
     }
     .pct:hover {
       transform: translateY(-3px) scale(1.08);
       border-color: rgba(201,147,74,0.75) !important;
-      color: var(--gold3) !important;
+      color: var(--gold-ink) !important;
       background: rgba(201,147,74,0.12) !important;
       box-shadow: 0 4px 16px rgba(201,147,74,0.15), 0 0 12px rgba(201,147,74,0.08);
       letter-spacing: 0.18em;
@@ -1238,7 +1248,7 @@
       cursor: default;
     }
     .pc-ingredient:hover {
-      color: rgba(245,237,224,0.95);
+      color: var(--hover-ink);
       text-shadow: 0 0 12px rgba(245,237,224,0.3);
     }
 
@@ -1280,10 +1290,10 @@
       transform: scaleX(1);
     }
     @keyframes brandPremium {
-      0%   { color: var(--gold2); }
-      30%  { color: #f5dba0; }
-      60%  { color: var(--gold3); }
-      100% { color: #f5dba0; }
+      0%   { color: var(--shine-1, var(--gold2)); }
+      30%  { color: var(--shine-2, #f5dba0); }
+      60%  { color: var(--shine-3, var(--gold3)); }
+      100% { color: var(--shine-2, #f5dba0); }
     }
 
     /* ─── REVIEWS ─── */
@@ -1334,9 +1344,9 @@
       font-family: var(--serif); font-size: 16px; font-weight: 400; color: var(--mr-cream);
       transition: color 0.3s, text-shadow 0.3s; cursor: default;
     }
-    .review-card:hover .review-name { color: rgba(245,237,224,0.97); text-shadow: 0 0 16px rgba(245,237,224,0.1); }
+    .review-card:hover .review-name { color: var(--hover-ink); text-shadow: 0 0 16px rgba(245,237,224,0.1); }
     .review-date { font-size: 11px; letter-spacing: 0.08em; color: var(--muted); transition: color 0.3s, letter-spacing 0.3s; cursor: default; }
-    .review-card:hover .review-date { color: var(--gold2); letter-spacing: 0.12em; }
+    .review-card:hover .review-date { color: var(--gold-ink); letter-spacing: 0.12em; }
 
     /* ─── DELIVERY ─── */
     .delivery-section {
@@ -1436,7 +1446,7 @@
       transition: color 0.3s ease, letter-spacing 0.3s ease;
     }
     .city-item:hover .city-name {
-      color: #fff;
+      color: var(--hover-ink);
       letter-spacing: 0.03em;
     }
     .city-dist {
@@ -1444,7 +1454,7 @@
       transition: color 0.3s ease, letter-spacing 0.3s ease;
     }
     .city-item:hover .city-dist {
-      color: var(--gold3);
+      color: var(--gold-ink);
       letter-spacing: 0.14em;
     }
 
@@ -1490,14 +1500,14 @@
       color: var(--muted); text-decoration: none;
       transition: border-color 0.2s, color 0.2s, background 0.2s;
     }
-    .footer-social:hover { border-color: var(--gold); color: var(--gold); background: rgba(201,147,74,0.08); }
+    .footer-social:hover { border-color: var(--gold); color: var(--gold-ink); background: rgba(201,147,74,0.08); }
     .footer-col-title {
       font-family: var(--serif); font-size: 15px; letter-spacing: 0.06em; color: var(--mr-cream);
       margin-bottom: 18px; cursor: default; display: inline-block;
       transition: color 0.35s, letter-spacing 0.35s, text-shadow 0.35s;
     }
     .footer-col-title:hover {
-      color: var(--gold2);
+      color: var(--gold-ink);
       letter-spacing: 0.1em;
       text-shadow: 0 0 14px rgba(201,147,74,0.2);
     }
@@ -1507,7 +1517,7 @@
       transition: color 0.25s ease, padding-left 0.25s ease;
     }
     .footer-col--nav a { color: rgba(237,224,204,0.75); }
-    .footer-col a:hover { color: var(--gold2); padding-left: 4px; }
+    .footer-col a:hover { color: var(--gold-ink); padding-left: 4px; }
     .footer-bottom {
       display: flex; align-items: center; justify-content: space-between;
       padding-top: 28px;
@@ -1515,7 +1525,7 @@
       font-size: 12px; letter-spacing: 0.08em; color: rgba(237,224,204,0.3);
     }
     .footer-bottom a { color: rgba(237,224,204,0.75); text-decoration: none; transition: color 0.4s, letter-spacing 0.4s; }
-    .footer-bottom a:hover { color: var(--gold2); letter-spacing: 0.06em; }
+    .footer-bottom a:hover { color: var(--gold-ink); letter-spacing: 0.06em; }
 
     /* [NM-4 FIXED] ~35 lines of dead .bottom-nav CSS removed.
        nav.js builds .mc-nav, not .bottom-nav — no element in this page uses .bottom-nav.
@@ -1853,10 +1863,10 @@
   }
   </script>
 
-  <link rel="stylesheet" href="/css/premium-overrides.css?v=20261212r02" />
-  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261210r06">
+  <link rel="stylesheet" href="/css/premium-overrides.css?v=20261224r01" />
+  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261224r01">
   <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01">
-  <link rel="stylesheet" href="/css/final-fixes.css?v=20261212r01" />
+  <link rel="stylesheet" href="/css/final-fixes.css?v=20261224r01" />
 <style id="lp-theme-toggle-css">
 .lp-theme-toggle{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-width:38px;border-radius:50%;border:1px solid rgba(201,147,74,.3);background:rgba(255,255,255,.04);color:var(--gold,#c9934a);cursor:pointer;padding:0;flex-shrink:0;margin-left:auto;-webkit-tap-highlight-color:transparent;transition:border-color .2s,background .2s,transform .15s}
 .lp-theme-toggle:hover{border-color:var(--gold,#c9934a);background:rgba(201,147,74,.1)}
@@ -1890,14 +1900,24 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
     --mr-cream: #2c1a10;
     --warm: #6b4c38;
     --text: #2c1a10;
-    --muted: rgba(61, 43, 31, 0.62);
+    --muted: rgba(61, 43, 31, 0.76);
+    --hover-ink: #7a4f1c;
+    --hover-ink-near: #6b4c38;
+    --gold-ink: #855a1f;
   }
+  /* Кинематографичные блоки остаются тёмными и днём — и цвета наведения тоже ночные. */
+  html[data-theme="light"] :is(.delivery-section, .style-band, .parallax-band) {
+    --hover-ink: rgba(245, 237, 224, 0.97);
+    --hover-ink-near: rgba(237, 224, 204, 0.7);
+    --gold-ink: #e8b87a;
+  }
+  /* Перелив имени бренда на кремовом фоне: тёмное золото вместо светлого. */
+  html[data-theme="light"] .brand-premium { --shine-1: #855a1f; --shine-2: #a2742c; --shine-3: #b8832e; }
   html[data-theme="light"] body { background: var(--ink); }
 
   /* header: the dark brand bar is contractual in both themes — the day skin
      only dresses the page below it */
   html[data-theme="light"] .breadcrumb a { color: rgba(61, 43, 31, 0.72); }
-  html[data-theme="light"] .breadcrumb a:hover { color: #a06a28; }
   html[data-theme="light"] .breadcrumb .breadcrumb-current { color: #2c1a10; }
   html[data-theme="light"] .breadcrumb span { color: rgba(201, 147, 74, 0.55); }
 
@@ -1910,8 +1930,8 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   html[data-theme="light"] .sec-title { color: #2c1a10; }
   html[data-theme="light"] .sec-body { color: rgba(61, 43, 31, 0.82); }
   html[data-theme="light"] .ingredient-name { color: #2c1a10; }
-  html[data-theme="light"] .ingredient:hover .ingredient-name { color: #7a4f1c; text-shadow: none; }
-  html[data-theme="light"] .ingredient-num { color: #a06a28; }
+  html[data-theme="light"] .ingredient:hover .ingredient-name { color: var(--hover-ink); }
+  html[data-theme="light"] .ingredient-num { color: #935f20; }
   html[data-theme="light"] .ingredient-desc { color: #7a4c1a; opacity: 1; }
   /* …but the cinematic dark bands keep their ivory type in day mode */
   html[data-theme="light"] .delivery-section .sec-title,
@@ -1935,17 +1955,44 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   html[data-theme="light"] .footer-col--nav a,
   html[data-theme="light"] .footer-bottom a { color: rgba(61, 43, 31, 0.82); }
   html[data-theme="light"] .footer-col a { color: rgba(61, 43, 31, 0.76); }
-  html[data-theme="light"] .footer-bottom { color: rgba(61, 43, 31, 0.58); }
+  html[data-theme="light"] .footer-bottom { color: rgba(61, 43, 31, 0.76); }
+  html[data-theme="light"] .site-footer { --footer-legal-ink: rgba(61, 43, 31, 0.82); --footer-legal-hover: #855a1f; }
   html[data-theme="light"] .footer-col a:hover,
-  html[data-theme="light"] .footer-bottom a:hover { color: #a06a28; }
+  html[data-theme="light"] .footer-bottom a:hover { color: var(--gold-ink); }
 
   /* floating helpers */
   html[data-theme="light"] .back-top { background: rgba(255, 255, 255, 0.72); border-color: rgba(201, 147, 74, 0.32); }
   html[data-theme="light"] .back-top:hover { background: rgba(255, 255, 255, 0.9); border-color: rgba(201, 147, 74, 0.6); }
 </style>
+  <!-- [P100] Детерминированный пропуск offscreen-layout на первом кадре:
+       content-visibility:auto для секций ниже сгиба работает только до 2 кадров
+       после FCP (или до первого взаимодействия / жёсткого таймаута 1500 мс),
+       затем класс снимается и документ раскладывается точно как раньше.
+       Без JavaScript и в браузерах без content-visibility класс не добавляется —
+       обычная отрисовка. Геометрия после загрузки идентична базовой. -->
+  <style id="mc-fast-init-css">
+    html.mc-fast-init main > *:not(#home):not(.section-fade-divider){content-visibility:auto;contain-intrinsic-size:auto 1000px}
+  </style>
+  <script>
+    (function(){
+      var d=document.documentElement;
+      d.classList.add('mc-fast-init');
+      var done=false;
+      function rm(){if(done)return;done=true;d.classList.remove('mc-fast-init');}
+      function after2raf(){requestAnimationFrame(function(){requestAnimationFrame(rm);});}
+      try{var po=new PerformanceObserver(function(list){for(var i=0;i<list.getEntries().length;i++){if(list.getEntries()[i].name==='first-contentful-paint'){po.disconnect();after2raf();}}});po.observe({type:'paint',buffered:true});}catch(e){after2raf();}
+      window.addEventListener('load',function(){setTimeout(after2raf,0);},false);
+      setTimeout(rm,1500);
+      window.addEventListener('pageshow',function(){setTimeout(rm,50);},false);
+      window.addEventListener('pointerdown',rm,{once:true,passive:true,capture:true});
+      window.addEventListener('keydown',rm,{once:true,passive:true,capture:true});
+      window.addEventListener('wheel',rm,{once:true,passive:true,capture:true});
+      window.addEventListener('touchstart',rm,{once:true,passive:true,capture:true});
+    })();
+  </script>
 </head>
 <body>
-<a href="#order" class="skip-link">Перейти к содержимому</a>
+<a href="#main-content" class="skip-link">Перейти к содержимому</a>
 
 <!-- ── SCROLL PROGRESS ── -->
 <div id="mrScrollProgress" style="position:fixed;top:0;left:0;height:3px;width:0%;background:linear-gradient(90deg,#c9934a,#d4a76a,#e8b87a);z-index:var(--z-nav,100);border-radius:0 2px 2px 0;transition:width 0.08s linear;box-shadow:0 0 8px rgba(201,147,74,0.5);pointer-events:none;"></div>
@@ -1963,6 +2010,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 </header>
 
 <!-- HERO -->
+<main id="main-content">
 <section class="hero" id="home">
   <!-- Photo side -->
   <div class="hero-photo">
@@ -2143,7 +2191,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
     <div class="ingredients reveal rd3">
       <div class="ingredient">
         <div class="ingredient-num" style="font-size:18px">₽</div>
-        <div class="ingredient-name" style="color:var(--gold)">2 800 ₽ — один рулет</div>
+        <div class="ingredient-name" style="color:var(--gold-ink)">2 800 ₽ — один рулет</div>
         <div class="ingredient-desc">1 100 г</div>
       </div>
       <div class="ingredient">
@@ -2303,7 +2351,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 &nbsp;&nbsp;&nbsp;</a>
     </div>
     <p style="margin-top:20px;font-size:12px;color:var(--muted);text-align:center;" class="wave-text reveal">
-      Срок заказа согласуем · Пн–Сб, 10:00–21:00
+      Срок заказа согласуем · Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00
     </p>
   </div>
 </section>
@@ -2426,6 +2474,8 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   </script>
 </section>
 
+</main>
+
 <!-- FOOTER -->
 <footer class="site-footer">
   <div class="footer-inner">
@@ -2475,14 +2525,14 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
       <a href="https://wa.me/79119038886" target="_blank" rel="noopener noreferrer">WhatsApp</a>
       <a href="https://t.me/milovi_cake" target="_blank" rel="noopener noreferrer">Telegram</a>
       <a href="https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs" target="_blank" rel="noopener noreferrer">MAX</a>
-      <p>Пн–Сб, 10:00–21:00</p>
+      <p>Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00</p>
       <p style="margin-top:4px">Пулковская ул., 19, СПб</p>
     </div>
   </div>
   <div class="footer-bottom">
     <span class="wave-text wave-gold">© 2020–2026 Milovi Cake. Все права защищены.</span>
     <a href="https://milovicake.ru/">milovicake.ru</a>
-    <span style="color:rgba(237,224,204,0.25);font-size:11px;">Самозанятая · Милованова Виктория · ИНН: 263006403654</span>
+    <span style="font-size:11px;">Самозанятая · Милованова Виктория · ИНН: 263006403654</span>
   </div>
 </footer>
 

@@ -417,10 +417,18 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
       // A queued entry for some other card does not prove v01 is on screen.
       await card.scrollIntoViewIfNeeded();
       await page.waitForFunction(() => window.__motionObserverGate.pending.some((entry) => entry.ids.includes('v01')));
+      // Arm a one-shot event promise before changing the preference. Polling
+      // `matches` is insufficient: it changes before the browser event.
+      await page.evaluate(() => {
+        const gate = window.__motionObserverGate;
+        gate.reduceEvent = new Promise((resolve) => {
+          gate.appMotion.addEventListener('change', () => resolve(), { once: true });
+        });
+      });
       await page.emulateMedia({ reducedMotion: 'reduce' });
-      // Wait for the actual list used by the gallery, not a newly-created list
-      // that can temporarily disagree with it under browser emulation.
-      await page.waitForFunction(() => window.__motionObserverGate.appMotion?.matches === true);
+      await page.evaluate(() => window.__motionObserverGate.reduceEvent);
+      // Release queued callbacks only after the actual change event arrives.
+      // Releasing them first creates a race and can coalesce the notification.
       await page.evaluate(() => {
         const gate = window.__motionObserverGate;
         gate.beforeRelease = {
@@ -433,11 +441,15 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
       });
       const gridVideos = page.locator('#galleryGrid video');
       expect(await gridVideos.evaluateAll((videos) => videos.filter((video) => video.hasAttribute('src') || !video.paused).length)).toBe(0);
-      // Do not reverse the preference before the browser has delivered its
-      // change event; engines may coalesce two changes in the same frame.
-      await page.waitForFunction(() => window.__motionObserverGate.appChanges.includes(true));
+      // The reduce event was delivered before the queued callbacks were released.
+      await page.evaluate(() => {
+        const gate = window.__motionObserverGate;
+        gate.noPreferenceEvent = new Promise((resolve) => {
+          gate.appMotion.addEventListener('change', () => resolve(), { once: true });
+        });
+      });
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await page.waitForFunction(() => window.__motionObserverGate.appChanges.includes(false));
+      await page.evaluate(() => window.__motionObserverGate.noPreferenceEvent);
       await expect(firstVideo).toHaveAttribute('src', /video-01-knigi\.mp4/);
       await expect.poll(() => firstVideo.evaluate((video) => !video.paused)).toBe(true);
       expect(errors).toEqual([]);
