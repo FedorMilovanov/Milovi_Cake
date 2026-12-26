@@ -569,7 +569,15 @@ async function revealMobileAppBar(page) {
     if (typeof window._mcNavSync === 'function') window._mcNavSync();
   });
   try {
-    await page.waitForFunction(() => !document.body.classList.contains('mc-nav-veiled'), null, { timeout: 15000 });
+    await page.waitForFunction(() => {
+      if (!document.body.classList.contains('mc-nav-veiled')) return true;
+      // After a reload the browser may restore scroll 0 on top of ours; scroll again like a person would.
+      if (window.scrollY === 0) {
+        window.scrollTo(0, Math.max(520, Math.round(window.innerHeight * 0.8)));
+        if (typeof window._mcNavSync === 'function') window._mcNavSync();
+      }
+      return false;
+    }, null, { timeout: 15000, polling: 100 });
   } catch (error) {
     const state = await page.evaluate(() => ({
       scrollY: window.scrollY,

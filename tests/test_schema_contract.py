@@ -159,6 +159,61 @@ class SchemaContentContractTest(unittest.TestCase):
             self.assertNotIn('review', businesses[0])
             self.assertIn('отзыв', (ROOT / relative).read_text(encoding='utf-8').lower())
 
+    def test_business_hours_split_monday_from_tuesday_saturday(self):
+        monday = ('Monday',)
+        tuesday_saturday = ('Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday')
+        excluded = {'node_modules', '_site', '.git', 'audit', 'test-results', 'docs'}
+        pages = []
+        for path in ROOT.rglob('*.html'):
+            relative = path.relative_to(ROOT).as_posix()
+            if any(part in excluded for part in path.relative_to(ROOT).parts):
+                continue
+            if relative == 'prigorody/_template.html':
+                continue
+            text = path.read_text(encoding='utf-8')
+            if 'OpeningHoursSpecification' in text:
+                pages.append(relative)
+        self.assertGreaterEqual(len(pages), 20)
+        for relative in pages:
+            html = (ROOT / relative).read_text(encoding='utf-8')
+            all_nodes = page_nodes(relative)
+            specs = [node for node in all_nodes if node.get('@type') == 'OpeningHoursSpecification']
+            signatures = set()
+            for spec in specs:
+                days = spec.get('dayOfWeek')
+                if isinstance(days, str):
+                    days = [days]
+                days = tuple(days or ())
+                signatures.add((days, spec.get('opens'), spec.get('closes')))
+                with self.subTest(page=relative, days=days):
+                    self.assertIn(days, (monday, tuesday_saturday))
+                    self.assertEqual(spec.get('opens'), '10:00')
+                    self.assertEqual(spec.get('closes'), '22:00' if days == monday else '21:00')
+            with self.subTest(page=relative, contract='both schedules'):
+                self.assertIn((monday, '10:00', '22:00'), signatures)
+                self.assertIn((tuesday_saturday, '10:00', '21:00'), signatures)
+                # Every schema-bearing page also exposes the same schedule to people.
+                self.assertTrue('10:00–22:00' in html or '10:00 до 22:00' in html)
+                self.assertTrue('10:00–21:00' in html or '10:00 до 21:00' in html)
+            for node in all_nodes:
+                if 'openingHours' in node:
+                    with self.subTest(page=relative, property='openingHours'):
+                        self.assertEqual(node['openingHours'], ['Mo 10:00-22:00', 'Tu-Sa 10:00-21:00'])
+
+        home_nodes = page_nodes('index.html')
+        contact = next(node for node in home_nodes if node.get('@type') == 'ContactPoint')
+        self.assertIsInstance(contact.get('hoursAvailable'), list)
+        self.assertEqual(len(contact['hoursAvailable']), 2)
+        template = (ROOT / 'prigorody' / '_template.html').read_text(encoding='utf-8')
+        self.assertIn('"openingHours": ["Mo 10:00-22:00", "Tu-Sa 10:00-21:00"]', template)
+        self.assertNotIn('Mo-Sa 10:00-21:00', template)
+        for relative in ('AGENTS.md', 'README.md', 'llms.txt'):
+            text = (ROOT / relative).read_text(encoding='utf-8')
+            with self.subTest(path=relative):
+                self.assertIn('10:00–22:00', text)
+                self.assertIn('10:00–21:00', text)
+                self.assertNotIn('Mo-Sa 10:00-21:00', text)
+
     def test_home_does_not_publish_invisible_howto_or_fake_search_and_breadcrumbs(self):
         all_nodes = page_nodes('index.html')
         for forbidden in ('HowTo', 'SearchAction', 'BreadcrumbList'):

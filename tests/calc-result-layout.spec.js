@@ -104,6 +104,28 @@ test('mobile app bar and calculator dock keep the shared safe, non-clipping geom
   expect(open.backTopPointerEvents).toBe('none');
 });
 
+test('hidden calculator dock leaves the screen and the dark footer reaches its bottom edge', async ({ page }) => {
+  await denyAnalytics(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const route of ['/', '/prigorody/gatchina/']) {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    // Имитируем домашнюю полоску iPhone: бар приподнят ещё на 34 px.
+    await page.addStyleTag({ content: ':root{--mc-safe-b:34px !important}' });
+    await expect(page.locator('#calcRightCol')).toBeAttached();
+    for (const y of [0, 900, 99999]) {
+      await page.evaluate((top) => window.scrollTo(0, top), y);
+      await expect.poll(() => page.locator('#calcRightCol').evaluate((el) => el.getBoundingClientRect().top - window.innerHeight),
+        { message: `${route} scroll ${y}: the idle dock is below the screen` }).toBeGreaterThanOrEqual(0);
+    }
+    const gap = await page.evaluate(() => {
+      const footer = document.querySelector('.site-footer').getBoundingClientRect();
+      return document.documentElement.scrollHeight - (footer.bottom + window.scrollY);
+    });
+    expect(Math.abs(gap), `${route}: no page strip under the footer`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('decor choices stay centered at phone and tablet widths', async ({ page }) => {
   await denyAnalytics(page);
   await page.goto('/', { waitUntil: 'domcontentloaded' });

@@ -72,6 +72,36 @@ test('a contact click is not a lead; only validated, opened homepage/suburb form
   }
 });
 
+test('contact form has a Telegram way out: validates, copies the draft and keeps it on screen', async ({ page }) => {
+  await watchHandoffs(page);
+  await page.addInitScript(() => {
+    window.__copied = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (text) => { window.__copied.push(text); } } });
+  });
+  for (const route of ['/', '/prigorody/pushkin/']) {
+    await page.goto(productionURL(route), { waitUntil: 'domcontentloaded' });
+    const form = page.locator('form:has(#fphone)');
+    const telegram = form.getByRole('button', { name: /Отправить в Telegram/ });
+    await telegram.click();
+    await expect(form.locator('#fphone')).toBeFocused();
+    expect(await page.evaluate(() => window.__opened)).toEqual([]);
+
+    await form.locator('#fname').fill('Алиса');
+    await form.locator('#fphone').fill('+7 911 555 44 33');
+    await form.locator('#fcomment').fill('Бенто на пятницу');
+    await telegram.click();
+    expect(await page.evaluate(() => window.__opened)).toEqual(['https://t.me/milovi_cake']);
+    const draft = page.locator('#contactHandoffText');
+    await expect(draft).toHaveValue(/Алиса[\s\S]*\+7 911 555 44 33[\s\S]*Бенто на пятницу/);
+    expect(await page.evaluate(() => window.__copied)).toEqual([await draft.inputValue()]);
+    await expect(page.locator('#contactHandoffRecovery [role="status"]')).toContainText('скопирован');
+    await expect(page.locator('#contactHandoffRecovery a')).toHaveAttribute('href', 'https://t.me/milovi_cake');
+    const observed = await leads(page);
+    expect(observed).toEqual([{ path: route, lead_channel: 'telegram', lead_source: 'contact_form' }]);
+    expect(JSON.stringify(observed)).not.toContain('555');
+  }
+});
+
 test('wedding date form counts a lead only for a valid WhatsApp handoff', { tag: '@pages-artifact' }, async ({ page }) => {
   await watchHandoffs(page);
   await page.goto(productionURL('/svadebnye-torty/'), { waitUntil: 'domcontentloaded' });

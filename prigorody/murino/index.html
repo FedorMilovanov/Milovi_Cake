@@ -118,7 +118,13 @@
     "openingHoursSpecification": [
       {
         "@type": "OpeningHoursSpecification",
-        "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+        "dayOfWeek": ["Monday"],
+        "opens": "10:00",
+        "closes": "22:00"
+      },
+      {
+        "@type": "OpeningHoursSpecification",
+        "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
         "opens": "10:00",
         "closes": "21:00"
       }
@@ -143,7 +149,7 @@
         "latitude": 59.83494,
         "longitude": 30.350265
     },
-    "openingHours": "Mo-Sa 10:00-21:00",
+    "openingHours": ["Mo 10:00-22:00", "Tu-Sa 10:00-21:00"],
     "priceRange": "₽₽",
     "areaServed": {"@type": "City", "name": "Мурино"},
     "sameAs": [
@@ -161,10 +167,10 @@
 <link rel="stylesheet" href="/css/fonts.css?v=20261102r01" />
 
   <!-- noscript fonts -->
-  <link rel="stylesheet" href="../../css/style.css?v=20261215r02" />
-  <link rel="stylesheet" href="../../css/mc-2026.css?v=20261210r06" />
-  <link rel="stylesheet" href="../../css/premium-overrides.css?v=20261212r02" />
-  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261210r06">
+  <link rel="stylesheet" href="../../css/style.css?v=20261226r01" />
+  <link rel="stylesheet" href="../../css/mc-2026.css?v=20261224r01" />
+  <link rel="stylesheet" href="../../css/premium-overrides.css?v=20261224r01" />
+  <link rel="stylesheet" href="/css/v20-dark-and-fixes.css?v=20261224r01">
   <script type="application/ld+json">
   {
     "@context": "https://schema.org",
@@ -177,7 +183,7 @@
   }
   </script>
   <link rel="stylesheet" href="/css/v20-fixes.css?v=20261205r01">
-  <link rel="stylesheet" href="/css/final-fixes.css?v=20261212r01" />
+  <link rel="stylesheet" href="/css/final-fixes.css?v=20261224r01" />
   <style id="suburb-a11y-contrast">
     :root:not([data-theme="dark"]) .prigorody-page .calc-opt.selected{color:#2c1a10}
     :root:not([data-theme="dark"]) .prigorody-page .calc-stepper-val{color:#8a5723}
@@ -865,7 +871,7 @@
     <div class="contacts-grid">
       <div class="card reveal">
         <h3>Контакты</h3>
-        <p class="hours">Отвечаем в рабочее время · Пн–Сб, 10:00–21:00</p>
+        <p class="hours">Отвечаем в рабочее время · Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00</p>
 
         <!-- Основные контакты -->
         <div class="contact-primary">
@@ -948,6 +954,7 @@
         </div>
         <p class="form-note">Нажимая кнопку, вы соглашаетесь с <a href="/privacy/">обработкой персональных данных</a></p>
         <button type="submit" class="btn-wa">Отправить Заказ</button>
+        <button type="button" class="form-alt-send" onclick="sendFormTG()">Не открывается WhatsApp? Отправить в Telegram</button>
         </form>
       </div>
     </div>
@@ -1036,9 +1043,9 @@
 </section>
 
 <script>var IMG_BASE = '../../img';</script>
-<script src="../../js/main.js?v=20261215r01" defer></script>
+<script src="../../js/main.js?v=20261224r01" defer></script>
 <script src="../../js/nav.js?v=20261215r01" defer></script>
-<script src="../../js/mc-2026.js?v=20261116r45" defer></script>
+<script src="../../js/mc-2026.js?v=20261224r01" defer></script>
 
 <!-- Fill toast snackbar -->
 <!-- [r31] Плашка-дубль убрана (см. index.html): остаётся объявление для скринридеров. -->
@@ -1188,10 +1195,12 @@
       </div>
       <div class="footer-col">
         <h3>Контакты</h3>
-        <a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>
-        <a href="https://wa.me/79119038886" target="_blank" rel="noopener noreferrer">WhatsApp</a>
-        <a href="https://t.me/milovi_cake" target="_blank" rel="noopener noreferrer">Telegram</a>
-        <p class="footer-hours">Пн–Сб, 10:00–21:00</p>
+        <address>
+          <a href="tel:+79119038886">+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</a>
+          <a href="https://wa.me/79119038886" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a href="https://t.me/milovi_cake" target="_blank" rel="noopener noreferrer">Telegram</a>
+          <p class="footer-hours">Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00</p>
+        </address>
       </div>
     </div>
     <div class="footer-bottom">
@@ -1344,7 +1353,7 @@
 </div>
 
 <!-- lightbox for new reviews section (r12: wrapped in #lbOverlay so openChatLightbox works) -->
-<div class="lb-overlay" id="lbOverlay">
+<div class="lb-overlay" id="lbOverlay" role="dialog" aria-modal="true" aria-label="Скриншоты отзывов клиентов">
   <div class="lb-backdrop" id="lbBg"></div>
   <button type="button" class="lb-x" id="lbX" aria-label="Закрыть">✕</button>
   <div class="lb-box" id="lbBox"><img id="lbImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Отзыв клиента Milovi Cake" style="max-width:100%;height:auto;" decoding="async" loading="lazy"></div>

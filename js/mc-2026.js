@@ -124,7 +124,9 @@
     function handler(e){
       if (e.key !== 'Tab') return;
       var f = getFocusable();
-      if (!f.length) return;
+      /* Пока окно только проявляется, его кнопки ещё visibility:hidden и список
+         пуст. Tab в этот момент всё равно не должен уходить на страницу позади. */
+      if (!f.length) { e.preventDefault(); return; }
       var first = f[0], last = f[f.length - 1];
       var active = document.activeElement;
       var inside = container.contains(active);
