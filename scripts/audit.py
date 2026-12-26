@@ -1335,24 +1335,45 @@ with R.section("12. robots.txt & Sitemap"):
     # Business hours must be consistent across visible text and JSON-LD.
     hours_files = [ROOT / "index.html", ROOT / "llms.txt", ROOT / "prigorody" / "_template.html", ROOT / "prigorody" / "_cities.csv"]
     hours_files += [path for _, path in html_pages]
-    # The owner approved Monday–Saturday, 10:00–22:00. Keep the former
-    # closing time as a regression marker so a partial HTML/JSON-LD update fails.
-    forbidden_hours = ("Пн–Вс", "Пн-Вс", "Ежедневно", "ежедневно", "Sunday", "Mo-Su", "21:00")
+    forbidden_hours = (
+        "Пн–Вс", "Пн-Вс", "Ежедневно", "ежедневно", "Sunday", "Mo-Su",
+        # The former blanket schedule must not survive in any source page.
+        "Пн–Сб, 10:00–21:00", "Mo-Sa 10:00-21:00",
+        "понедельник–суббота, 10:00–21:00",
+        "с понедельника по субботу с 10:00 до 21:00",
+    )
     hours_issues = []
+    hours_text = {}
     for hp in dict.fromkeys(hours_files):
         if not hp.exists() or is_excluded_path(hp):
             continue
         text = hp.read_text(encoding="utf-8", errors="replace")
+        hours_text[hp] = text
         rel = relpath(hp)
         for bad in forbidden_hours:
             if bad in text:
                 hours_issues.append(f"{rel}: forbidden hours marker '{bad}'")
                 break
+    # Check the required split in both visible copy and every schema variant,
+    # rather than merely looking for a new 22:00 somewhere on the site.
+    for hp in (ROOT / "index.html", ROOT / "llms.txt", ROOT / "prigorody" / "_template.html"):
+        text = hours_text.get(hp, "")
+        if "Пн, 10:00–22:00" not in text and "понедельник, 10:00–22:00" not in text:
+            hours_issues.append(f"{relpath(hp)}: Monday 22:00 visible copy is missing")
+        if "Вт–Сб, 10:00–21:00" not in text and "вторник–суббота, 10:00–21:00" not in text:
+            hours_issues.append(f"{relpath(hp)}: Tuesday–Saturday 21:00 visible copy is missing")
+    for hp, text in hours_text.items():
+        if "OpeningHoursSpecification" not in text:
+            continue
+        if '"closes": "22:00"' not in text or '"closes": "21:00"' not in text:
+            hours_issues.append(f"{relpath(hp)}: schema must contain separate 22:00 and 21:00 schedules")
+        if "Mo-Sa 10:00-21:00" in text:
+            hours_issues.append(f"{relpath(hp)}: legacy Mo-Sa openingHours remains")
     if hours_issues:
         for issue in hours_issues[:20]:
             R.err(f"Business hours: {issue}")
     else:
-        R.ok("Business hours consistent: Пн–Сб, 10:00–22:00 / Mo-Sa")
+        R.ok("Business hours consistent: Monday 22:00 / Tuesday–Saturday 21:00")
 
 # ═══════════════════════════════════════════════════════════════════════════
 # CHECK 13: HTML Size Check

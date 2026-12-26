@@ -179,12 +179,25 @@ def run_checks() -> tuple[list[Result], dict[str, str]]:
     # arbitrary ?v= label: per-asset revisions can legitimately differ.
     home = bodies.get("/", "")
     if home:
-        for needle in ["Пн–Сб, 10:00–22:00", "https://milovicake.ru/#business"]:
+        for needle in [
+            "Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00",
+            "https://milovicake.ru/#business",
+            '"closes": "22:00"',
+            '"closes": "21:00"',
+        ]:
             results.append(Result(f"/ content:{needle}", needle in home, 200, "found" if needle in home else "missing"))
+        legacy_hours = (
+            "Пн–Сб, 10:00–21:00",
+            "Mo-Sa 10:00-21:00",
+            "понедельник–суббота, 10:00–21:00",
+            "с понедельника по субботу с 10:00 до 21:00",
+            "Пн–Вс",
+            "Sunday",
+        )
         results.append(
             Result(
                 "/ content:no old hours",
-                "Пн–Вс" not in home and "Sunday" not in home,
+                not any(marker in home for marker in legacy_hours),
                 200,
                 "old hours absent",
             )
