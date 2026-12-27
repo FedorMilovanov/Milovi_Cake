@@ -848,6 +848,23 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
  .wed-wrap .wed-messenger-contact--hero .wed-contact-links a.btn-hero-messenger{height:76px;min-height:76px}
  .wed-wrap .wed-meta{border:0!important;padding:16px 0 0!important}
 }
+/* Mobile direct-phone handoff: keep the three messenger cards unchanged. */
+.wed-wrap .wed-phone-direct{display:none}
+@media(max-width:700px){
+ .wed-wrap .wed-messenger-contact--hero.wed-contact-with-phone{
+  border-bottom:0;border-radius:20px 20px 0 0
+ }
+ .wed-wrap .wed-phone-direct{
+  box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:8px;
+  width:100%;min-height:48px;margin:0;padding:10px 14px;
+  border:1px solid var(--wed-divider);border-top:0;border-radius:0 0 20px 20px;
+  background:rgba(198,158,109,.055);color:var(--wed-muted);
+  font:500 13px/1.4 'Jost',sans-serif;letter-spacing:.04em;
+  text-align:center;text-decoration:none
+ }
+ .wed-wrap .wed-phone-direct svg{width:18px;height:18px;flex:none}
+ .wed-wrap .wed-phone-direct:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+}
 /* Compact, editorial tasting: no redundant funnel button. */
 .wed-wrap .wed-tasting-editorial{padding-bottom:0}
 .wed-wrap .wed-tasting-editorial .lp-section-head{max-width:680px;margin:0 auto;text-align:center}
@@ -1009,7 +1026,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
           </form>
           <a class="wed-link" href="#wedCollection">Смотреть стили <span aria-hidden="true">→</span></a>
 
-          <div class="wed-messenger-contact wed-messenger-contact--hero" role="group" aria-label="Связаться с Milovi Cake">
+          <div class="wed-messenger-contact wed-messenger-contact--hero wed-contact-with-phone" role="group" aria-label="Связаться с Milovi Cake">
             <span class="wed-messenger-caption">Выберите удобный способ связи</span>
             <div class="wed-contact-links">
 <a href="https://wa.me/79119038886?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BE%D0%B1%D1%81%D1%83%D0%B4%D0%B8%D1%82%D1%8C%20%D1%81%D0%B2%D0%B0%D0%B4%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9%20%D1%82%D0%BE%D1%80%D1%82%20MILOVI%20CAKE.%20%D0%94%D0%B0%D1%82%D0%B0%3A%20___%3B%20%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0%3A%20___%3B%20%D0%B3%D0%BE%D1%81%D1%82%D0%B5%D0%B9%3A%20___." target="_blank" rel="noopener noreferrer" class="btn-hero-messenger btn-hero-wa btn-hero-ring" aria-label="Написать в WhatsApp">
@@ -1035,6 +1052,10 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
           </a>
 </div>
           </div>
+          <a class="wed-phone-direct" href="tel:+79119038886" aria-label="Позвонить в Milovi Cake: +7 911 903 88 86">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.33 1.84.56 2.8.69A2 2 0 0 1 22 16.92z"/></svg>
+            <span>Позвонить&nbsp;·&nbsp;+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</span>
+          </a>
           <div class="wed-meta">Санкт-Петербург и область · Доставка к площадке · От&nbsp;3&nbsp;000&nbsp;₽/кг</div>
         </div>
       </div></div>
