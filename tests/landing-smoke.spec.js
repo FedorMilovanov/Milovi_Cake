@@ -2401,6 +2401,31 @@ test('wedding contacts have valid named groups and blocked popup is announced', 
   await expect(page.locator('#wedDateFallback')).toBeVisible();
 });
 
+test('wedding mobile phone handoff is named and leaves both messenger panels intact', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));
+  for (const width of [320, 390, 700, 701, 1440]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
+    const phone = page.locator('.wed-phone-direct');
+    await expect(page.locator('.wed-messenger-contact--hero .wed-contact-links a')).toHaveCount(3);
+    await expect(page.locator('.wed-messenger-contact--final .wed-contact-links a')).toHaveCount(3);
+    if (width <= 700) {
+      await expect(phone).toBeVisible();
+      await expect(phone).toHaveAttribute('href', 'tel:+79119038886');
+      await expect(page.getByRole('link', { name: 'Позвонить в Milovi Cake: +7 911 903 88 86', exact: true })).toHaveCount(1);
+      const bounds = await phone.boundingBox();
+      expect(bounds.height).toBeGreaterThanOrEqual(48);
+      expect(bounds.x).toBeGreaterThanOrEqual(0);
+      expect(bounds.x + bounds.width).toBeLessThanOrEqual(width + 1);
+      await phone.focus();
+      await expect(phone).toBeFocused();
+    } else {
+      await expect(phone).toBeHidden();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  }
+});
+
 test('wedding document exposes main and footer as separate accessible landmarks', async ({ page }) => {
   await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('main')).toHaveCount(1);
