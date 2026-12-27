@@ -1470,7 +1470,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         var label = chosen ? new Date(chosen + 'T12:00:00').toLocaleDateString('ru-RU', {
           day: 'numeric', month: 'long', year: 'numeric', weekday: 'long'
         }) : 'дата пока не выбрана';
-        var text = 'Здравствуйте! Хочу проверить дату свадьбы в Санкт-Петербурге. Дата свадьбы: ' + label +
+        var text = 'Здравствуйте! Хочу проверить дату свадьбы в Санкт-Петербурге. Дата свадьбы: ' + label.replace(/\.$/, '') +
           '. Площадка: ___, гостей: ___. Подскажите, свободна ли дата и какой формат торта подойдёт?';
         if (window.MiloviWeddingBrief && typeof window.MiloviWeddingBrief.message === 'function') {
           text = window.MiloviWeddingBrief.message('date');
@@ -1694,7 +1694,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     var date = formattedDate();
     var text = purpose === 'date'
       ? 'Здравствуйте! Хочу проверить дату свадьбы в Санкт-Петербурге. Дата свадьбы: ' +
-        (date || 'дата пока не выбрана') +
+        (date || 'дата пока не выбрана').replace(/\.$/, '') +
         '. Площадка: ___, гостей: ___. Подскажите, свободна ли дата и какой формат торта подойдёт?'
       : baseMessage.replace('Дата свадьбы: ___', 'Дата свадьбы: ' + (date || '___'));
     if (selectedStyle) text += '\nПредпочтительный стиль: ' + selectedStyle + '.';
