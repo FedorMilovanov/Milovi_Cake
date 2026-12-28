@@ -33,3 +33,33 @@ test('catalog remains actionable with JavaScript disabled and real source prices
     expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
   }
 });
+
+test('corporate enquiry explains unavailable builder and keeps direct contact channels with JavaScript disabled', { tag: '@pages-artifact' }, async ({ page }) => {
+  await page.goto('/korporativnye-torty/', { waitUntil: 'load' });
+  const note = page.locator('.noscript-note');
+  await expect(note).toBeVisible();
+  await expect(note).toContainText('JavaScript выключен.');
+  await expect(note).toContainText('Расчёт веса и сборка текста заявки недоступны без него.');
+  await expect(note).not.toContainText('работают в браузере');
+
+  const links = note.locator('a');
+  await expect(links).toHaveCount(4);
+  const hrefs = [
+    'tel:+79119038886',
+    'https://wa.me/79119038886',
+    'https://t.me/milovi_cake',
+    'https://max.ru/u/f9LHodD0cOIzRY9VJX8MoyR41H64ULjndbose2aPPrzXJDLW8QEiyKTpqxs',
+  ];
+  for (let index = 0; index < hrefs.length; index += 1) {
+    await expect(links.nth(index)).toHaveAttribute('href', hrefs[index]);
+  }
+  await expect(page.locator('#briefForm')).toHaveAttribute('disabled', '');
+  await expect(page.locator('#copyBrief')).toBeDisabled();
+  await expect(page.locator('#briefPreview')).toBeHidden();
+
+  for (const width of [320, 390, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(note).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
+  }
+});

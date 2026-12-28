@@ -16,6 +16,7 @@ const SHARED = [
   ['lcp-consent.spec.js', 'first-visit bento LCP is buffered but sent exactly once only after opt-in'],
   ['analytics-origin.spec.js', 'nonproduction bento with persisted consent never loads providers or starts LCP'],
   ['a11y-catalog-nojs.spec.js', 'catalog remains actionable with JavaScript disabled and real source prices'],
+  ['a11y-catalog-nojs.spec.js', 'corporate enquiry explains unavailable builder and keeps direct contact channels with JavaScript disabled'],
   ['cart-pricing.spec.js', 'maxi bento quotes author decor separately in the preview, cart and message'],
   ['cart-pricing.spec.js', 'cart line keeps type, filling, decor, biscuit and quantity of every position'],
   ['cart-pricing.spec.js', 'legacy mixed cart recalculates current prices and the complete WhatsApp quote'],
