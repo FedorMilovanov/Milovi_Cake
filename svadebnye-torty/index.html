@@ -462,18 +462,84 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 .wed-wrap .wed-header .lp-logo {display:inline-flex;align-items:center;min-height:44px;}
 /* Direct date links must clear the fixed header on desktop as well as mobile. */
 .wed-wrap #wedDateForm { scroll-margin-top:calc(94px + env(safe-area-inset-top,0px)); }
+/* The starting rate and guest calculator share one line when space permits. */
+.wed-wrap .wed-kicker { gap:14px;letter-spacing:.22em;margin-bottom:12px }
+.wed-wrap .wed-hero h1 {
+  font-size:clamp(38px, 5.6vw, 82px);line-height:1.02;letter-spacing:-.035em;
+  font-weight:500;margin-bottom:12px;text-wrap:balance
+}
+.wed-wrap .wed-lead {
+  display:flex;align-items:center;flex-wrap:wrap;gap:0 20px;
+  max-width:none;margin:0
+}
+.wed-wrap .wed-meta {
+  padding:0;margin:0;border:0;color:var(--wed-ink);text-transform:none;
+  font:600 clamp(23px,2.1vw,30px)/1.25 'Cormorant Garamond',serif;letter-spacing:0
+}
+.wed-wrap .wed-estimate, .wed-wrap .wed-portfolio {
+  min-height:44px;display:inline-flex;align-items:center;gap:7px;
+  color:var(--wed-accent);font:500 14px/1.35 'Jost',sans-serif;
+  text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px
+}
+.wed-wrap .wed-estimate:hover, .wed-wrap .wed-portfolio:hover { color:var(--wed-ink) }
+.wed-wrap .wed-intro-links { display:none }
+.wed-wrap .wed-date-intro { max-width:48ch;font-size:16px;line-height:1.48;margin-bottom:18px }
+.wed-wrap .wed-date-row { display:grid;grid-template-columns:1fr 1.15fr;gap:10px }
+.wed-wrap .wed-date-row input[type="date"] {
+  width:100%;min-width:0;padding:0 12px;border-radius:6px;font-size:16px;
+  background:var(--wed-surface);border-color:var(--wed-outline)
+}
+.wed-wrap .wed-date-row .wed-btn, .wed-wrap .wed-mobile-first-action {
+  background:var(--wed-ink);color:var(--wed-surface);border:0;border-radius:6px;
+  font:500 15px/1.25 'Jost',sans-serif;text-transform:none;letter-spacing:.015em;
+  padding:12px 18px;gap:12px;text-decoration:none
+}
+.wed-wrap .wed-date-row .wed-btn:hover, .wed-wrap .wed-mobile-first-action:hover {
+  background:var(--wed-accent);color:var(--wed-surface)
+}
+.wed-wrap .wed-date-row .wed-btn:focus-visible, .wed-wrap .wed-hero-intro a:focus-visible {
+  outline:2px solid var(--wed-accent);outline-offset:4px
+}
+.wed-wrap #wedCalcTitle { scroll-margin-top:calc(96px + var(--wed-safe-top)) }
+@media (min-width:901px) {
+  /* Keep the floral tiers in frame even when the form grows or a popup is blocked. */
+  .wed-wrap .wed-hero { padding:0;min-height:min(100svh,68vw) }
+  .wed-wrap .wed-hero-visual { top:calc(72px + var(--wed-safe-top)) }
+  .wed-wrap .wed-hero-media img { object-position:100% 50% }
+  .wed-wrap .wed-hero-media::after {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,var(--wed-surface) 0%,color-mix(in srgb,var(--wed-surface) 88%,transparent) 34%,transparent 62%)
+  }
+  .wed-wrap .wed-hero-inner {
+    max-width:1620px;padding:calc(108px + var(--wed-safe-top)) 6vw 52px
+  }
+  .wed-wrap .wed-hero-content { max-width:min(43vw,560px) }
+  .wed-wrap .wed-hero-details { margin-top:15px;max-width:470px }
+  .wed-wrap .wed-note { margin-top:10px;line-height:1.5 }
+  .wed-wrap .wed-scroll { display:none }
+}
+@media (max-width:900px) {
+  .wed-wrap .wed-hero-intro {
+    padding-top:calc(100px + var(--wed-safe-top));padding-bottom:24px
+  }
+  .wed-wrap .wed-hero h1 { font-size:clamp(34px,10.6vw,62px);margin-bottom:6px }
+  .wed-wrap .wed-intro-links { display:flex;align-items:center;flex-wrap:wrap;gap:4px 22px;margin-top:12px }
+  .wed-wrap .wed-hero-details { padding-top:30px;padding-bottom:48px }
+}
+@media (max-width:480px) {
+  .wed-wrap .wed-date-row { grid-template-columns:1fr }
+}
+@media (max-width:359px) {
+  .wed-wrap .wed-hero-intro { padding-inline:18px }
+  .wed-wrap .wed-intro-links, .wed-wrap .wed-lead { column-gap:12px }
+  .wed-wrap .wed-mobile-first-action { padding-inline:14px }
+  .wed-wrap .wed-estimate, .wed-wrap .wed-portfolio { font-size:13px }
+}
 /* Mobile-first wedding conversion and touch quality. Scoped to wedding; no global assets. */
 @media (max-width:900px) {
  .wed-wrap .wed-mobile-first-action {
-   display:inline-flex; align-items:center; justify-content:space-between; gap:26px;
-   min-height:46px; width:max-content; max-width:100%; margin-top:17px;
-   padding:0 1px; border-bottom:1px solid var(--wed-accent);
-   color:var(--wed-ink); font:600 10.5px/1.3 'Jost',sans-serif;
-   letter-spacing:.17em; text-transform:uppercase; text-decoration:none;
-   transition:color .25s ease, gap .3s cubic-bezier(.22,1,.36,1);
+   display:inline-flex;align-items:center;justify-content:center;min-height:48px
  }
- .wed-wrap .wed-mobile-first-action span {font-size:18px;font-weight:400;line-height:1;}
- .wed-wrap .wed-mobile-first-action:focus-visible { outline:2px solid var(--gold);outline-offset:4px; }
  .wed-wrap .wed-hero-details > .wed-link {min-height:44px;align-items:center;margin-top:12px;}
  .wed-wrap .wed-collection-card a:focus-visible { outline:2px solid var(--gold);outline-offset:4px; }
 }
@@ -841,12 +907,24 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 .wed-wrap .wed-messenger-contact--hero .wed-contact-brand-name{display:block;color:var(--wed-muted);font:500 10px/1.4 'Jost',sans-serif}
 .wed-wrap .wed-messenger-contact--hero .wed-contact-links svg{width:44px;height:44px;min-width:44px;min-height:44px;transform:none!important;filter:none!important}
 .wed-wrap .wed-messenger-contact--hero .hero-flat-text{display:none!important}
-.wed-wrap .wed-meta{border-top:0!important;padding:14px 2px 0!important;margin:0!important;line-height:1.8;letter-spacing:.12em;opacity:1}
+
 @media (max-width:700px){
  .wed-wrap .wed-messenger-contact--hero{width:100%;max-width:none;margin:17px 0 0;padding:15px 12px 14px}
  .wed-wrap .wed-messenger-contact--hero .wed-contact-links{gap:7px}
  .wed-wrap .wed-messenger-contact--hero .wed-contact-links a.btn-hero-messenger{height:76px;min-height:76px}
- .wed-wrap .wed-meta{border:0!important;padding:16px 0 0!important}
+
+}
+@media (min-width:901px) {
+ .wed-wrap .wed-messenger-contact--hero {
+   border:0;padding:0;background:none;gap:8px;margin:12px 0 0;align-items:flex-start
+ }
+ .wed-wrap .wed-messenger-contact--hero .wed-contact-links { max-width:none }
+ .wed-wrap .wed-messenger-contact--hero .wed-contact-links a.btn-hero-messenger {
+   height:58px;min-height:58px;flex-direction:row;gap:0;border-color:var(--wed-divider);
+   background:var(--wed-field)
+ }
+ .wed-wrap .wed-messenger-contact--hero .wed-contact-brand-name { font-size:12px;color:var(--wed-ink) }
+ .wed-wrap .wed-messenger-contact--hero .wed-messenger-caption { text-align:left }
 }
 /* Mobile direct-phone handoff: keep the three messenger cards unchanged. */
 .wed-wrap .wed-phone-direct{display:none}
@@ -1002,16 +1080,25 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       </div>
       <div class="wed-hero-inner"><div class="wed-hero-content">
         <div class="wed-hero-intro">
-          <div class="wed-kicker">Свадебные торты · Санкт-Петербург</div>
-          <h1 id="wedHeroTitle">Свадебные торты, которые станут частью вашей истории</h1>
-          <p class="wed-lead">Авторские свадебные торты ручной работы в Санкт-Петербурге.</p><a class="wed-mobile-first-action" href="#wedDateForm">Уточнить дату свадьбы <span aria-hidden="true">↗</span></a>
+          <div class="wed-kicker">Санкт-Петербург</div>
+          <h1 id="wedHeroTitle">Свадебные торты</h1>
+          <div class="wed-lead">
+            <span class="wed-meta">От&nbsp;3&nbsp;000&nbsp;₽/кг</span>
+            <a class="wed-estimate" href="#wedCalcTitle">Рассчитать вес и цену</a>
+          </div>
+          <div class="wed-intro-links">
+            <a class="wed-mobile-first-action" href="#wedDateForm">Уточнить дату
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h18v15H3zM3 10h18M8 3v5m8-5v5"/></svg>
+            </a>
+            <a class="wed-portfolio" href="#mediaShowcaseTitle">Наши работы</a>
+          </div>
         </div>
         <div class="wed-hero-details">
-          <p class="wed-date-intro">Укажите дату свадьбы — уточним возможность заказа и предложим оформление под ваш зал, палитру и число гостей.</p>
+          <p class="wed-date-intro">Подберём начинку и оформление под вашу свадьбу. Дегустацию и доставку на площадку обсудим заранее.</p>
           <form class="wed-date-form" id="wedDateForm">
             <label class="wed-date-label" for="wedDate">Дата вашей свадьбы</label>
             <div class="wed-date-row"><input type="date" id="wedDate" class="ym-disable-keys" name="weddingDate" aria-label="Дата свадьбы" aria-describedby="wedDateHint"><button class="wed-btn" type="submit">Уточнить дату <span aria-hidden="true">→</span></button></div>
-            <p class="wed-note" id="wedDateHint" aria-live="polite">Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении. Если WhatsApp недоступен, выберите Telegram или MAX ниже.</p>
+            <p class="wed-note" id="wedDateHint" aria-live="polite">Откроется WhatsApp. Добавим дату в сообщение, если выберете её. Если WhatsApp недоступен, выберите Telegram или MAX ниже.</p>
             <div class="wed-brief-export ym-hide-content" id="wedDateRecovery" hidden>
               <label for="wedDateRecoveryText">Текст заявки</label>
               <textarea id="wedDateRecoveryText" class="ym-disable-keys" rows="4" readonly></textarea>
@@ -1056,7 +1143,6 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.33 1.84.56 2.8.69A2 2 0 0 1 22 16.92z"/></svg>
             <span>Позвонить&nbsp;·&nbsp;+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</span>
           </a>
-          <div class="wed-meta">Санкт-Петербург и область · Доставка к площадке · От&nbsp;3&nbsp;000&nbsp;₽/кг</div>
         </div>
       </div></div>
       <div class="wed-scroll" aria-hidden="true">Листайте вниз</div>
@@ -1465,12 +1551,13 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       var recovery = document.getElementById('wedDateRecovery');
       var recoveryText = document.getElementById('wedDateRecoveryText');
       var hint = document.getElementById('wedDateHint');
+      var dateHint = hint.textContent;
       var retryUrl = '';
       function resetRecovery() {
         retryUrl = '';
         recovery.hidden = true;
         recoveryText.value = '';
-        hint.textContent = 'Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении. Если WhatsApp недоступен, выберите Telegram или MAX ниже.';
+        hint.textContent = dateHint;
       }
       function tryOpenDate(url) {
         var popup = null;

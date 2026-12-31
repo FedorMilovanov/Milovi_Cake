@@ -2017,6 +2017,10 @@ test.describe('suburb links and page-specific resilience', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       for (const [selector, background, minimum] of [
         ['.hero-desc', 'body', 4.5],
+        ['.hero-price-num', 'body', 4.5],
+        ['.hero-price-portions', 'body', 4.5],
+        ['.hero-price-weight', 'body', 4.5],
+        ['.hero-cta-group .btn-ghost', 'body', 4.5],
         ['.breadcrumb-current', 'body', 4.5],
         ['.sec-body', '.split-text', 4.5],
         ['.ingredient-num', '.split-text', 3],
@@ -2027,6 +2031,10 @@ test.describe('suburb links and page-specific resilience', () => {
         // Wait for the site's own reveal/hover transitions rather than forcing their state.
         await expect.poll(() => item.evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(1);
         await expect.poll(() => contrastOnBackground(item, background), { message: `${theme} ${selector}` }).toBeGreaterThanOrEqual(minimum);
+      }
+      for (const group of ['.hero-cta-group', '.order-btns']) {
+        const button = page.locator(group + ' .btn-wa-green');
+        await expect.poll(() => contrastOnBackground(button, 'body', '.btn-wa-green')).toBeGreaterThanOrEqual(4.5);
       }
       await page.locator('.lp-theme-toggle').click();
     }
@@ -3138,3 +3146,30 @@ for (const route of ['/', '/prigorody/gatchina/', '/svadebnye-torty/']) {
     });
   }
 }
+
+test('wedding estimate link leads to the usable guest calculator', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/svadebnye-torty/');
+  await page.locator('.wed-estimate').click();
+  await expect(page).toHaveURL(/#wedCalcTitle$/);
+  await expect.poll(() => page.evaluate(() =>
+    document.querySelector('#wedCalcTitle').getBoundingClientRect().top -
+    document.querySelector('.wed-header').getBoundingClientRect().bottom
+  )).toBeGreaterThanOrEqual(12);
+  await expect(page.locator('#wedGuests')).toBeInViewport();
+  await page.locator('#wedGuests').press('ArrowRight');
+  await expect(page.locator('#wedGuestsOut')).toHaveText('55');
+});
+
+test('meringue quick links reach the photos, ingredients and delivery below the header', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const id of ['gallery', 'composition', 'delivery']) {
+    await page.goto('/meringue-roll/');
+    await page.locator(`.hero-links a[href="#${id}"]`).click();
+    await expect(page).toHaveURL(new RegExp('#' + id + '$'));
+    await expect.poll(() => page.evaluate(id => {
+      const top = document.getElementById(id).getBoundingClientRect().top;
+      return top >= document.querySelector('.site-hdr').getBoundingClientRect().bottom - 1 && top < innerHeight / 2;
+    }, id)).toBe(true);
+  }
+});

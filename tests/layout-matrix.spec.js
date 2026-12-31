@@ -271,6 +271,8 @@ for (const width of [320, 360, 390, 414, 430, 561, 600, 768, 900, 1024, 1536]) {
             crop: { left: sourceLeft, right: sourceLeft + media.width / scale },
             header: rect('.lp-header'), kicker: rect('.wed-kicker'),
             lead: rect('.wed-lead'), media, introText: rect('.wed-date-intro'),
+            estimate: rect('.wed-estimate'), dateAction: rect('.wed-date-row button'),
+            firstAction: rect('.wed-mobile-first-action'),
             badge: rect('.wed-badge'), hero: rect('.wed-hero'), meta: rect('.wed-meta'),
             finalText: rect('.lp-final p'), finalActions: rect('.lp-final .lp-actions'),
             final: rect('.lp-final'), footer: rect('.landing-footer-grid'),
@@ -294,7 +296,13 @@ for (const width of [320, 360, 390, 414, 430, 561, 600, 768, 900, 1024, 1536]) {
           expect(Math.min(...channels(view.background))).toBeGreaterThan(180);
           expect(Math.max(...channels(view.headingColor))).toBeLessThan(90);
         }
+        expect(view.meta.top).toBeGreaterThan(view.header.bottom);
+        expect(view.meta.bottom).toBeLessThan(height);
+        expect(view.estimate.height).toBeGreaterThanOrEqual(44);
+        expect(overlaps(view.meta, view.estimate)).toBe(false);
         if (width <= 900) {
+          expect(view.firstAction.bottom).toBeLessThanOrEqual(view.media.top);
+          expect(view.media.top).toBeLessThan(height * .55);
           expect(view.visualPosition).toBe('relative');
           expect(view.imagePosition).toBe('100% 50%');
           expect(view.media.width).toBeGreaterThanOrEqual(width - 1);
@@ -309,6 +317,9 @@ for (const width of [320, 360, 390, 414, 430, 561, 600, 768, 900, 1024, 1536]) {
           expect(view.scrim).toBe('none');
         } else {
           expect(view.visualPosition).toBe('absolute');
+          expect(view.imagePosition).toBe('100% 50%');
+          expect(view.crop.left).toBeLessThanOrEqual(880);
+          expect(view.dateAction.bottom).toBeLessThan(height);
           expect(view.scrim.includes('linear-gradient')).toBe(theme === 'dark');
         }
         expect(view.badge.left).toBeGreaterThanOrEqual(view.media.left + 12);
@@ -460,4 +471,46 @@ for (const width of [320, 360, 390, 414, 430, 561, 600, 768, 900, 1024, 1536]) {
       }
     });
   }
+}
+
+for (const theme of THEMES) {
+  test(`@layout-matrix meringue order links and price stay together in ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(choice => localStorage.setItem('mc_theme', choice), theme);
+    await page.goto('/meringue-roll/');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [...WIDTHS, 1025, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      const view = await page.evaluate(() => {
+        const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+        const actions = [...document.querySelectorAll('.hero-cta-group a, .order-btns a')];
+        return {
+          overflow: Math.max(document.body.scrollWidth, document.documentElement.scrollWidth) - innerWidth,
+          price: rect('.hero-price-num'), portions: rect('.hero-price-meta'),
+          actions: actions.map(link => ({
+            label: link.textContent.trim(), box: link.getBoundingClientRect().toJSON(),
+            clipped: link.scrollWidth > link.clientWidth + 1 || link.scrollHeight > link.clientHeight + 1,
+          })),
+        };
+      });
+      const label = `${width}px / ${theme}`;
+      expect(view.overflow, label).toBeLessThanOrEqual(1);
+      expect(overlaps(view.price, view.portions), label).toBe(false);
+      expect(view.actions, label).toHaveLength(7);
+      for (const [index, action] of view.actions.entries()) {
+        const reason = label + ' ' + action.label;
+        expect(action.box.height, reason).toBeGreaterThanOrEqual(44);
+        expect(action.box.left, reason).toBeGreaterThanOrEqual(0);
+        expect(action.box.right, reason).toBeLessThanOrEqual(width + 1);
+        expect(action.clipped, reason).toBe(false);
+        for (const other of view.actions.slice(index + 1)) {
+          expect(overlaps(action.box, other.box), reason + ' / ' + other.label).toBe(false);
+        }
+        if (index < 3) {
+          expect(action.box.top, reason).toBeGreaterThan(Math.max(view.price.bottom, view.portions.bottom));
+          if (width <= 430 || width >= 1025) expect(action.box.bottom, reason).toBeLessThanOrEqual(844);
+        }
+      }
+    }
+  });
 }
