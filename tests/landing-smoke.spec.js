@@ -1106,19 +1106,20 @@ test.describe('premium media blocks', () => {
     await expect(menu).not.toHaveAttribute('open', '');
   });
 
-  test('wedding scroll header stays opaque and controls retain touch areas', async ({ page }) => {
-    for (const width of [320, 390, 501, 561, 600, 768, 900]) {
+  // A fresh context per width avoids reloading a media-heavy page while its previous assets are still pending.
+  for (const width of [320, 390, 501, 561, 600, 768, 900]) {
+    test(`wedding scroll header stays opaque and controls retain touch areas at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
       for (const theme of ['light', 'dark']) {
         const result = await page.evaluate((chosenTheme) => {
           document.documentElement.dataset.theme = chosenTheme;
           const calculator = document.querySelector('.wed-calc');
-          scrollTo({ top: calculator.getBoundingClientRect().top + scrollY });
+          scrollTo({ top: calculator.getBoundingClientRect().top + scrollY, behavior: 'instant' });
           const header = getComputedStyle(document.querySelector('.wed-header'));
           const height = (selector) => document.querySelector(selector).getBoundingClientRect().height;
           return {
-            background: header.backgroundColor, blur: header.backdropFilter,
+            scrolled: scrollY > 0, background: header.backgroundColor, blur: header.backdropFilter,
             slider: height('#wedGuests'), video: height('.wed-clip-control'),
             detail: height('.wed-collection-detail a'), faq: height('.lp-faq-item summary'),
             detailFont: parseFloat(getComputedStyle(document.querySelector('.wed-collection-detail a')).fontSize),
@@ -1127,6 +1128,7 @@ test.describe('premium media blocks', () => {
             toggle: height('.lp-theme-toggle'), menu: height('.wed-mobile-menu summary'),
           };
         }, theme);
+        expect(result.scrolled).toBe(true);
         expect(result.background).toBe(theme === 'dark' ? 'rgb(26, 17, 8)' : 'rgb(245, 240, 232)');
         expect(result.blur).toBe('none');
         expect(result.faqDisplay).toBe('list-item');
@@ -1140,8 +1142,8 @@ test.describe('premium media blocks', () => {
           expect(result.menu).toBeGreaterThanOrEqual(44);
         }
       }
-    }
-  });
+    });
+  }
 
   test('wedding date counts consent-mediated handoff only when WhatsApp tab opens', async ({ page }) => {
     await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
@@ -3354,4 +3356,38 @@ test('meringue quick links reach the photos, ingredients and delivery below the 
       return top >= document.querySelector('.site-hdr').getBoundingClientRect().bottom - 1 && top < innerHeight / 2;
     }, id)).toBe(true);
   }
+});
+
+test('roll safe area keeps review and order links clear, with return link out of mobile copy', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/meringue-roll/');
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--mr-safe-top', '44px');
+    return document.fonts.ready;
+  });
+  const header = page.locator('.site-hdr');
+  const top = page.locator('#backTop');
+  const rect = locator => locator.evaluate(el => el.getBoundingClientRect().toJSON());
+  const bottom = (await rect(header)).bottom;
+  expect(bottom).toBe(104);
+  expect((await rect(page.locator('.hdr-order'))).top).toBeGreaterThanOrEqual(44);
+  expect((await rect(page.locator('.hero-photo'))).top).toBeGreaterThanOrEqual(bottom);
+  for (const id of ['gallery', 'composition', 'reviews', 'order', 'delivery']) {
+    const section = page.locator('#' + id);
+    await section.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    expect(Math.abs((await rect(section)).top - bottom)).toBeLessThanOrEqual(1);
+    await expect(top).not.toBeInViewport();
+  }
+  await top.scrollIntoViewIfNeeded();
+  await expect(top).toBeInViewport();
+  await expect(top).toHaveCSS('position', 'static');
+  await top.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('#reviews').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  await expect(top).toHaveCSS('position', 'fixed');
+  await expect(top).toBeVisible();
+  await top.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
 });

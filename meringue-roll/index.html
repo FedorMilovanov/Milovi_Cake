@@ -204,6 +204,8 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
+      --mr-safe-top: env(safe-area-inset-top, 0px);
+      --mr-header-height: calc(68px + var(--mr-safe-top));
       --ink:     #0b0806;
       --dark:    #130c07;
       --surface: #1c1108;
@@ -266,8 +268,8 @@
     /* ─── HEADER ─── */
     .site-hdr {
       position: fixed; top: 0; left: 0; right: 0; z-index: 200;
-      padding: 0 56px;
-      height: 68px;
+      padding: var(--mr-safe-top) max(56px, env(safe-area-inset-right, 0px)) 0 max(56px, env(safe-area-inset-left, 0px));
+      height: var(--mr-header-height);
       display: flex; align-items: center; justify-content: space-between;
       background: #130c07;
       transition: background 0.6s ease, backdrop-filter 0.6s ease, box-shadow 0.6s ease;
@@ -397,7 +399,7 @@
     .hero-content {
       display: flex; flex-direction: column; justify-content: center;
       min-width: 0;
-      padding: 104px clamp(32px, 5vw, 96px) 50px clamp(32px, 4vw, 76px);
+      padding: calc(var(--mr-header-height) + 36px) clamp(32px, 5vw, 96px) 50px clamp(32px, 4vw, 76px);
       position: relative; z-index: 2;
     }
     .hero-title {
@@ -505,7 +507,9 @@
       outline: 2px solid var(--gold-ink);
       outline-offset: 4px;
     }
-    #gallery, #composition, #order, #delivery { scroll-margin-top: 68px; }
+    /* Apply the fixed header offset only once, including on shared section IDs. */
+    :root { scroll-padding-top: var(--mr-header-height); }
+    main :is(#home, #gallery, #composition, #reviews, #order, #delivery, #faq, #cities) { scroll-margin-top: 0; }
 
     .wave-text .w {
       display: inline-block;
@@ -1303,6 +1307,7 @@
 
     /* ─── BACK TO TOP ─── */
     .back-top {
+      text-decoration: none;
       position: fixed; bottom: 32px; right: 32px;
       width: 48px; height: 48px; border-radius: 50%;
       background: rgba(201,147,74,0.12);
@@ -1313,13 +1318,22 @@
       opacity: 0; visibility: hidden;
       transition: opacity 0.3s, visibility 0.3s, background 0.2s, transform 0.2s;
     }
+    .back-top span { display: none; }
     .back-top.show { opacity: 1; visibility: visible; }
+    .back-top:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
     .back-top:hover { background: rgba(201,147,74,0.25); transform: translateY(-3px); }
 
     /* ─── MOBILE ─── */
     @media (max-width: 1024px) {
+      /* Keep the return link in the footer where the layout has no spare gutter. */
+      .back-top {
+        position: static; opacity: 1; visibility: visible; margin: 0 auto 28px;
+        gap: 8px; width: fit-content; padding: 0 22px; border-radius: 30px;
+        font: 500 15px/1.2 var(--sans); color: var(--cream);
+      }
+      .back-top span { display: inline; }
       .hero { grid-template-columns: 1fr; min-height: auto; }
-      .hero-photo { margin-top: 68px; height: clamp(184px, 55vw, 360px); }
+      .hero-photo { margin-top: var(--mr-header-height); height: clamp(184px, 55vw, 360px); }
       .hero-photo img {
         position: absolute; /* оставляем absolute — правильнее чем static для cover */
         inset: 0;
@@ -1364,8 +1378,8 @@
       /* ── Header ── */
       /* [NM-25 FIXED] Added safe-area horizontal padding — without it the logo
          and Order button could be hidden behind the notch in landscape on iPhone 12+. */
+      :root { --mr-header-height: calc(60px + var(--mr-safe-top)); }
       .site-hdr {
-        height: 60px;
         padding-left:  max(20px, env(safe-area-inset-left));
         padding-right: max(20px, env(safe-area-inset-right));
       }
@@ -1374,12 +1388,10 @@
       .hdr-right { gap: 8px; flex-shrink: 0; }
       .hdr-order { padding-left: 10px; padding-right: 10px; letter-spacing: 0.12em; }
       .hdr-back { display: none; }
-      .hero-photo { margin-top: 60px; }
       .hero-content {
         padding-left: max(20px, env(safe-area-inset-left));
         padding-right: max(20px, env(safe-area-inset-right));
       }
-      #gallery, #composition, #order, #delivery { scroll-margin-top: 60px; }
 
       /* ── Gallery ── */
       .gallery-strip { grid-template-columns: 1fr 1fr; grid-template-rows: 160px 130px 130px; height: auto; gap: 2px; }
@@ -1456,11 +1468,6 @@
       .price-card-num { font-size: 46px; }
       .order-section { padding-top: 32px; padding-bottom: 42px; }
       .hdr-order { min-height: 44px; padding-block: 12px; }
-
-      /* ── Back to top — над нижним баром: та же геометрия, что у бара
-         (--mc-nav-total = зазор + высота бара + safe-area), поэтому кнопка
-         не разъезжается с баром на iPhone с home-indicator. ── */
-      .back-top { bottom: calc(var(--mc-nav-total) + 10px); right: 20px; }
 
       /* ── Style band текст ── */
       .style-band-quote { font-size: clamp(24px, 7vw, 40px); }
@@ -1745,7 +1752,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   html[data-theme="light"] .footer-bottom a:hover { color: var(--gold-ink); }
 
   /* floating helpers */
-  html[data-theme="light"] .back-top { background: rgba(255, 255, 255, 0.72); border-color: rgba(201, 147, 74, 0.32); }
+  html[data-theme="light"] .back-top { color: #70491e; background: rgba(255, 255, 255, 0.72); border-color: rgba(201, 147, 74, 0.32); }
   html[data-theme="light"] .back-top:hover { background: rgba(255, 255, 255, 0.9); border-color: rgba(201, 147, 74, 0.6); }
 </style>
   <!-- [P100] Детерминированный пропуск offscreen-layout на первом кадре:
@@ -2300,17 +2307,16 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
       <p style="margin-top:4px">Пулковская ул., 19, СПб</p>
     </div>
   </div>
+  <a class="back-top" id="backTop" href="#main-content" aria-label="Наверх">
+    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
+    <span>Наверх</span>
+  </a>
   <div class="footer-bottom">
     <span class="wave-text wave-gold">© 2020–2026 Milovi Cake. Все права защищены.</span>
     <a href="https://milovicake.ru/">milovicake.ru</a>
     <span style="font-size:11px;">Самозанятая · Милованова Виктория · ИНН: 263006403654</span>
   </div>
 </footer>
-
-<!-- BACK TO TOP -->
-<button type="button" class="back-top" id="backTop" onclick="window.scrollTo({top:0,behavior:'smooth'})" aria-label="Наверх">
-  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>
-</button>
 
 <script>
   // Preserve the existing cross-page navigation marker without blocking first paint.
