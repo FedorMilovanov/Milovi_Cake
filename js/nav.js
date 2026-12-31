@@ -100,7 +100,8 @@
     var style = document.createElement('style');
     style.textContent = [
       /* ── Основной nav-bar — премиальный минимализм (2026-11-16) ── */
-      '.mc-nav{',
+      // The drawer can already exist when a phone is rotated or a window widened.
+      '.mc-nav,.mc-sheet,.mc-sheet-backdrop{',
         'display:none;',
       '}',
       '@media(max-width:768px){',
@@ -187,6 +188,7 @@
 
         /* ── SLIDE-UP ПАНЕЛЬ ── */
         '.mc-sheet-backdrop{',
+          'display:block;',
           'position:fixed;inset:0;z-index:295;',
           'background:rgba(28,16,8,0);',
           'transition:background 0.3s ease;',
@@ -198,6 +200,7 @@
           'background:rgba(24,13,6,0.42);',
         '}',
         '.mc-sheet{',
+          'display:block;',
           'position:fixed;',
           'bottom:var(--mc-nav-total);',
           'left:0;right:0;z-index:300;',
@@ -684,7 +687,12 @@
   // Реагировать на смену ориентации
   var mq = window.matchMedia('(max-width: 768px)');
   function onMQ(e) {
-    if (e.matches && !document.getElementById('mcNav')) buildNav();
+    if (e.matches) {
+      if (!document.getElementById('mcNav')) buildNav();
+    } else if (document.body.dataset.mcSheetOpen && typeof window.closeMcSheet === 'function') {
+      // Release only the lock owned by this drawer, through its normal close path.
+      window.closeMcSheet();
+    }
   }
   if (mq.addEventListener) mq.addEventListener('change', onMQ);
   else mq.addListener(onMQ);

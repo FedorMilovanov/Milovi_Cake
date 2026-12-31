@@ -122,3 +122,37 @@ test('@mobile-shell механизм: без токенов бар уезжае�
   expect(withoutTokens, 'бар обязан уехать за пределы экрана без токенов')
     .toBeLessThan(-viewportHeight);
 });
+
+for (const path of SHELL_PAGES) {
+  test(`@mobile-shell ${path}: мобильное меню закрывается при переходе к широкому экрану`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(path, { waitUntil: 'domcontentloaded' });
+    await revealMobileShell(page);
+    const more = page.locator('#mcMoreBtn');
+    const drawer = page.locator('#mcSheet');
+    await more.click();
+    await expect(drawer).toHaveClass(/mc-open/);
+    await expect(page.locator('body')).toHaveAttribute('data-mc-sheet-open', '1');
+
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+    await expect(page.locator('body')).not.toHaveAttribute('data-mc-sheet-open', '1');
+    await expect(drawer).not.toHaveClass(/mc-open/);
+    for (const id of ['mcNav', 'mcSheet', 'mcBackdrop']) {
+      await expect(page.locator('#' + id)).toHaveCSS('display', 'none');
+    }
+    await expect.poll(() => page.evaluate(() =>
+      [document.body, document.documentElement].every(el => el.style.overflow !== 'hidden') &&
+      getComputedStyle(document.body).position !== 'fixed'
+    )).toBe(true);
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await revealMobileShell(page);
+    await expect(drawer).toHaveCount(1);
+    await more.click();
+    await expect(drawer).toHaveClass(/mc-open/);
+    await expect(drawer).toBeVisible();
+    await page.locator('#mcSheetClose').click();
+    await expect(more).toHaveAttribute('aria-expanded', 'false');
+  });
+}

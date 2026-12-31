@@ -2209,6 +2209,8 @@ test.describe('suburb links and page-specific resilience', () => {
         ['.sec-body', '.split-text', 4.5],
         ['.ingredient-num', '.split-text', 3],
         ['.footer-col--nav a', '.site-footer', 4.5],
+        ['.footer-col a[href^="tel:"]', '.site-footer', 4.5],
+        ['.footer-col p', '.site-footer', 4.5],
       ]) {
         const item = page.locator(selector).first();
         await item.scrollIntoViewIfNeeded();
@@ -2216,6 +2218,11 @@ test.describe('suburb links and page-specific resilience', () => {
         await expect.poll(() => item.evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(1);
         await expect.poll(() => contrastOnBackground(item, background), { message: `${theme} ${selector}` }).toBeGreaterThanOrEqual(minimum);
       }
+      const backTop = page.locator('#backTop');
+      await backTop.scrollIntoViewIfNeeded();
+      await expect(backTop).toBeVisible();
+      await expect.poll(() => contrastOnBackground(backTop, '.site-footer', '.back-top'),
+        { message: `${theme} return link` }).toBeGreaterThanOrEqual(4.5);
       for (const group of ['.hero-cta-group', '.order-btns']) {
         const button = page.locator(group + ' .btn-wa-green');
         await expect.poll(() => contrastOnBackground(button, 'body', '.btn-wa-green')).toBeGreaterThanOrEqual(4.5);
