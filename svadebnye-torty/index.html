@@ -501,6 +501,38 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   outline:2px solid var(--wed-accent);outline-offset:4px
 }
 .wed-wrap #wedCalcTitle { scroll-margin-top:calc(96px + var(--wed-safe-top)) }
+.wed-wrap .wed-calc .bridal-mini { min-width:0 }
+.wed-wrap .wed-calc strong { color:var(--wed-ink);font-weight:500;line-height:1.15 }
+.wed-wrap .wed-guest-controls { display:flex;align-items:center;gap:12px;margin:6px 0 }
+.wed-wrap .wed-guest-controls input { flex:1;min-width:0;accent-color:var(--wed-accent) }
+.wed-wrap .wed-guest-controls button {
+  flex:0 0 44px;height:44px;background:var(--wed-field);border:1px solid var(--wed-outline);
+  border-radius:50%;cursor:pointer;color:var(--wed-ink)
+}
+.wed-wrap .wed-guest-controls button svg { display:block;margin:auto }
+.wed-wrap .wed-guest-controls button[aria-disabled="true"] { border-color:var(--wed-divider);color:var(--wed-muted);cursor:default }
+.wed-wrap .wed-guest-controls button[aria-disabled="false"]:hover { background:var(--wed-ink);color:var(--wed-surface) }
+.wed-wrap .wed-calc label, .wed-wrap .wed-calc .bridal-mini > span {
+  color:var(--wed-copy);font:400 15px/1.5 'Jost',sans-serif
+}
+.wed-wrap .wed-calc-actions:not([hidden]) {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:16px
+}
+.wed-wrap .wed-calc-actions label { display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer }
+.wed-wrap .wed-calc-actions input { width:21px;height:21px;flex-shrink:0;accent-color:var(--wed-accent) }
+.wed-wrap .wed-calc-actions a {
+  display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 24px;
+  background:var(--wed-ink);color:var(--wed-surface);border-radius:6px;
+  font:500 15px/1.4 'Jost',sans-serif;text-decoration:none
+}
+.wed-wrap .wed-calc-actions a:hover { background:var(--wed-accent) }
+.wed-wrap .wed-guest-controls button:focus-visible, .wed-wrap .wed-calc-actions :focus-visible {
+  outline:2px solid var(--wed-accent);outline-offset:3px
+}
+@media (max-width:560px) {
+  .wed-wrap .wed-calc-actions a { width:100% }
+  .wed-wrap .wed-guest-controls { gap:8px }
+}
 @media (min-width:901px) {
   /* Keep the floral tiers in frame even when the form grows or a popup is blocked. */
   .wed-wrap .wed-hero { padding:0;min-height:min(100svh,68vw) }
@@ -1250,10 +1282,23 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     </section>
 <section class="lp-section" aria-labelledby="wedCalcTitle">
   <div class="bridal-panel">
-    <div class="lp-section-head"><h2 id="wedCalcTitle">Сколько торта нужно вашим гостям</h2><p>Ориентир — 170 г на гостя. Ползунок покажет вес с округлением до 0,1 кг, число ярусов и бюджет от&nbsp;3&nbsp;000&nbsp;₽/кг по показанному весу. Точную стоимость согласуем после брифа.</p></div>
+    <div class="lp-section-head"><h2 id="wedCalcTitle">Сколько торта нужно вашим гостям</h2><p>Считаем по 170 г на человека и округляем вес до 0,1 кг. Цена — от&nbsp;3&nbsp;000&nbsp;₽/кг. Точную стоимость согласуем после брифа.</p></div>
     <div class="wed-calc">
-      <div class="bridal-mini"><strong><span id="wedGuestsOut">50</span> гостей</strong><label for="wedGuests" style="display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)">Количество гостей</label><input type="range" id="wedGuests" min="15" max="150" step="5" value="50" aria-describedby="wedCalcOut"><span>От камерного торта до большой многоярусной композиции.</span></div>
+      <div class="bridal-mini">
+        <label for="wedGuests">Количество гостей</label>
+        <strong><span id="wedGuestsOut">50</span> гостей</strong>
+        <div class="wed-guest-controls">
+          <button type="button" id="wedFewer" aria-label="Уменьшить число гостей на 5" aria-controls="wedGuests" hidden><svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h16"/></svg></button>
+          <input type="range" id="wedGuests" min="15" max="150" step="5" value="50" aria-describedby="wedCalcOut" disabled>
+          <button type="button" id="wedMore" aria-label="Увеличить число гостей на 5" aria-controls="wedGuests" hidden><svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h16M10 2v16"/></svg></button>
+        </div>
+        <span>От 15 до 150 гостей с шагом в 5 человек.</span>
+      </div>
       <div class="bridal-mini"><strong id="wedCalcOut">≈ 8,5 кг · 3 яруса</strong><span id="wedCalcPrice" role="status">Ориентир по торту: ≈ 25&nbsp;500&nbsp;₽. Декор, конструкция и доставка согласуются отдельно.</span></div>
+    </div>
+    <div class="wed-calc-actions" id="wedCalcActions" hidden>
+      <label><input type="checkbox" class="ym-disable-keys" id="wedIncludeGuests">Указать число гостей в заявке</label>
+      <a href="#wedBrief">Перейти к заявке</a>
     </div>
   </div>
 </section>
@@ -1613,12 +1658,27 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       var guestsOut = document.getElementById('wedGuestsOut');
       var weightOut = document.getElementById('wedCalcOut');
       var priceOut = document.getElementById('wedCalcPrice');
+      var fewer = document.getElementById('wedFewer');
+      var more = document.getElementById('wedMore');
+      function step(direction) {
+        var before = slider.value;
+        if (direction > 0) slider.stepUp();
+        else slider.stepDown();
+        if (before !== slider.value) slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      fewer.addEventListener('click', function () { step(-1); });
+      more.addEventListener('click', function () { step(1); });
+      slider.disabled = false;
+      fewer.hidden = more.hidden = false;
       function update() {
         var guests = Number(slider.value);
         // 170 г на гостя: считаем по тому же весу, который показываем (точность 0,1 кг).
         var weight = Math.round(guests * 17 / 10) / 10;
         var tiers = guests <= 30 ? '1–2 яруса' : guests <= 70 ? '3 яруса' : '3–4 яруса';
         guestsOut.textContent = guests;
+        slider.setAttribute('aria-valuetext', guests + ' гостей');
+        fewer.setAttribute('aria-disabled', String(guests <= Number(slider.min)));
+        more.setAttribute('aria-disabled', String(guests >= Number(slider.max)));
         weightOut.textContent = '≈ ' + weight.toFixed(1).replace('.', ',') + ' кг · ' + tiers;
         priceOut.textContent = 'Ориентир по торту: ≈ ' + Math.round(weight * 3000).toLocaleString('ru-RU') +
           '\u00a0₽. Декор, конструкция и доставка согласуются отдельно.';
@@ -1785,6 +1845,14 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
   var tastingRequested = false;
   var destination = '';
   var dateInput = document.getElementById('wedDate');
+  var guestInput = document.getElementById('wedGuests');
+  var includeGuests = document.getElementById('wedIncludeGuests');
+  function guestCount() {
+    return includeGuests.checked ? guestInput.value : '';
+  }
+  function hasBriefDetails() {
+    return selectedStyle || tastingRequested || formattedDate() || guestCount();
+  }
   var currentMessage = '';
   var generation = 0;
   var copyAttempt = 0;
@@ -1804,6 +1872,8 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         (date || 'дата пока не выбрана').replace(/\.$/, '') +
         '. Площадка: ___, гостей: ___. Подскажите, свободна ли дата и какой формат торта подойдёт?'
       : baseMessage.replace('Дата свадьбы: ___', 'Дата свадьбы: ' + (date || '___'));
+    // The sample count is private until the visitor chooses to include it.
+    if (guestCount()) text = text.replace(/(Гостей|гостей): ___/, '$1: ' + guestCount());
     if (selectedStyle) text += '\nПредпочтительный стиль: ' + selectedStyle + '.';
     if (tastingRequested) text += '\nИнтересует дегустационный сет начинок: да.';
     return text;
@@ -1849,6 +1919,12 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     dateInput.addEventListener('input', updateBrief);
     dateInput.addEventListener('change', updateBrief);
   }
+  includeGuests.checked = false;
+  includeGuests.addEventListener('change', updateBrief);
+  guestInput.addEventListener('input', function () {
+    if (includeGuests.checked) updateBrief();
+  });
+  document.getElementById('wedCalcActions').hidden = false;
   window.MiloviWeddingBrief = {message: message, update: updateBrief};
 
   function showExport(name, href, notice) {
@@ -1865,7 +1941,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
 
   if (whatsapp && base && exportPanel && exportText && openLink) {
     whatsapp.addEventListener('click', function (event) {
-      if (!selectedStyle && !tastingRequested && !formattedDate()) return;
+      if (!hasBriefDetails()) return;
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       var next = new URL(base.href);
@@ -1888,7 +1964,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     var link = channels.querySelector('a.btn-hero-' + channel);
     if (!link || !exportPanel || !exportText || !openLink) return;
     link.addEventListener('click', function (event) {
-      if (!selectedStyle && !tastingRequested && !formattedDate()) return;
+      if (!hasBriefDetails()) return;
       event.preventDefault();
       showExport(channel === 'tg' ? 'Telegram' : 'MAX', link.href);
     });

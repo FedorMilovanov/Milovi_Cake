@@ -1919,6 +1919,188 @@ test.describe('suburb links and page-specific resilience', () => {
     }
   });
 
+  test('wedding guests follow the calculator only after opt-in and stay out of public links', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => { window.open = () => null; });
+    await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
+    const slider = page.locator('#wedGuests');
+    const include = page.locator('#wedIncludeGuests');
+    const draft = page.locator('#wedBriefExportText');
+    const count = page.locator('#wedGuestsOut');
+    const links = page.locator('#wedBrief .wed-contact-links a');
+    const readLinks = () => links.evaluateAll(items => items.map(a => a.href));
+    const original = await readLinks();
+
+    await page.locator('.wed-estimate').click();
+    await expect(include).not.toBeChecked();
+    await page.locator('#wedMore').click();
+    await expect(count).toHaveText('55');
+    await expect(slider).toHaveAttribute('aria-valuetext', '55 гостей');
+    await expect(page.locator('#wedCalcPrice')).toContainText('28 200 ₽');
+    await expect(draft).toHaveValue(/Гостей: ___/);
+    await include.check();
+    await page.locator('#wedCalcActions a').click();
+    await expect(page).toHaveURL(/#wedBrief$/);
+    await page.locator('#wedBrief .btn-hero-tg').click();
+    await expect(draft).toBeVisible();
+    await expect(draft).toHaveValue(/Гостей: 55/);
+    const telegramText = await draft.inputValue();
+    await page.locator('#wedBrief .btn-hero-max').click();
+    await expect(draft).toHaveValue(telegramText);
+    expect(new URL(await weddingWhatsAppUrl(page)).searchParams.get('text')).toBe(telegramText);
+    await page.locator('#wedDate').evaluate(input => input.form.requestSubmit());
+    await expect(page.locator('#wedDateRecoveryText')).toHaveValue(/гостей: 55/);
+
+    await page.locator('#wedFewer').click();
+    await expect(page.locator('#wedDateRecovery')).toBeHidden();
+    await expect(draft).toHaveValue(/Гостей: 50/);
+    await expect(page.locator('#wedBriefCopyStatus')).toContainText('Заявка изменена');
+    await slider.press('ArrowRight');
+    await expect(draft).toHaveValue(/Гостей: 55/);
+    await include.uncheck();
+    await expect(draft).toHaveValue(/Гостей: ___/);
+    expect(await readLinks()).toEqual(original);
+    await slider.press('End');
+    await expect(page.locator('#wedMore')).toBeDisabled();
+    await page.locator('#wedMore').evaluate(button => button.click());
+    await expect(count).toHaveText('150');
+    await slider.press('Home');
+    await expect(page.locator('#wedFewer')).toBeDisabled();
+    await page.locator('#wedFewer').evaluate(button => button.click());
+    await expect(count).toHaveText('15');
+    await expect(draft).toHaveValue(/Гостей: ___/);
+  });
+
+  test('wedding guest controls fit narrow screens in both themes', async ({ page }) => {
+    await page.goto('/svadebnye-torty/');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 360, 390, 600, 901, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const theme of ['light', 'dark']) {
+        const view = await page.evaluate(choice => {
+          document.documentElement.dataset.theme = choice;
+          const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+          return {
+            panel: rect('.wed-calc'), range: rect('#wedGuests'), prev: rect('#wedFewer'), next: rect('#wedMore'),
+            opt: rect('#wedCalcActions label'), link: rect('#wedCalcActions a'),
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        }, theme);
+        expect(view.overflow).toBeLessThanOrEqual(1);
+        expect(view.prev.right).toBeLessThanOrEqual(view.range.left);
+        expect(view.next.left).toBeGreaterThanOrEqual(view.range.right);
+        expect(view.range.width).toBeGreaterThanOrEqual(64);
+        for (const box of [view.prev, view.next, view.opt, view.link]) {
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.left).toBeGreaterThanOrEqual(view.panel.left - 1);
+          expect(box.right).toBeLessThanOrEqual(view.panel.right + 1);
+        }
+      }
+    }
+  });
+
+  test('roll gallery shows only the selected photo and restores focus on backdrop click', async ({ page }) => {
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    const tiles = page.locator('.gallery-item[data-src]');
+    const dialog = page.locator('#lbOverlay');
+    const photo = dialog.locator('#lbImg');
+    const counter = dialog.locator('#lbArrCounter');
+    await tiles.first().click();
+    for (const index of [0, 1, 2, 3, 4, 0]) {
+      const tile = tiles.nth(index);
+      await expect(counter).toHaveText((index + 1) + ' / 5');
+      await expect(dialog.locator('#lbCaption')).toHaveText(await tile.getAttribute('data-caption'));
+      await expect(photo).toHaveAttribute('alt', await tile.locator('img').getAttribute('alt'));
+      await expect(photo).toBeVisible();
+      await expect.poll(() => photo.evaluate(img => img.naturalWidth)).toBeGreaterThan(600);
+      const bounds = await photo.boundingBox();
+      const controls = await dialog.locator('#lbArrows').boundingBox();
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(controls.y);
+      for (const id of ['lbX', 'lbPrev', 'lbNext']) {
+        const button = await dialog.locator('#' + id).boundingBox();
+        expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44);
+      }
+      await dialog.locator('#lbNext').click();
+    }
+    await dialog.locator('#lbBg').click({ position: { x: 4, y: 120 } });
+    await expect(dialog).toBeHidden();
+    await expect(tiles.first()).toBeFocused();
+    await expect(photo).toHaveCount(0);
+  });
+
+  test('roll gallery recovers a failed format, offers retry and ignores stale loads', async ({ page }) => {
+    let failBoth = true;
+    const requested = [];
+    await page.route(/\/img\/meringue_roll_[23]\.(webp|avif)$/, route => {
+      const name = new URL(route.request().url()).pathname.split('/').pop();
+      requested.push(name);
+      return name === 'meringue_roll_3.avif' || (failBoth && name.startsWith('meringue_roll_2.'))
+        ? route.abort('failed') : route.continue();
+    });
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    const tiles = page.locator('.gallery-item[data-src]');
+    const photo = page.locator('#lbImg');
+    const retry = page.locator('#lbRetry');
+    await tiles.first().click();
+    await expect(photo).toHaveAttribute('src', /meringue_roll_3\.webp$/);
+    await expect(photo).toBeVisible();
+    expect(requested).toEqual(['meringue_roll_3.avif', 'meringue_roll_3.webp']);
+    await page.keyboard.press('ArrowRight');
+    await expect(retry).toBeVisible();
+    await expect(page.locator('#lbStatus')).toContainText('Не удалось');
+    await expect(photo).toHaveCount(0);
+    failBoth = false;
+    await retry.click();
+    await expect(photo).toBeVisible();
+    await expect(page.locator('#lbX')).toBeFocused();
+    await expect(page.locator('#lbStatus')).toBeEmpty();
+
+    // Rapid input can leave a network response arriving after another selection.
+    await page.evaluate(() => {
+      const next = document.getElementById('lbNext');
+      next.click();
+      const old = document.getElementById('lbImg');
+      next.click();
+      old.dispatchEvent(new Event('error'));
+      old.dispatchEvent(new Event('load'));
+    });
+    await expect(page.locator('#lbArrCounter')).toHaveText('4 / 5');
+    await expect(photo).toHaveAttribute('alt', await tiles.nth(3).locator('img').getAttribute('alt'));
+    await expect(photo).toBeVisible();
+    await expect(retry).toBeHidden();
+  });
+
+  test('roll gallery keeps landscape controls clear and ignores cancelled or vertical swipes', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 320 });
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    await page.locator('.gallery-item[data-src]').first().click();
+    const photo = page.locator('#lbImg');
+    const counter = page.locator('#lbArrCounter');
+    await expect(photo).toBeVisible();
+    const box = await photo.boundingBox();
+    const controls = await page.locator('#lbArrows').boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(controls.x);
+    expect(controls.y + controls.height).toBeLessThanOrEqual(320);
+    const swipe = (x, y, cancel) => photo.evaluate((img, { x, y, cancel }) => {
+      function touch(type, clientX, clientY) {
+        const event = new Event(type, { bubbles: true });
+        const point = { identifier: 5, clientX, clientY };
+        Object.assign(event, { touches: type === 'touchstart' ? [point] : [], changedTouches: [point] });
+        img.dispatchEvent(event);
+      }
+      touch('touchstart', 160, 120);
+      if (cancel) touch('touchcancel', 160, 120);
+      touch('touchend', x, y);
+    }, { x, y, cancel });
+    await swipe(80, 260, false);
+    await expect(counter).toHaveText('1 / 5');
+    await swipe(20, 120, true);
+    await expect(counter).toHaveText('1 / 5');
+    await swipe(40, 124, false);
+    await expect(counter).toHaveText('2 / 5');
+  });
+
   test('roll gallery thumbnails work as keyboard buttons and contain focus in the lightbox', async ({ page }) => {
     await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
     const tiles = page.locator('.gallery-item[data-src]');

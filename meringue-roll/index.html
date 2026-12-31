@@ -607,8 +607,11 @@
       font: inherit; text-align: inherit; cursor: zoom-in;
     }
     .gallery-item:focus-visible { outline: 3px solid var(--gold, #c9934a); outline-offset: -3px; z-index: 3; }
-    .gallery-item:first-child {
-      grid-row: 1 / 3;
+    .gallery-item:first-child { grid-row: 1 / 3; }
+    .gallery-zoom {
+      position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; padding: 8px;
+      color: #fff7ea; border: 1px solid rgba(255,247,234,.5); border-radius: 50%;
+      background: rgba(25,15,8,.75); pointer-events: none;
     }
     .gallery-item img {
       width: 100%; height: 100%; object-fit: cover; display: block;
@@ -633,7 +636,7 @@
       content: '';
       position: absolute;
       bottom: 0; left: 0; right: 0;
-      height: 120px;
+      height: 36px;
       background: linear-gradient(to bottom, transparent, var(--dark));
       pointer-events: none;
       z-index: 2;
@@ -1528,19 +1531,54 @@
     }
 
 
-    .lb-overlay { display: none; position: fixed; inset: 0; z-index: 10000; }
-    .lb-overlay.active { display: block; }
-    .lb-backdrop { position: absolute; inset: 0; z-index: 1; background: rgba(11,8,6,0.96); cursor: pointer; }
-    .lb-x { position: absolute; top: 24px; right: 28px; z-index: 4; background: transparent; border: none; color: rgba(237,224,204,0.5); font-size: 22px; cursor: pointer; line-height: 1; padding: 8px; }
-    .lb-x:hover { color: #c9934a; }
-    .lb-box { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; padding: 80px 60px 100px; }
-    .lb-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; pointer-events: none; user-select: none; }
-    .lb-arrows { position: absolute; bottom: 28px; left: 50%; transform: translateX(-50%); z-index: 3; display: flex; align-items: center; gap: 20px; }
-    .lb-arr-btn { background: rgba(201,147,74,0.1); border: 1px solid rgba(201,147,74,0.2); color: #c9934a; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; }
-    .lb-arr-counter { font-size: 12px; letter-spacing: 0.12em; color: rgba(237,224,204,0.5); }
-    @media (max-width: 600px) {
-      .lb-box { padding: 70px 12px 80px; }
-      .lb-x { top: 16px; right: 16px; font-size: 26px; padding: 10px; }
+    .lb-overlay {
+      --lb-top: max(12px, env(safe-area-inset-top, 0px));
+      --lb-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+      --lb-side: max(12px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+      display: none; position: fixed; inset: 0; z-index: 10000;
+      padding: var(--lb-top) var(--lb-side) var(--lb-bottom);
+      color: #f5ede0; font: 400 16px/1.35 var(--sans); overscroll-behavior: contain;
+    }
+    .lb-overlay.active {
+      display: grid; grid-template-rows: 44px minmax(0, 1fr) auto; gap: 12px;
+      justify-items: center;
+    }
+    .lb-backdrop { position: absolute; inset: 0; background: rgba(15, 10, 7, .97); cursor: zoom-out; }
+    .lb-x, .lb-arr-btn, .lb-retry {
+      position: relative; display: inline-flex; align-items: center; justify-content: center;
+      height: 44px; min-width: 44px; border: 1px solid #93734f; border-radius: 50%;
+      background: #281c14; color: #f5dcba; cursor: pointer; touch-action: manipulation;
+    }
+    .lb-x { justify-self: end; }
+    .lb-overlay button:focus-visible { outline: 2px solid #f5dcba; outline-offset: 3px; }
+    .lb-overlay button:hover { background: #513922; border-color: #e8b87a; }
+    .lb-box {
+      position: relative; width: 100%; min-height: 0; display: grid; place-items: center;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr); pointer-events: none;
+    }
+    .lb-box img {
+      grid-area: 1 / 1; display: block; max-width: 100%; max-height: 100%;
+      width: auto; height: auto; object-fit: contain; user-select: none;
+      pointer-events: auto; touch-action: pan-y pinch-zoom;
+    }
+    .lb-box img:not(.lb-ready) { visibility: hidden; }
+    .lb-notice { grid-area: 1 / 1; text-align: center; }
+    .lb-retry { pointer-events: auto; margin-top: 16px; padding: 0 20px; border-radius: 8px; font: inherit; }
+    .lb-retry[hidden] { display: none; }
+    .lb-footer { position: relative; text-align: center; pointer-events: none; }
+    .lb-caption { color: #f5ede0; font: 500 17px/1.3 var(--sans); margin-bottom: 12px; }
+    .lb-arrows { display: flex; align-items: center; justify-content: center; gap: 18px; }
+    .lb-arrows button { pointer-events: auto; }
+    .lb-arr-counter { min-width: 56px; color: #edd4ae; font-size: 15px; font-variant-numeric: tabular-nums; }
+    @media (max-height: 500px) and (min-width: 540px) {
+      .lb-overlay.active { grid-template: minmax(0, 1fr) / 1fr; }
+      .lb-box, .lb-x, .lb-footer { grid-area: 1 / 1; }
+      .lb-box { height: 100%; padding-inline: 56px; }
+      .lb-x { align-self: start; z-index: 1; }
+      .lb-footer { align-self: end; justify-self: end; }
+      .lb-arrows { flex-direction: column; gap: 8px; }
+      .lb-arr-counter { min-width: 44px; font-size: 13px; }
+      .lb-caption { display: none; }
     }
   .skip-link {
     position: absolute;
@@ -1826,25 +1864,28 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 </section>
 
 <!-- PHOTO GALLERY -->
-<div class="gallery-strip" id="gallery">
-  <button type="button" class="gallery-item" data-src="../img/meringue_roll_2.webp" aria-haspopup="dialog" aria-label="Открыть фото: Меренговый рулет на заказ в СПб — срез, видна малина и крем чиз">
-    <picture><source type="image/avif" srcset="../img/meringue_roll_2-sm.avif 480w, ../img/meringue_roll_2-md.avif 800w, ../img/meringue_roll_2-lg.avif 1024w" sizes="(max-width: 1024px) 100vw, 50vw"><img src="../img/meringue_roll_2.webp" srcset="../img/meringue_roll_2-sm.webp 480w, ../img/meringue_roll_2-md.webp 800w, ../img/meringue_roll_2-lg.webp 1024w" sizes="(max-width: 1024px) 100vw, 50vw" alt="Меренговый рулет на заказ в СПб — срез, видна малина и крем чиз" loading="lazy" width="800" height="600"  decoding="async" /></picture>
+<div class="gallery-strip" id="gallery" role="group" aria-label="Фото меренгового рулета">
+  <button type="button" class="gallery-item" data-src="../img/meringue_roll_3.avif" data-fallback="../img/meringue_roll_3.webp" data-caption="Малина и крем на срезе" aria-haspopup="dialog" aria-label="Открыть фото: Срез меренгового рулета с кремом и малиной в центре">
+    <picture><source type="image/avif" srcset="../img/meringue_roll_3-sm.avif 480w, ../img/meringue_roll_3-md.avif 800w, ../img/meringue_roll_3-lg.avif 1024w" sizes="(max-width: 1024px) 100vw, 50vw"><img src="../img/meringue_roll_3.webp" srcset="../img/meringue_roll_3-sm.webp 480w, ../img/meringue_roll_3-md.webp 800w, ../img/meringue_roll_3-lg.webp 1024w" sizes="(max-width: 1024px) 100vw, 50vw" alt="Срез меренгового рулета с кремом и малиной в центре" loading="lazy" width="800" height="445" decoding="async" /></picture>
+    <span class="gallery-item-overlay" aria-hidden="true"></span>
+    <svg class="gallery-zoom" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+      <circle cx="10" cy="10" r="7"/><path d="M15 15l6 6M7 10h6m-3-3v6"/>
+    </svg>
+  </button>
+  <button type="button" class="gallery-item" data-src="../img/meringue_roll_2.avif" data-fallback="../img/meringue_roll_2.webp" data-caption="Текстура меренги" aria-haspopup="dialog" aria-label="Открыть фото: Тонкие слои меренги и сливочного крема крупным планом">
+    <picture><source type="image/avif" srcset="../img/meringue_roll_2-sm.avif 480w, ../img/meringue_roll_2-md.avif 800w, ../img/meringue_roll_2-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_2.webp" srcset="../img/meringue_roll_2-sm.webp 480w, ../img/meringue_roll_2-md.webp 800w, ../img/meringue_roll_2-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Тонкие слои меренги и сливочного крема крупным планом" loading="lazy" width="800" height="445" decoding="async" /></picture>
     <span class="gallery-item-overlay" aria-hidden="true"></span>
   </button>
-  <button type="button" class="gallery-item" data-src="../img/meringue_roll_3.webp" aria-haspopup="dialog" aria-label="Открыть фото: Воздушная меренга — текстура безе ручной работы, Milovi Cake">
-    <picture><source type="image/avif" srcset="../img/meringue_roll_3-sm.avif 480w, ../img/meringue_roll_3-md.avif 800w, ../img/meringue_roll_3-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_3.webp" srcset="../img/meringue_roll_3-sm.webp 480w, ../img/meringue_roll_3-md.webp 800w, ../img/meringue_roll_3-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Воздушная меренга — текстура безе ручной работы, Milovi Cake" loading="lazy" width="800" height="600"  decoding="async" /></picture>
+  <button type="button" class="gallery-item" data-src="../img/meringue_roll_5.webp" data-fallback="../img/meringue_roll_5.avif" data-caption="Фисташки и сливочный крем" aria-haspopup="dialog" aria-label="Открыть фото: Рулеты с волнами сливочного крема и рублеными фисташками">
+    <picture><source type="image/avif" srcset="../img/meringue_roll_5-sm.avif 480w, ../img/meringue_roll_5-md.avif 800w, ../img/meringue_roll_5-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_5.webp" srcset="../img/meringue_roll_5-sm.webp 480w, ../img/meringue_roll_5-md.webp 800w, ../img/meringue_roll_5-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Рулеты с волнами сливочного крема и рублеными фисташками" loading="lazy" width="800" height="445" decoding="async" /></picture>
     <span class="gallery-item-overlay" aria-hidden="true"></span>
   </button>
-  <button type="button" class="gallery-item" data-src="../img/meringue_roll_5.webp" aria-haspopup="dialog" aria-label="Открыть фото: Меренговый рулет с фисташками и малиной — крупный план">
-    <picture><source type="image/avif" srcset="../img/meringue_roll_5-sm.avif 480w, ../img/meringue_roll_5-md.avif 800w, ../img/meringue_roll_5-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_5.webp" srcset="../img/meringue_roll_5-sm.webp 480w, ../img/meringue_roll_5-md.webp 800w, ../img/meringue_roll_5-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Меренговый рулет с фисташками и малиной — крупный план" loading="lazy" width="800" height="600"  decoding="async" /></picture>
+  <button type="button" class="gallery-item" data-src="../img/meringue_roll_4.webp" data-fallback="../img/meringue_roll_4.avif" data-caption="Два рулета в коробке" aria-haspopup="dialog" aria-label="Открыть фото: Два меренговых рулета на пергаменте в открытой коробке">
+    <picture><source type="image/avif" srcset="../img/meringue_roll_4-sm.avif 480w, ../img/meringue_roll_4-md.avif 800w, ../img/meringue_roll_4-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_4.webp" srcset="../img/meringue_roll_4-sm.webp 480w, ../img/meringue_roll_4-md.webp 800w, ../img/meringue_roll_4-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Два меренговых рулета на пергаменте в открытой коробке" loading="lazy" width="800" height="445" decoding="async" /></picture>
     <span class="gallery-item-overlay" aria-hidden="true"></span>
   </button>
-  <button type="button" class="gallery-item" data-src="../img/meringue_roll_4.webp" aria-haspopup="dialog" aria-label="Открыть фото: Меренговый рулет готов к подаче — авторский десерт на заказ в Петербурге">
-    <picture><source type="image/avif" srcset="../img/meringue_roll_4-sm.avif 480w, ../img/meringue_roll_4-md.avif 800w, ../img/meringue_roll_4-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_4.webp" srcset="../img/meringue_roll_4-sm.webp 480w, ../img/meringue_roll_4-md.webp 800w, ../img/meringue_roll_4-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Меренговый рулет готов к подаче — авторский десерт на заказ в Петербурге" loading="lazy" width="800" height="600"  decoding="async" /></picture>
-    <span class="gallery-item-overlay" aria-hidden="true"></span>
-  </button>
-  <button type="button" class="gallery-item" data-src="../img/meringue_roll_6.webp" aria-haspopup="dialog" aria-label="Открыть фото: Меренговый рулет в фирменной подарочной упаковке Milovi Cake">
-    <picture><source type="image/avif" srcset="../img/meringue_roll_6-sm.avif 480w, ../img/meringue_roll_6-md.avif 800w, ../img/meringue_roll_6-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_6.webp" srcset="../img/meringue_roll_6-sm.webp 480w, ../img/meringue_roll_6-md.webp 800w, ../img/meringue_roll_6-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Меренговый рулет в фирменной подарочной упаковке Milovi Cake" loading="lazy" width="800" height="600"  decoding="async" /></picture>
+  <button type="button" class="gallery-item" data-src="../img/meringue_roll_6.webp" data-fallback="../img/meringue_roll_6.avif" data-caption="Декор крупным планом" aria-haspopup="dialog" aria-label="Открыть фото: Завитки крема с фисташками и мелкими шариками">
+    <picture><source type="image/avif" srcset="../img/meringue_roll_6-sm.avif 480w, ../img/meringue_roll_6-md.avif 800w, ../img/meringue_roll_6-lg.avif 1024w" sizes="(max-width: 1024px) 50vw, 25vw"><img src="../img/meringue_roll_6.webp" srcset="../img/meringue_roll_6-sm.webp 480w, ../img/meringue_roll_6-md.webp 800w, ../img/meringue_roll_6-lg.webp 1024w" sizes="(max-width: 1024px) 50vw, 25vw" alt="Завитки крема с фисташками и мелкими шариками" loading="lazy" width="800" height="445" decoding="async" /></picture>
     <span class="gallery-item-overlay" aria-hidden="true"></span>
   </button>
 </div>
@@ -2357,129 +2398,153 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 </script>
 
 <!-- Gallery lightbox HTML -->
-<div class="lb-overlay" id="lbOverlay" style="display:none" role="dialog" aria-modal="true" aria-label="Фотогалерея меренгового рулета">
+<div class="lb-overlay" id="lbOverlay" role="dialog" aria-modal="true" aria-label="Фотогалерея меренгового рулета">
   <div class="lb-backdrop" id="lbBg"></div>
-  <button type="button" class="lb-x" id="lbX" aria-label="Закрыть">✕</button>
+  <button type="button" class="lb-x" id="lbX" aria-label="Закрыть">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button>
   <div class="lb-box" id="lbBox">
-    <img id="lbImg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="Фото десерта Milovi Cake" style="max-width:100%;height:auto;" decoding="async">
+    <div class="lb-notice">
+      <p id="lbStatus" role="status"></p>
+      <button type="button" class="lb-retry" id="lbRetry" hidden>Повторить загрузку</button>
+    </div>
   </div>
-  <div class="lb-arrows" id="lbArrows">
-    <button type="button" class="lb-arr-btn" id="lbPrev" aria-label="Назад">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
-    </button>
-    <span class="lb-arr-counter" id="lbArrCounter">1 / 5</span>
-    <button type="button" class="lb-arr-btn" id="lbNext" aria-label="Вперёд">
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
-    </button>
+  <div class="lb-footer">
+    <p class="lb-caption" id="lbCaption"></p>
+    <div class="lb-arrows" id="lbArrows">
+      <button type="button" class="lb-arr-btn" id="lbPrev" aria-label="Назад">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+      </button>
+      <span class="lb-arr-counter" id="lbArrCounter" aria-live="polite" aria-atomic="true"></span>
+      <button type="button" class="lb-arr-btn" id="lbNext" aria-label="Вперёд">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </button>
+    </div>
   </div>
 </div>
 
 <!-- Gallery lightbox -->
 <script>
 (function() {
-  var GALLERY_SRCS = [
-    '../img/meringue_roll_2.webp',
-    '../img/meringue_roll_3.webp',
-    '../img/meringue_roll_5.webp',
-    '../img/meringue_roll_4.webp',
-    '../img/meringue_roll_6.webp',
-  ];
-  var curIdx = 0;
-  var returnFocus = null;
-  var galleryItems = Array.prototype.slice.call(document.querySelectorAll('.gallery-item[data-src]'));
+  'use strict';
+  var tiles = Array.from(document.querySelectorAll('.gallery-item[data-src]'));
+  var overlay = document.getElementById('lbOverlay');
+  var box = document.getElementById('lbBox');
+  var close = document.getElementById('lbX');
+  var previous = document.getElementById('lbPrev');
+  var next = document.getElementById('lbNext');
+  var counter = document.getElementById('lbArrCounter');
+  var caption = document.getElementById('lbCaption');
+  var status = document.getElementById('lbStatus');
+  var retry = document.getElementById('lbRetry');
+  var current = 0;
+  var photo = null;
+  var opener = null;
+  var gesture = null;
+  var rootOverflow, bodyOverflow;
 
-  function setGalleryImage(img) {
-    if (!img) return;
-    img.src = GALLERY_SRCS[curIdx];
-    var source = galleryItems[curIdx] && galleryItems[curIdx].querySelector('img');
-    if (source && source.alt) img.alt = source.alt;
+  function discardPhoto() {
+    if (!photo) return;
+    photo.onload = photo.onerror = null;
+    photo.remove();
+    photo = null;
   }
 
-  function openGallery(idx, trigger) {
-    curIdx = idx;
-    var overlay = document.getElementById('lbOverlay');
-    var img = document.getElementById('lbImg');
-    var counter = document.getElementById('lbArrCounter');
-    var lbX = document.getElementById('lbX');
-    if (!overlay || !img) return;
-    returnFocus = trigger || document.activeElement;
-    setGalleryImage(img);
-    img.style.opacity = '1';
-    img.style.transform = 'scale(1)';
-    if (counter) counter.textContent = (curIdx + 1) + ' / ' + GALLERY_SRCS.length;
-    if (lbX) { lbX.style.opacity = '1'; lbX.style.pointerEvents = ''; }
-    overlay.style.display = 'block'; /* block — не flex, иначе webkit ломает stacking context дочерних absolute */
+  // Each pair has identical dimensions. Request the smaller file first.
+  function showPhoto(index) {
+    discardPhoto();
+    gesture = null;
+    current = (index + tiles.length) % tiles.length;
+    var tile = tiles[current];
+    if (document.activeElement === retry) close.focus();
+    retry.hidden = true;
+    caption.textContent = tile.dataset.caption;
+    counter.textContent = (current + 1) + ' / ' + tiles.length;
+    status.textContent = 'Загрузка фото…';
+
+    // Each selection owns its image. A late response cannot replace a newer slide.
+    var image = new Image();
+    photo = image;
+    image.id = 'lbImg';
+    image.alt = tile.querySelector('img').alt;
+    image.decoding = 'async';
+    var fallback = tile.dataset.fallback;
+    image.onload = function() {
+      if (photo !== image) return;
+      image.classList.add('lb-ready');
+      status.textContent = '';
+    };
+    image.onerror = function() {
+      if (photo !== image) return;
+      if (fallback) {
+        image.src = fallback;
+        fallback = '';
+        return;
+      }
+      discardPhoto();
+      status.textContent = 'Не удалось загрузить фото.';
+      retry.hidden = false;
+    };
+    box.appendChild(image);
+    image.src = tile.dataset.src;
+  }
+
+  function openGallery(index) {
+    opener = tiles[index];
+    rootOverflow = document.documentElement.style.overflow;
+    bodyOverflow = document.body.style.overflow;
+    document.documentElement.style.overflow = document.body.style.overflow = 'hidden';
     overlay.classList.add('active');
-    document.documentElement.style.overflow = 'hidden';
-    document.body.style.overflow = 'hidden';
-    window._galleryLbActive = true;
-    if (lbX) lbX.focus();
+    showPhoto(index);
+    close.focus();
   }
 
   function closeGallery() {
-    var overlay = document.getElementById('lbOverlay');
-    if (overlay) { overlay.classList.remove('active'); overlay.style.display = 'none'; }
-    document.documentElement.style.overflow = '';
-    document.body.style.overflow = '';
-    window._galleryLbActive = false;
-    if (returnFocus && typeof returnFocus.focus === 'function') returnFocus.focus();
-    returnFocus = null;
+    if (!opener) return;
+    discardPhoto();
+    gesture = null;
+    overlay.classList.remove('active');
+    document.documentElement.style.overflow = rootOverflow;
+    document.body.style.overflow = bodyOverflow;
+    opener.focus({ preventScroll: true });
+    opener = null;
   }
 
-  function navGallery(dir) {
-    if (!window._galleryLbActive) return;
-    curIdx = (curIdx + dir + GALLERY_SRCS.length) % GALLERY_SRCS.length;
-    var img = document.getElementById('lbImg');
-    var counter = document.getElementById('lbArrCounter');
-    if (img) { img.style.opacity='0'; setTimeout(function(){ setGalleryImage(img); img.style.opacity='1'; }, 150); }
-    if (counter) counter.textContent = (curIdx + 1) + ' / ' + GALLERY_SRCS.length;
-  }
-
-  // Click, Enter, and Space all open the same image; Space must not scroll the page.
-  galleryItems.forEach(function(item, idx) {
-    item.addEventListener('click', function() { openGallery(idx, item); });
+  tiles.forEach(function(tile, index) {
+    tile.addEventListener('click', function() { openGallery(index); });
   });
+  document.getElementById('lbBg').addEventListener('click', closeGallery);
+  close.addEventListener('click', closeGallery);
+  previous.addEventListener('click', function() { showPhoto(current - 1); });
+  next.addEventListener('click', function() { showPhoto(current + 1); });
+  retry.addEventListener('click', function() { showPhoto(current); });
 
-  // Prev/Next — intercept only when gallery is active
-  var lbPrev = document.getElementById('lbPrev');
-  var lbNext = document.getElementById('lbNext');
-  if (lbPrev) lbPrev.addEventListener('click', function(e) { if (window._galleryLbActive) { e.stopPropagation(); navGallery(-1); } }, true);
-  if (lbNext) lbNext.addEventListener('click', function(e) { if (window._galleryLbActive) { e.stopPropagation(); navGallery(1); } }, true);
-
-  // Close
-  var lbBg = document.getElementById('lbBg');
-  var lbBox = document.getElementById('lbBox');
-  var lbX2 = document.getElementById('lbX');
-  [lbBg, lbX2].forEach(function(el) { if (el) el.addEventListener('click', function() { if (window._galleryLbActive) closeGallery(); }); });
-  // [NM-5 FIXED] Was handling only Escape — added ArrowLeft/Right for desktop keyboard nav.
-  // Main page lightbox supports arrows; now meringue is consistent.
-  document.addEventListener('keydown', function(e) {
-    if (!window._galleryLbActive) return;
-    if (e.key === 'Escape') { e.preventDefault(); closeGallery(); return; }
-    if (e.key === 'ArrowRight') { e.preventDefault(); navGallery(1); return; }
-    if (e.key === 'ArrowLeft') { e.preventDefault(); navGallery(-1); return; }
-    if (e.key === 'Tab') {
-      var overlay = document.getElementById('lbOverlay');
-      var focusable = overlay ? Array.prototype.slice.call(overlay.querySelectorAll('button:not([disabled])')) : [];
-      if (!focusable.length) return;
-      var first = focusable[0];
-      var last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  overlay.addEventListener('keydown', function(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape') { e.preventDefault(); closeGallery(); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); showPhoto(current + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); showPhoto(current - 1); }
+    else if (e.key === 'Tab') {
+      if (e.shiftKey && document.activeElement === close) { e.preventDefault(); next.focus(); }
+      else if (!e.shiftKey && document.activeElement === next) { e.preventDefault(); close.focus(); }
     }
   });
 
-  // Swipe on mobile
-  var sx = 0;
-  var overlay2 = document.getElementById('lbOverlay');
-  if (overlay2) {
-    overlay2.addEventListener('touchstart', function(e) { sx = e.touches[0].clientX; }, { passive: true });
-    overlay2.addEventListener('touchend', function(e) {
-      if (!window._galleryLbActive) return;
-      var dx = e.changedTouches[0].clientX - sx;
-      if (Math.abs(dx) > 50) navGallery(dx < 0 ? 1 : -1);
-    }, { passive: true });
-  }
+  // One-finger horizontal swipes only. Let the browser handle pinch zoom.
+  overlay.addEventListener('touchstart', function(e) {
+    gesture = e.touches.length === 1 && e.target === photo ? e.touches[0] : null;
+  }, { passive: true });
+  overlay.addEventListener('touchcancel', function() { gesture = null; }, { passive: true });
+  overlay.addEventListener('touchend', function(e) {
+    var start = gesture;
+    gesture = null;
+    if (!start || e.touches.length || e.changedTouches.length !== 1) return;
+    var end = e.changedTouches[0];
+    var dx = end.clientX - start.clientX;
+    if (end.identifier === start.identifier && Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(end.clientY - start.clientY)) {
+      showPhoto(current + (dx < 0 ? 1 : -1));
+    }
+  }, { passive: true });
 })();
 </script>
 
