@@ -699,15 +699,9 @@ test.describe('gallery lightbox with missing or late CDN assets', () => {
 
   test('gallery can close an active video and reopen without CDN', async ({ page }) => {
 
-    /* Контракт этого теста — про лайтбокс и его медиа, а не про движение.
-       Без reduce сетка из 44 карточек одновременно декодирует до трёх видео
-       (MAX_PLAYING), и на WebKit в CI главный поток не успевает отдать два
-       кадра подряд: Playwright навсегда остаётся в «waiting for element to be
-       visible, enabled and stable» на первом же клике по карточке (реальный
-       лог прогона 44820166175). С reduce IntersectionObserver сетки видео не
-       запускает (js/gallery/main.js:281), лайтбокс по-прежнему вызывает play()
-       сам — проверяемые утверждения не меняются. */
-    await page.emulateMedia({ reducedMotion: 'reduce' });
+    // Exercise the real autoplay path. Reduced motion would disable grid
+    // playback and CSS transitions, hiding the close/reopen regression.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
     const errors = [];
     const diagnostic = { crashed: false };
     const imageRequests = new Map();
