@@ -1551,13 +1551,12 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       var recovery = document.getElementById('wedDateRecovery');
       var recoveryText = document.getElementById('wedDateRecoveryText');
       var hint = document.getElementById('wedDateHint');
-      var dateHint = hint.textContent;
       var retryUrl = '';
       function resetRecovery() {
         retryUrl = '';
         recovery.hidden = true;
         recoveryText.value = '';
-        hint.textContent = dateHint;
+        hint.textContent = 'Откроется WhatsApp. Добавим дату в сообщение, если выберете её. Если WhatsApp недоступен, выберите Telegram или MAX ниже.';
       }
       function tryOpenDate(url) {
         var popup = null;
