@@ -905,7 +905,7 @@ test.describe('premium media blocks', () => {
   test('wedding tasting is informative and shares one contact funnel with the wedding brief', async ({ page }) => {
     await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
     const section=page.locator('#wedTasting');
-    const link=section.getByRole('link',{name:/указать дегустацию в брифе/i});
+    const link=section.getByRole('link',{name:/добавить дегустацию в заявку/i});
     await expect(section).toContainText(/по запросу|при обращении/i);
     await expect(section).toContainText('стоимость');
     await expect(section).toContainText('сроки');
@@ -2952,8 +2952,10 @@ test('wedding clipboard success invalidates after change and in-flight copy cann
   await copy.click(); // a second gesture must not issue a competing write
   expect(await page.evaluate(()=>window.__copyPending.length)).toBe(1);
   await expect(page.locator('#wedBriefCopyStatus')).toContainText('Копирование ещё выполняется');
+  await page.locator('#wedBrief .btn-hero-max').click();
   await page.evaluate(()=>window.__copyPending.shift()());
-  await expect(page.locator('#wedBriefCopyStatus')).toContainText('Текст скопирован');
+  await expect(page.locator('#wedBriefOpen')).toHaveText('Открыть MAX');
+  await expect(page.locator('#wedBriefCopyStatus')).toHaveText('Текст скопирован. Теперь откройте MAX.');
   await page.locator('.wed-collection-card a[data-wed-style]').nth(0).click();
   const updated=await field.inputValue();
   expect(updated).not.toBe(original);
@@ -2972,6 +2974,106 @@ test('wedding clipboard success invalidates after change and in-flight copy cann
   await expect(page.locator('#wedBriefCopyStatus')).toContainText('Текст скопирован');
   expect(await page.evaluate(()=>window.__copyWrites.at(-1))).toBe(latest);
   expect((await page.evaluate(()=>window.__copyWrites)).length).toBe(3);
+});
+
+test('wedding date retry cannot reopen a blocked draft with yesterday’s date', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-08-28T20:59:59Z'));
+  await page.goto('/svadebnye-torty/');
+  await page.evaluate(() => {
+    window.weddingOpens = [];
+    window.open = url => { window.weddingOpens.push(url); return null; };
+  });
+  const date = page.locator('#wedDate');
+  await date.fill('2027-08-28');
+  await date.evaluate(input => input.form.requestSubmit());
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue(/28 августа/);
+  await page.clock.setFixedTime(new Date('2027-08-28T21:00:01Z'));
+  await page.locator('#wedDateFallback').click();
+  await expect(page.locator('#wedDateRecovery')).toBeHidden();
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue('');
+  await expect(date).toHaveAttribute('min', '2027-08-29');
+  expect(await page.evaluate(() => window.weddingOpens)).toHaveLength(1);
+});
+
+test('wedding brief drops an expired date on the next handoff after midnight', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-08-28T20:59:59Z'));
+  await page.goto('/svadebnye-torty/');
+  await page.locator('#wedDate').fill('2027-08-28');
+  await page.locator('[data-wed-style]').first().click();
+  await page.locator('#wedBrief .btn-hero-tg').click();
+  const draft = page.locator('#wedBriefExportText');
+  await expect(draft).toHaveValue(/28 августа/);
+  await page.clock.setFixedTime(new Date('2027-08-28T21:00:01Z'));
+  await page.locator('#wedBrief .btn-hero-max').click();
+  await expect(page.locator('#wedSelectedDate')).toBeHidden();
+  await expect(draft).toHaveValue(/Дата свадьбы: ___/);
+  await expect(draft).toHaveValue(/Pure Ivory/);
+  expect(new URL(await weddingWhatsAppUrl(page)).searchParams.get('text')).toBe(await draft.inputValue());
+});
+
+test('wedding brief lets guests review and remove only the details they chose', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => { window.open = () => null; });
+  await page.goto('/svadebnye-torty/');
+  const choices = page.locator('#wedBrief .wed-choices');
+  const draft = page.locator('#wedBriefExportText');
+  const date = page.locator('#wedDate');
+  const channels = page.locator('#wedBrief .wed-contact-links a');
+  const links = () => channels.evaluateAll(items => items.map(link => link.href));
+  const original = await links();
+  await expect(choices).toBeHidden();
+  await page.locator('#wedMore').click();
+  await expect(choices).toBeHidden();
+  await page.locator('#wedIncludeGuests').check();
+  await date.fill('2099-08-28');
+  await page.locator('[data-wed-style]').nth(2).click();
+  await page.locator('.wed-tasting-link').click();
+  await expect(choices).toHaveClass(/ym-hide-content/);
+  await expect(choices.locator('li:visible')).toHaveCount(4);
+  await expect(choices).toContainText('28 августа 2099');
+  await expect(choices).toContainText('55');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 740], [1440, 900], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator('.wed-tasting-link').click();
+    await expect.poll(() => choices.evaluate(list => {
+      const header = document.querySelector('.wed-header').getBoundingClientRect();
+      return [...list.querySelectorAll('button'), ...document.querySelectorAll('#wedBrief .wed-contact-links a')].every(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.top >= header.bottom - 1 && rect.bottom <= innerHeight && rect.width >= 44 &&
+          rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth && el.parentElement.scrollWidth <= el.parentElement.clientWidth + 1;
+      });
+    }), { message: 'wedding choices and contacts at ' + width }).toBe(true);
+  }
+  await page.locator('#wedBrief .btn-hero-tg').click();
+  await expect(page.locator('#wedBriefCopy')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#wedBriefOpen')).toBeInViewport({ ratio: 1 });
+  await expect(draft).toHaveValue(/Modern Sculptural/);
+  await date.evaluate(input => input.form.requestSubmit());
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue(/2099/);
+  await choices.getByRole('button', { name: 'Убрать стиль из заявки' }).press('Enter');
+  const tasting = choices.getByRole('button', { name: 'Убрать дегустацию из заявки' });
+  await expect(tasting).toBeFocused();
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue('');
+  await expect(draft).not.toHaveValue(/Modern Sculptural/);
+  await expect(draft).toHaveValue(/дегустационный сет/);
+  await choices.getByRole('button', { name: 'Убрать дату из заявки' }).click();
+  await expect(date).toHaveValue('');
+  await expect(draft).toHaveValue(/Дата свадьбы: ___/);
+  await expect(draft).toHaveValue(/Гостей: 55/);
+  await page.locator('#wedBrief .btn-hero-max').click();
+  expect(new URL(await weddingWhatsAppUrl(page)).searchParams.get('text')).toBe(await draft.inputValue());
+  await tasting.click();
+  await expect(draft).not.toHaveValue(/дегустац/);
+  await expect(page.locator('.wed-brief-helper')).toContainText('Нужна дегустация');
+  await choices.getByRole('button', { name: 'Убрать число гостей из заявки' }).click();
+  await expect(page.locator('#wedGuests')).toHaveValue('55');
+  await expect(page.locator('#wedIncludeGuests')).not.toBeChecked();
+  await expect(draft).toHaveValue(/Гостей: ___/);
+  await expect(choices).toBeHidden();
+  await expect(page.locator('#wedBriefExport')).toBeHidden();
+  await expect(page.locator('#wedBrief .btn-hero-wa')).toBeFocused();
+  expect(await links()).toEqual(original);
 });
 
 test('wedding private draft stays out of links and blocked WhatsApp offers full recovery', async ({page}) => {
@@ -3407,6 +3509,29 @@ test('meringue quick links reach the photos, ingredients and delivery below the 
       const top = document.getElementById(id).getBoundingClientRect().top;
       return top >= document.querySelector('.site-hdr').getBoundingClientRect().bottom - 1 && top < innerHeight / 2;
     }, id)).toBe(true);
+  }
+});
+
+test('roll order from the price section keeps price, messengers and phone in view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/meringue-roll/');
+  await page.evaluate(() => document.fonts.ready);
+  const shortcut = page.locator('.split-order');
+  await expect(shortcut).toHaveAttribute('href', '#order');
+  await expect(page.locator('#order .price-card-num')).toHaveText('2 800 ₽');
+  await expect(page.locator('#order a')).toHaveCount(4);
+  for (const [width, height] of [[390, 844], [844, 390], [667, 375], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await shortcut.click();
+    await expect(page).toHaveURL(/#order$/);
+    await expect.poll(() => page.evaluate(() => {
+      const header = document.querySelector('.site-hdr').getBoundingClientRect().bottom;
+      return [...document.querySelectorAll('#order a, #order .price-card-num')].every(el => {
+        const rect = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return rect.top >= header - 1 && rect.bottom <= innerHeight && el.contains(hit) && el.scrollWidth <= el.clientWidth + 1;
+      });
+    }), { message: 'order controls at ' + width }).toBe(true);
   }
 });
 

@@ -667,6 +667,13 @@
       padding: clamp(40px, 4vw, 72px) clamp(24px, 4vw, 72px);
     }
     .split-text--light { background: var(--surface); }
+    .split-order {
+      display: inline-flex; align-items: center; gap: 12px; align-self: flex-start;
+      min-height: 48px; margin-top: 12px; color: var(--gold-ink); font-weight: 500;
+      text-underline-offset: 5px; text-decoration-thickness: 1px;
+    }
+    .split-order:hover { text-decoration-thickness: 2px; }
+    .split-order:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 
     /* Each cutout has its own column, including with larger text or a tall tablet. */
     .split-heading {
@@ -908,20 +915,39 @@
       position: relative;
       overflow: hidden;
     }
-    .order-inner { max-width: 720px; margin: 0 auto; text-align: center; }
-    .price-card {
-      display: grid;
-      gap: 10px;
-      max-width: 510px;
-      margin: 24px auto;
-      padding: 24px;
-      background: rgba(255,255,255,.025);
-      border: 1px solid rgba(201,147,74,.25);
-      border-radius: 16px;
+    .order-inner {
+      max-width: 1030px; margin: 0 auto; text-align: center;
+      display: grid; grid-template-columns: 2fr 3fr; align-items: center; gap: 0 clamp(24px, 5vw, 82px);
     }
-    .price-card-label { color: var(--gold-ink); font-size: 16px; font-weight: 500; }
-    .price-card-num { font: 600 54px/1.1 var(--serif); color: var(--gold-ink); }
-    .price-card-note { font-size: 15px; color: var(--text); font-weight: 400; }
+    .order-inner .sec-title { margin-bottom: 12px; text-wrap: balance; }
+    .order-inner .sec-body {
+      max-width: 420px; margin: 0 auto 22px;
+      font: 400 16px/1.5 var(--sans); text-wrap: balance;
+    }
+    .order-inner .order-btns { width: 100%; }
+    .order-hours {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 3px 20px;
+      color: var(--warm); font: 400 14px/1.5 var(--sans); font-variant-numeric: tabular-nums;
+    }
+    .price-card {
+      grid-column: 1; grid-row: 1 / 4; align-self: stretch;
+      display: grid; align-content: center; gap: 12px;
+      padding: clamp(20px, 3vw, 44px) 16px;
+      background: rgba(255,255,255,.025);
+      border: 1px solid rgba(201,147,74,.32); border-radius: 16px;
+    }
+    .price-card-label { color: var(--text); font: 500 17px/1.35 var(--sans); text-wrap: balance; }
+    .price-card-num { font: 600 clamp(46px, 5vw, 68px)/1 var(--serif); color: var(--gold-ink); }
+    .price-card-note { font: 400 15px/1.5 var(--sans); color: var(--warm); text-wrap: balance; }
+
+    @media (min-width: 640px) and (max-height: 540px) {
+      #order { padding: 20px max(16px, env(safe-area-inset-right)) 22px max(16px, env(safe-area-inset-left)); }
+      #order .order-inner { grid-template-columns: 2fr minmax(320px,3fr); gap: 0 16px; max-width: 1020px; }
+      #order .price-card { grid-area: 1 / 1 / 4; padding: 12px; gap: 8px; margin: 0; }
+      .order-inner .sec-title { font-size: 30px; margin-bottom: 6px; }
+      .order-inner .sec-body { font-size: 14px; margin-bottom: 12px; }
+      .order-inner .btn-ghost, .order-inner .btn-primary { min-height: 44px; font-size: 14px; gap: 4px; padding: 8px 3px; }
+    }
 
     .brand-premium {
       font-style: italic;
@@ -1326,8 +1352,9 @@
       .site-footer { padding: 48px 20px calc(48px + env(safe-area-inset-bottom)); }
       .footer-bottom { flex-direction: column; gap: 12px; text-align: center; }
 
-      .price-card { padding: 20px 12px; margin: 18px auto; }
-      .price-card-num { font-size: 46px; }
+      .order-inner { grid-template-columns: minmax(0, 1fr); max-width: 510px; }
+      .price-card { grid-area: auto; padding: 18px 12px; margin-bottom: 18px; gap: 8px; }
+      .order-hours { margin-top: 4px; gap: 3px 14px; }
       .order-section { padding-top: 32px; padding-bottom: 42px; }
       .hdr-order { min-height: 44px; padding-block: 12px; }
 
@@ -1820,6 +1847,7 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
         <div class="ingredient-desc">по согласованию</div>
       </div>
     </div>
+    <a class="split-order" href="#order">Уточнить дату и заказать <svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 1v14M2 9l6 6 6-6"/></svg></a>
   </div>
 </div>
 
@@ -1916,18 +1944,16 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 </section>
 
 <!-- ORDER -->
-<section class="order-section" id="order">
+<section class="order-section" id="order" aria-labelledby="orderTitle">
   <div class="order-inner">
-    <span class="sec-label reveal" style="text-align:center;display:inline-block;transition:color 0.4s,letter-spacing 0.4s,text-shadow 0.4s;cursor:default;" onmouseenter="this.style.color='#e8b87a';this.style.letterSpacing='0.4em';this.style.textShadow='0 0 16px rgba(201,147,74,0.2)'" onmouseleave="this.style.color='';this.style.letterSpacing='';this.style.textShadow=''">Оформить заказ</span>
-    <h2 class="sec-title reveal rd1" style="text-align:center;"><span class="ht-word">Готовы</span> <em>заказать?</em></h2>
-    <p class="sec-body wave-text reveal rd2" style="text-align:center;max-width:440px;margin:0 auto 0;">
-      Напишите, когда нужен рулет. Согласуем дату, самовывоз или доставку по Петербургу и области.
-    </p>
-
+    <div class="reveal">
+      <h2 class="sec-title" id="orderTitle">Заказать <em>рулет</em></h2>
+      <p class="sec-body">Напишите, на какой день нужен рулет. Согласуем время самовывоза или доставки по Петербургу и области.</p>
+    </div>
     <div class="price-card reveal rd2">
       <div class="price-card-label">Меренговый рулет с малиной</div>
-      <div class="price-card-num">2 800 ₽</div>
-      <div class="price-card-note">1 100 г · примерно 6–8 порций</div>
+      <div class="price-card-num">2&nbsp;800&nbsp;₽</div>
+      <div class="price-card-note">1&nbsp;100&nbsp;г · примерно 6–8&nbsp;порций</div>
     </div>
 
     <div class="order-btns reveal rd3">
@@ -1949,8 +1975,8 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
         +7&nbsp;911&nbsp;903&nbsp;88&nbsp;86
       </a>
     </div>
-    <p style="margin-top:20px;font-size:12px;color:var(--muted);text-align:center;" class="wave-text reveal">
-      Срок заказа согласуем · Пн, 10:00–22:00 · Вт–Сб, 10:00–21:00
+    <p class="order-hours">
+      <span>Пн, 10:00–22:00</span><span>Вт–Сб, 10:00–21:00</span>
     </p>
   </div>
 </section>
