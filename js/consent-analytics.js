@@ -61,16 +61,47 @@
     style.id = 'milovi-consent-fallback';
     style.textContent = '' +
       '.mc-consent-trigger{appearance:none;border:0;border-bottom:1px solid rgba(180,130,70,.35);padding:3px 0;background:transparent;color:inherit;font:400 12px/1.35 Jost,system-ui,sans-serif;cursor:pointer}' +
-      '.mc-consent-overlay{--mc-consent-surface:#fffaf3;--mc-consent-surface-2:#f6ecde;--mc-consent-ink:#332218;--mc-consent-muted:#75614f;--mc-consent-border:rgba(143,94,48,.22);--mc-consent-accent:#895522;position:fixed;z-index:2147483000;inset:0;display:grid;place-items:center;box-sizing:border-box;padding:max(18px,env(safe-area-inset-top,0px)) max(18px,env(safe-area-inset-right,0px)) max(18px,env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));background:rgba(17,10,6,.52);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .24s ease,visibility .24s ease}' +
-      'html[data-theme="dark"] .mc-consent-overlay{--mc-consent-surface:#1d130c;--mc-consent-surface-2:#130d08;--mc-consent-ink:#f5e7d3;--mc-consent-muted:#c9ad89;--mc-consent-border:rgba(231,197,151,.19);--mc-consent-accent:#dfb272}' +
-      '.mc-consent-overlay[hidden]{display:none!important}.mc-consent-overlay.is-open{opacity:1;visibility:visible;pointer-events:auto}' +
-      '.mc-consent-dialog{position:relative;box-sizing:border-box;width:min(570px,100%);max-height:min(760px,calc(100dvh - 36px));overflow:auto;padding:30px;border:1px solid var(--mc-consent-border);border-radius:26px;background:linear-gradient(150deg,var(--mc-consent-surface),var(--mc-consent-surface-2));color:var(--mc-consent-ink);box-shadow:0 34px 100px rgba(0,0,0,.35);transform:translateY(14px) scale(.985);opacity:0;transition:transform .28s cubic-bezier(.22,1,.36,1),opacity .22s ease}' +
-      '.mc-consent-overlay.is-open .mc-consent-dialog{transform:none;opacity:1}.mc-consent-close{position:absolute;top:16px;right:16px;width:38px;height:38px;border:1px solid var(--mc-consent-border);border-radius:50%;background:transparent;color:var(--mc-consent-muted);font:400 20px/1 system-ui;cursor:pointer}' +
-      '.mc-consent-eyebrow{margin:0 54px 10px 0;color:var(--mc-consent-accent);font:500 10px/1.2 Jost,system-ui,sans-serif;letter-spacing:.19em;text-transform:uppercase}.mc-consent-title{margin:0 54px 12px 0;color:var(--mc-consent-ink);font:500 clamp(26px,4vw,34px)/1.08 "Cormorant Garamond",Georgia,serif}.mc-consent-text{margin:0;color:var(--mc-consent-muted);font:400 14px/1.68 Jost,system-ui,sans-serif}.mc-consent-text a{color:var(--mc-consent-accent)}' +
-      '.mc-consent-status{display:flex;justify-content:space-between;gap:14px;margin:22px 0 0;padding:14px 16px;border:1px solid var(--mc-consent-border);border-radius:16px}.mc-consent-status-label,.mc-consent-status-value{font:400 12px/1.35 Jost,system-ui,sans-serif}.mc-consent-status-value{color:var(--mc-consent-ink);font-weight:500;text-align:right}.mc-consent-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}.mc-consent-button{min-height:48px;padding:12px 16px;border:1px solid var(--mc-consent-border);border-radius:999px;font:500 13px/1.2 Jost,system-ui,sans-serif;cursor:pointer}.mc-consent-button--deny{background:transparent;color:var(--mc-consent-ink)}.mc-consent-button--allow{border-color:transparent;background:linear-gradient(135deg,#895522,#9b642f);color:#fffaf2}' +
-      'body.mc-consent-open{overflow:hidden}.mc-consent-handle{display:none}' +
-      '@media(max-width:768px){.mc-consent-overlay{place-items:end center;padding:max(18px,env(safe-area-inset-top,0px)) 0 0}.mc-consent-dialog{width:100%;max-width:none;max-height:calc(100dvh - max(18px,env(safe-area-inset-top,0px)));margin:0;padding:30px 20px calc(20px + env(safe-area-inset-bottom,0px));border-left:0;border-right:0;border-bottom:0;border-radius:26px 26px 0 0;transform:translateY(100%)}.mc-consent-overlay.is-open .mc-consent-dialog{transform:translateY(0)}.mc-consent-handle{display:block;width:44px;height:5px;margin:-16px auto 18px;border-radius:999px;background:rgba(180,130,70,.38)}.mc-consent-title{font-size:clamp(28px,8vw,34px)}.mc-consent-text{font-size:13.5px;line-height:1.62}.mc-consent-status{align-items:flex-start;margin-top:18px}.mc-consent-actions{grid-template-columns:1fr;gap:9px;margin-top:16px}.mc-consent-button{width:100%;min-height:50px}body.mc-consent-open #mcNav,body.mc-consent-open .mc-nav{visibility:hidden;pointer-events:none}}' +
-      '@media(prefers-reduced-motion:reduce){.mc-consent-overlay,.mc-consent-dialog{transition:none}}';
+      '.mc-consent-overlay{--mc-consent-surface:#fffaf3;--mc-consent-surface-2:#f8efe2;--mc-consent-ink:#332218;--mc-consent-muted:#6f5c4d;--mc-consent-border:#ddcaaf;--mc-consent-edge:#a6835e;--mc-consent-accent:#86521d;position:fixed;z-index:2147483000;inset:0;display:grid;place-items:center;box-sizing:border-box;padding:max(18px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));background:rgba(17,10,6,.48);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s ease,visibility .2s ease;}' +
+      'html[data-theme="dark"] .mc-consent-overlay{--mc-consent-surface:#1e1712;--mc-consent-surface-2:#2b2119;--mc-consent-ink:#f8ebd9;--mc-consent-muted:#d1bda5;--mc-consent-border:#52412f;--mc-consent-edge:#967754;--mc-consent-accent:#e5bc86;background:rgba(4,3,2,.64);}' +
+      '.mc-consent-overlay[hidden]{display:none !important;}' +
+      '.mc-consent-overlay.is-open{opacity:1;visibility:visible;pointer-events:auto;}' +
+      '.mc-consent-dialog{position:relative;box-sizing:border-box;width:min(556px,100%);max-height:calc(100dvh - max(18px,env(safe-area-inset-top)) - max(18px,env(safe-area-inset-bottom)));overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;padding:30px 32px;border:1px solid var(--mc-consent-border);border-radius:24px;background:var(--mc-consent-surface);color:var(--mc-consent-ink);box-shadow:0 20px 72px rgba(0,0,0,.24);transform:translateY(8px);opacity:0;transition:transform .23s cubic-bezier(.22,1,.36,1),opacity .2s ease;}' +
+      '.mc-consent-overlay.is-open .mc-consent-dialog{transform:none;opacity:1;}' +
+      '.mc-consent-close{position:absolute;top:15px;right:max(16px,env(safe-area-inset-right));box-sizing:border-box;width:44px;height:44px;padding:0;display:grid;place-items:center;border:0;border-radius:50%;background:transparent;color:var(--mc-consent-muted);cursor:pointer;}' +
+      '.mc-consent-dialog .mc-consent-close:focus-visible,.mc-consent-dialog .mc-consent-button:focus-visible,.mc-consent-dialog a:focus-visible{outline:2px solid var(--mc-consent-accent);outline-offset:2px;}' +
+      '.mc-consent-dialog .mc-consent-close:focus-visible{outline-offset:-4px;}' +
+      '.mc-consent-eyebrow{display:flex;align-items:center;gap:8px;margin:0 46px 8px 0;color:var(--mc-consent-accent);font:500 11px/1.3 Jost,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;}' +
+      '.mc-consent-eyebrow svg{flex:none;}' +
+      '.mc-consent-title{margin:0 0 12px;color:var(--mc-consent-ink);font:600 clamp(28px,4vw,35px)/1.08 "Cormorant Garamond",Georgia,serif;letter-spacing:-.015em;}' +
+      '.mc-consent-text{margin:0;color:var(--mc-consent-muted);font:400 15px/1.55 Jost,system-ui,sans-serif;text-wrap:pretty;}' +
+      '.mc-consent-text a{color:var(--mc-consent-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;}' +
+      '.mc-consent-status{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;margin:20px 0 0;padding:15px 0 0;border-top:1px solid var(--mc-consent-border);}' +
+      '.mc-consent-status-label{color:var(--mc-consent-muted);font:400 13px/1.4 Jost,system-ui,sans-serif;}' +
+      '.mc-consent-status-value{color:var(--mc-consent-ink);font:500 13px/1.4 Jost,system-ui,sans-serif;}' +
+      '.mc-consent-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:16px;}' +
+      '.mc-consent-button{min-height:48px;padding:10px 12px;border:1px solid var(--mc-consent-edge);border-radius:14px;background:linear-gradient(180deg,var(--mc-consent-surface),var(--mc-consent-surface-2));color:var(--mc-consent-ink);font:500 14px/1.25 Jost,system-ui,sans-serif;letter-spacing:.01em;cursor:pointer;transition:border-color .16s ease,color .16s ease;}' +
+      '.mc-consent-button.is-selected{border-color:var(--mc-consent-accent);}' +
+      '.mc-consent-button:active{background:var(--mc-consent-surface-2);}' +
+      '@media (hover:hover) and (pointer:fine){.mc-consent-close:hover{background:var(--mc-consent-surface-2);color:var(--mc-consent-ink);}' +
+      '.mc-consent-button:hover{border-color:var(--mc-consent-accent);color:var(--mc-consent-accent);background:var(--mc-consent-surface-2);}' +
+      '}' +
+      '@media (forced-colors:active){.mc-consent-dialog:is(a,button):focus-visible{outline-color:Highlight;}' +
+      '}' +
+      'body.mc-consent-open{overflow:hidden;}' +
+      '@media(max-width:768px){.mc-consent-overlay{place-items:end center;padding:max(18px,env(safe-area-inset-top,0px)) 0 0;}' +
+      '.mc-consent-overlay .mc-consent-dialog{width:100%;max-width:none;max-height:calc(100dvh - max(18px,env(safe-area-inset-top,0px)));margin:0;padding:24px max(20px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));border:0;border-top:1px solid var(--mc-consent-border);border-radius:24px 24px 0 0;}' +
+      '.mc-consent-close{top:10px;right:max(10px,env(safe-area-inset-right));}' +
+      '.mc-consent-title{font-size:clamp(27px,8vw,33px);}' +
+      '.mc-consent-text{font-size:14.5px;}' +
+      '.mc-consent-status{margin-top:16px;padding-top:12px;}' +
+      '.mc-consent-actions{gap:10px;margin-top:14px;}' +
+      '.mc-consent-button{width:100%;min-height:50px;}' +
+      'body.mc-consent-open #mcNav,body.mc-consent-open .mc-nav{visibility:hidden;pointer-events:none;}' +
+      '}' +
+      '@media (max-width:430px){.mc-consent-actions{grid-template-columns:minmax(0,1fr);}' +
+      '}' +
+      '@media (prefers-reduced-motion:reduce){.mc-consent-overlay,.mc-consent-dialog,.mc-consent-button{transition:none;}' +
+      '}';
     document.head.appendChild(style);
     // If the normal CSS arrives after fallback activation, let the canonical
     // stylesheet take over without leaving competing fallback declarations.
@@ -456,9 +487,8 @@
     overlay.hidden = true;
     overlay.innerHTML = '' +
       '<section class="mc-consent-dialog" id="mc-consent-dialog" role="dialog" aria-modal="true" aria-labelledby="mc-consent-title" aria-describedby="mc-consent-description">' +
-        '<div class="mc-consent-handle" aria-hidden="true"></div>' +
-        '<button class="mc-consent-close" type="button" aria-label="Закрыть настройки конфиденциальности">×</button>' +
-        '<p class="mc-consent-eyebrow">Конфиденциальность</p>' +
+        '<button class="mc-consent-close" type="button" aria-label="Закрыть настройки конфиденциальности"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M4.5 4.5l11 11m0-11l-11 11"/></svg></button>' +
+        '<p class="mc-consent-eyebrow"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true" focusable="false"><rect x="4.5" y="10" width="15" height="11" rx="3"/><path d="M7.5 10V7a4.5 4.5 0 0 1 9 0v3M12 14.5v2.25"/></svg>Конфиденциальность</p>' +
         '<h2 class="mc-consent-title" id="mc-consent-title">Настройки аналитики</h2>' +
         '<p class="mc-consent-text" id="mc-consent-description">Сайт полностью работает без аналитики. Google Analytics и Яндекс.Метрика подключаются только после разрешения и помогают понять, какие разделы удобны и как быстро загружаются страницы. Подробнее — в <a href="/privacy/">политике конфиденциальности</a>.</p>' +
         '<div class="mc-consent-status" aria-live="polite"><span class="mc-consent-status-label">Текущее состояние</span><strong class="mc-consent-status-value"></strong></div>' +
