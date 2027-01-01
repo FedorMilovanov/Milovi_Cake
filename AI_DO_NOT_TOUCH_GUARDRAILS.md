@@ -111,7 +111,7 @@ npm run audit:pages
 
 `npm run qa` включает статические аудиты и все браузерные тесты Playwright; перед его запуском должны быть установлены зависимости проекта и Chromium для Playwright. В CI для сборки и проверки кандидата задаётся один и тот же `RELEASE_SHA`. Локальный `_site/` генерируется заново и не должен попадать в Git.
 
-При изменении версионируемого CSS/JS ассета — поднять `?v=` **только для изменённого файла** во всех HTML/ESM-потребителях и для этого же файла в `sw.js` (`PRECACHE`). `CACHE_NAME` обновлять при изменении семантики Service Worker. Разные неизменённые assets могут сохранять разные revisions. Выполнить `npm run audit:release`; см. `AGENTS.md` §6.2. При изменении `prigorody/_template.html` или `prigorody/_cities.csv` запустить:
+При изменении версионируемого CSS/JS ассета — поднять `?v=` **только для изменённого файла** во всех HTML/ESM-потребителях и для этого же файла в `sw.js` (`PRECACHE`). `CACHE_NAME` обновлять при изменении семантики Service Worker. Разные неизменённые assets могут сохранять разные revisions. Выполнить `npm run audit:release`; см. [§6.2 инструкции агента](docs/AGENT-PRACTICE.md#62-asset-cache-bust). При изменении `prigorody/_template.html` или `prigorody/_cities.csv` запустить:
 ```bash
 python3 prigorody/build.py
 python3 scripts/sync_prigorody_sitemap.py
