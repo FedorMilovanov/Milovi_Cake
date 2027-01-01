@@ -1591,15 +1591,16 @@ with R.section("18b. File Hygiene Guards"):
     # ── Build a single haystack of all textual referenceable content ─────
     referenceable_exts = {
         ".html", ".css", ".js", ".cjs", ".mjs", ".json",
-        ".xml", ".txt", ".md", ".py", ".svg", ".yml", ".yaml",
+        ".xml", ".txt", ".py", ".svg", ".yml", ".yaml",
     }
     haystack_parts = []
+    # Markdown-отчёты и материалы docs/ цитируют старые имена файлов.
     # Каталог audit/ может содержать наши же auto-generated отчёты,
     # которые цитируют имена файлов. Это даёт false-positive «файл
     # упоминается». Исключаем его явно.
     audit_dir = (ROOT / "audit").resolve()
     for p in ROOT.rglob("*"):
-        if is_excluded_path(p) or not p.is_file():
+        if is_excluded_path(p) or not p.is_file() or (ROOT / "docs") in p.parents:
             continue
         try:
             if audit_dir in p.resolve().parents:

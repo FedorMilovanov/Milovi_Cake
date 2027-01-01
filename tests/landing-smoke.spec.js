@@ -470,7 +470,7 @@ test.describe('premium media blocks', () => {
     await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
     const card = page.locator('#wedStyles .lp-card').nth(2);
     await expect(card).toContainText('Визуализация оформления');
-    await expect(card).toContainText('меренговые рулеты');
+    await expect(card.getByRole('link', { name: 'меренговые рулеты' })).toHaveAttribute('href', '/meringue-roll/');
     await expect(card).toContainText('Павлова');
     await expect(card).toContainText('художественный вариант свадебной подачи');
     await expect(card.locator('img')).toHaveAttribute('src', '/img/wedding-cupcakes-styled.webp');
@@ -516,6 +516,9 @@ test.describe('premium media blocks', () => {
       const photo = page.locator('.wed-proof-cake-visual img');
       await photo.scrollIntoViewIfNeeded();
       await expect.poll(() => photo.evaluate((img) => img.currentSrc)).toContain('/img/gallery/gallery-11-mobile.avif');
+      const repeat = page.locator('#wedStyles img').first();
+      await repeat.scrollIntoViewIfNeeded();
+      await expect.poll(() => repeat.evaluate(img => img.currentSrc)).toBe(await photo.evaluate(img => img.currentSrc));
       const layout = await page.evaluate(() => {
         const video = document.querySelector('.wed-proof-video-frame video');
         const rect = video.getBoundingClientRect();
@@ -812,16 +815,23 @@ test.describe('premium media blocks', () => {
     await expect.poll(() => cards.nth(1).locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     const portrait = await cards.nth(1).locator('img').evaluate((img) => img.naturalHeight > img.naturalWidth);
     expect(portrait).toBe(true);
-    for (const width of [320, 390, 561, 768, 900, 1440]) {
+    for (const width of [320, 390, 560, 561, 768, 860, 900, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       const layout = await page.evaluate(() => ({
+        cake: document.querySelectorAll('#wedStyles .lp-card img')[1].getBoundingClientRect().toJSON(),
+        prices: [...document.querySelectorAll('#wedStyles .lp-card strong')].map(el => el.getBoundingClientRect().top),
+        formats: [...document.querySelectorAll('#wedStyles .lp-card')].map(el => el.scrollWidth - el.clientWidth),
         photos: [...document.querySelectorAll('#wedStyles .lp-card img')]
           .map((img) => img.getBoundingClientRect().height),
         labelSize: parseFloat(getComputedStyle(document.querySelector('.wed-collection-index')).fontSize),
         columns: getComputedStyle(document.querySelector('.wed-collection-grid')).gridTemplateColumns.split(' ').length,
         overflow: document.documentElement.scrollWidth - innerWidth,
       }));
-      expect(layout.photos.every((height) => height <= 480 && Math.abs(height - layout.photos[0]) < 1)).toBe(true);
+      expect(layout.photos.every((height) => height > 0 && height <= 480 && Math.abs(height - layout.photos[0]) < 1)).toBe(true);
+      // The top decoration and the cake stand occupy almost all of the 3:4 source.
+      expect(layout.cake.height / layout.cake.width, String(width)).toBeGreaterThanOrEqual(1.24);
+      expect(Math.max(...layout.formats)).toBeLessThanOrEqual(1);
+      if (width > 860) expect(Math.max(...layout.prices) - Math.min(...layout.prices)).toBeLessThanOrEqual(1);
       expect(layout.labelSize).toBeGreaterThanOrEqual(10);
       expect(layout.columns).toBe(width <= 375 ? 1 : width <= 860 ? 2 : 4);
       expect(layout.overflow).toBeLessThanOrEqual(1);
@@ -895,7 +905,7 @@ test.describe('premium media blocks', () => {
   test('wedding tasting is informative and shares one contact funnel with the wedding brief', async ({ page }) => {
     await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
     const section=page.locator('#wedTasting');
-    const link=section.getByRole('link',{name:/указать дегустацию в брифе/i});
+    const link=section.getByRole('link',{name:/добавить дегустацию в заявку/i});
     await expect(section).toContainText(/по запросу|при обращении/i);
     await expect(section).toContainText('стоимость');
     await expect(section).toContainText('сроки');
@@ -1106,19 +1116,20 @@ test.describe('premium media blocks', () => {
     await expect(menu).not.toHaveAttribute('open', '');
   });
 
-  test('wedding scroll header stays opaque and controls retain touch areas', async ({ page }) => {
-    for (const width of [320, 390, 501, 561, 600, 768, 900]) {
+  // A fresh context per width avoids reloading a media-heavy page while its previous assets are still pending.
+  for (const width of [320, 390, 501, 561, 600, 768, 900]) {
+    test(`wedding scroll header stays opaque and controls retain touch areas at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
       for (const theme of ['light', 'dark']) {
         const result = await page.evaluate((chosenTheme) => {
           document.documentElement.dataset.theme = chosenTheme;
           const calculator = document.querySelector('.wed-calc');
-          scrollTo({ top: calculator.getBoundingClientRect().top + scrollY });
+          scrollTo({ top: calculator.getBoundingClientRect().top + scrollY, behavior: 'instant' });
           const header = getComputedStyle(document.querySelector('.wed-header'));
           const height = (selector) => document.querySelector(selector).getBoundingClientRect().height;
           return {
-            background: header.backgroundColor, blur: header.backdropFilter,
+            scrolled: scrollY > 0, background: header.backgroundColor, blur: header.backdropFilter,
             slider: height('#wedGuests'), video: height('.wed-clip-control'),
             detail: height('.wed-collection-detail a'), faq: height('.lp-faq-item summary'),
             detailFont: parseFloat(getComputedStyle(document.querySelector('.wed-collection-detail a')).fontSize),
@@ -1127,6 +1138,7 @@ test.describe('premium media blocks', () => {
             toggle: height('.lp-theme-toggle'), menu: height('.wed-mobile-menu summary'),
           };
         }, theme);
+        expect(result.scrolled).toBe(true);
         expect(result.background).toBe(theme === 'dark' ? 'rgb(26, 17, 8)' : 'rgb(245, 240, 232)');
         expect(result.blur).toBe('none');
         expect(result.faqDisplay).toBe('list-item');
@@ -1140,8 +1152,8 @@ test.describe('premium media blocks', () => {
           expect(result.menu).toBeGreaterThanOrEqual(44);
         }
       }
-    }
-  });
+    });
+  }
 
   test('wedding date counts consent-mediated handoff only when WhatsApp tab opens', async ({ page }) => {
     await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
@@ -1399,6 +1411,30 @@ test.describe('homepage structured data and links', () => {
 });
 
 test.describe('revised navigation and credentials', () => {
+  test('meringue cutouts stay beside the headings and outside all order details', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.ingredient-price')).toHaveText(/2\s800\s₽\s*1\s100\sг/);
+    for (const width of [320, 390, 481, 699, 700, 768, 769, 820, 1024, 1025, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sections = await page.locator('.split-text').evaluateAll(nodes => nodes.map(node => {
+        const rect = selector => node.querySelector(selector).getBoundingClientRect();
+        const art = rect('picture img');
+        const title = rect('h2');
+        const box = node.getBoundingClientRect();
+        const clipped = [...node.querySelectorAll('.ingredient, .ingredient-name, .ingredient-desc, h2')]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim());
+        return { visible: art.width > 0 && art.height > 0,
+          contained: art.right <= box.right && art.left >= box.left && art.top >= box.top,
+          beside: title.right < art.left, clear: art.bottom <= rect('.sec-body').top, clipped };
+      }));
+      expect(sections, String(width)).toEqual(Array(2).fill({
+        visible: true, contained: true, beside: true, clear: true, clipped: [],
+      }));
+    }
+  });
+
   test('meringue storage terms remain readable and match the FAQ schema', async ({ page }) => {
     await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#loader')).toBeHidden();
@@ -1919,6 +1955,188 @@ test.describe('suburb links and page-specific resilience', () => {
     }
   });
 
+  test('wedding guests follow the calculator only after opt-in and stay out of public links', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => { window.open = () => null; });
+    await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
+    const slider = page.locator('#wedGuests');
+    const include = page.locator('#wedIncludeGuests');
+    const draft = page.locator('#wedBriefExportText');
+    const count = page.locator('#wedGuestsOut');
+    const links = page.locator('#wedBrief .wed-contact-links a');
+    const readLinks = () => links.evaluateAll(items => items.map(a => a.href));
+    const original = await readLinks();
+
+    await page.locator('.wed-estimate').click();
+    await expect(include).not.toBeChecked();
+    await page.locator('#wedMore').click();
+    await expect(count).toHaveText('55');
+    await expect(slider).toHaveAttribute('aria-valuetext', '55 гостей');
+    await expect(page.locator('#wedCalcPrice')).toContainText('28 200 ₽');
+    await expect(draft).toHaveValue(/Гостей: ___/);
+    await include.check();
+    await page.locator('#wedCalcActions a').click();
+    await expect(page).toHaveURL(/#wedBrief$/);
+    await page.locator('#wedBrief .btn-hero-tg').click();
+    await expect(draft).toBeVisible();
+    await expect(draft).toHaveValue(/Гостей: 55/);
+    const telegramText = await draft.inputValue();
+    await page.locator('#wedBrief .btn-hero-max').click();
+    await expect(draft).toHaveValue(telegramText);
+    expect(new URL(await weddingWhatsAppUrl(page)).searchParams.get('text')).toBe(telegramText);
+    await page.locator('#wedDate').evaluate(input => input.form.requestSubmit());
+    await expect(page.locator('#wedDateRecoveryText')).toHaveValue(/гостей: 55/);
+
+    await page.locator('#wedFewer').click();
+    await expect(page.locator('#wedDateRecovery')).toBeHidden();
+    await expect(draft).toHaveValue(/Гостей: 50/);
+    await expect(page.locator('#wedBriefCopyStatus')).toContainText('Заявка изменена');
+    await slider.press('ArrowRight');
+    await expect(draft).toHaveValue(/Гостей: 55/);
+    await include.uncheck();
+    await expect(draft).toHaveValue(/Гостей: ___/);
+    expect(await readLinks()).toEqual(original);
+    await slider.press('End');
+    await expect(page.locator('#wedMore')).toBeDisabled();
+    await page.locator('#wedMore').evaluate(button => button.click());
+    await expect(count).toHaveText('150');
+    await slider.press('Home');
+    await expect(page.locator('#wedFewer')).toBeDisabled();
+    await page.locator('#wedFewer').evaluate(button => button.click());
+    await expect(count).toHaveText('15');
+    await expect(draft).toHaveValue(/Гостей: ___/);
+  });
+
+  test('wedding guest controls fit narrow screens in both themes', async ({ page }) => {
+    await page.goto('/svadebnye-torty/');
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320, 360, 390, 600, 901, 1440]) {
+      await page.setViewportSize({ width, height: 844 });
+      for (const theme of ['light', 'dark']) {
+        const view = await page.evaluate(choice => {
+          document.documentElement.dataset.theme = choice;
+          const rect = selector => document.querySelector(selector).getBoundingClientRect().toJSON();
+          return {
+            panel: rect('.wed-calc'), range: rect('#wedGuests'), prev: rect('#wedFewer'), next: rect('#wedMore'),
+            opt: rect('#wedCalcActions label'), link: rect('#wedCalcActions a'),
+            overflow: document.documentElement.scrollWidth - innerWidth,
+          };
+        }, theme);
+        expect(view.overflow).toBeLessThanOrEqual(1);
+        expect(view.prev.right).toBeLessThanOrEqual(view.range.left);
+        expect(view.next.left).toBeGreaterThanOrEqual(view.range.right);
+        expect(view.range.width).toBeGreaterThanOrEqual(64);
+        for (const box of [view.prev, view.next, view.opt, view.link]) {
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          expect(box.left).toBeGreaterThanOrEqual(view.panel.left - 1);
+          expect(box.right).toBeLessThanOrEqual(view.panel.right + 1);
+        }
+      }
+    }
+  });
+
+  test('roll gallery shows only the selected photo and restores focus on backdrop click', async ({ page }) => {
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    const tiles = page.locator('.gallery-item[data-src]');
+    const dialog = page.locator('#lbOverlay');
+    const photo = dialog.locator('#lbImg');
+    const counter = dialog.locator('#lbArrCounter');
+    await tiles.first().click();
+    for (const index of [0, 1, 2, 3, 4, 0]) {
+      const tile = tiles.nth(index);
+      await expect(counter).toHaveText((index + 1) + ' / 5');
+      await expect(dialog.locator('#lbCaption')).toHaveText(await tile.getAttribute('data-caption'));
+      await expect(photo).toHaveAttribute('alt', await tile.locator('img').getAttribute('alt'));
+      await expect(photo).toBeVisible();
+      await expect.poll(() => photo.evaluate(img => img.naturalWidth)).toBeGreaterThan(600);
+      const bounds = await photo.boundingBox();
+      const controls = await dialog.locator('#lbArrows').boundingBox();
+      expect(bounds.y + bounds.height).toBeLessThanOrEqual(controls.y);
+      for (const id of ['lbX', 'lbPrev', 'lbNext']) {
+        const button = await dialog.locator('#' + id).boundingBox();
+        expect(Math.min(button.width, button.height)).toBeGreaterThanOrEqual(44);
+      }
+      await dialog.locator('#lbNext').click();
+    }
+    await dialog.locator('#lbBg').click({ position: { x: 4, y: 120 } });
+    await expect(dialog).toBeHidden();
+    await expect(tiles.first()).toBeFocused();
+    await expect(photo).toHaveCount(0);
+  });
+
+  test('roll gallery recovers a failed format, offers retry and ignores stale loads', async ({ page }) => {
+    let failBoth = true;
+    const requested = [];
+    await page.route(/\/img\/meringue_roll_[23]\.(webp|avif)$/, route => {
+      const name = new URL(route.request().url()).pathname.split('/').pop();
+      requested.push(name);
+      return name === 'meringue_roll_3.avif' || (failBoth && name.startsWith('meringue_roll_2.'))
+        ? route.abort('failed') : route.continue();
+    });
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    const tiles = page.locator('.gallery-item[data-src]');
+    const photo = page.locator('#lbImg');
+    const retry = page.locator('#lbRetry');
+    await tiles.first().click();
+    await expect(photo).toHaveAttribute('src', /meringue_roll_3\.webp$/);
+    await expect(photo).toBeVisible();
+    expect(requested).toEqual(['meringue_roll_3.avif', 'meringue_roll_3.webp']);
+    await page.keyboard.press('ArrowRight');
+    await expect(retry).toBeVisible();
+    await expect(page.locator('#lbStatus')).toContainText('Не удалось');
+    await expect(photo).toHaveCount(0);
+    failBoth = false;
+    await retry.click();
+    await expect(photo).toBeVisible();
+    await expect(page.locator('#lbX')).toBeFocused();
+    await expect(page.locator('#lbStatus')).toBeEmpty();
+
+    // Rapid input can leave a network response arriving after another selection.
+    await page.evaluate(() => {
+      const next = document.getElementById('lbNext');
+      next.click();
+      const old = document.getElementById('lbImg');
+      next.click();
+      old.dispatchEvent(new Event('error'));
+      old.dispatchEvent(new Event('load'));
+    });
+    await expect(page.locator('#lbArrCounter')).toHaveText('4 / 5');
+    await expect(photo).toHaveAttribute('alt', await tiles.nth(3).locator('img').getAttribute('alt'));
+    await expect(photo).toBeVisible();
+    await expect(retry).toBeHidden();
+  });
+
+  test('roll gallery keeps landscape controls clear and ignores cancelled or vertical swipes', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 320 });
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    await page.locator('.gallery-item[data-src]').first().click();
+    const photo = page.locator('#lbImg');
+    const counter = page.locator('#lbArrCounter');
+    await expect(photo).toBeVisible();
+    const box = await photo.boundingBox();
+    const controls = await page.locator('#lbArrows').boundingBox();
+    expect(box.x + box.width).toBeLessThanOrEqual(controls.x);
+    expect(controls.y + controls.height).toBeLessThanOrEqual(320);
+    const swipe = (x, y, cancel) => photo.evaluate((img, { x, y, cancel }) => {
+      function touch(type, clientX, clientY) {
+        const event = new Event(type, { bubbles: true });
+        const point = { identifier: 5, clientX, clientY };
+        Object.assign(event, { touches: type === 'touchstart' ? [point] : [], changedTouches: [point] });
+        img.dispatchEvent(event);
+      }
+      touch('touchstart', 160, 120);
+      if (cancel) touch('touchcancel', 160, 120);
+      touch('touchend', x, y);
+    }, { x, y, cancel });
+    await swipe(80, 260, false);
+    await expect(counter).toHaveText('1 / 5');
+    await swipe(20, 120, true);
+    await expect(counter).toHaveText('1 / 5');
+    await swipe(40, 124, false);
+    await expect(counter).toHaveText('2 / 5');
+  });
+
   test('roll gallery thumbnails work as keyboard buttons and contain focus in the lightbox', async ({ page }) => {
     await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
     const tiles = page.locator('.gallery-item[data-src]');
@@ -2017,16 +2235,31 @@ test.describe('suburb links and page-specific resilience', () => {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       for (const [selector, background, minimum] of [
         ['.hero-desc', 'body', 4.5],
+        ['.hero-price-num', 'body', 4.5],
+        ['.hero-price-portions', 'body', 4.5],
+        ['.hero-price-weight', 'body', 4.5],
+        ['.hero-cta-group .btn-ghost', 'body', 4.5],
         ['.breadcrumb-current', 'body', 4.5],
         ['.sec-body', '.split-text', 4.5],
         ['.ingredient-num', '.split-text', 3],
         ['.footer-col--nav a', '.site-footer', 4.5],
+        ['.footer-col a[href^="tel:"]', '.site-footer', 4.5],
+        ['.footer-col p', '.site-footer', 4.5],
       ]) {
         const item = page.locator(selector).first();
         await item.scrollIntoViewIfNeeded();
         // Wait for the site's own reveal/hover transitions rather than forcing their state.
         await expect.poll(() => item.evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(1);
         await expect.poll(() => contrastOnBackground(item, background), { message: `${theme} ${selector}` }).toBeGreaterThanOrEqual(minimum);
+      }
+      const backTop = page.locator('#backTop');
+      await backTop.scrollIntoViewIfNeeded();
+      await expect(backTop).toBeVisible();
+      await expect.poll(() => contrastOnBackground(backTop, '.site-footer', '.back-top'),
+        { message: `${theme} return link` }).toBeGreaterThanOrEqual(4.5);
+      for (const group of ['.hero-cta-group', '.order-btns']) {
+        const button = page.locator(group + ' .btn-wa-green');
+        await expect.poll(() => contrastOnBackground(button, 'body', '.btn-wa-green')).toBeGreaterThanOrEqual(4.5);
       }
       await page.locator('.lp-theme-toggle').click();
     }
@@ -2719,8 +2952,10 @@ test('wedding clipboard success invalidates after change and in-flight copy cann
   await copy.click(); // a second gesture must not issue a competing write
   expect(await page.evaluate(()=>window.__copyPending.length)).toBe(1);
   await expect(page.locator('#wedBriefCopyStatus')).toContainText('Копирование ещё выполняется');
+  await page.locator('#wedBrief .btn-hero-max').click();
   await page.evaluate(()=>window.__copyPending.shift()());
-  await expect(page.locator('#wedBriefCopyStatus')).toContainText('Текст скопирован');
+  await expect(page.locator('#wedBriefOpen')).toHaveText('Открыть MAX');
+  await expect(page.locator('#wedBriefCopyStatus')).toHaveText('Текст скопирован. Теперь откройте MAX.');
   await page.locator('.wed-collection-card a[data-wed-style]').nth(0).click();
   const updated=await field.inputValue();
   expect(updated).not.toBe(original);
@@ -2739,6 +2974,106 @@ test('wedding clipboard success invalidates after change and in-flight copy cann
   await expect(page.locator('#wedBriefCopyStatus')).toContainText('Текст скопирован');
   expect(await page.evaluate(()=>window.__copyWrites.at(-1))).toBe(latest);
   expect((await page.evaluate(()=>window.__copyWrites)).length).toBe(3);
+});
+
+test('wedding date retry cannot reopen a blocked draft with yesterday’s date', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-08-28T20:59:59Z'));
+  await page.goto('/svadebnye-torty/');
+  await page.evaluate(() => {
+    window.weddingOpens = [];
+    window.open = url => { window.weddingOpens.push(url); return null; };
+  });
+  const date = page.locator('#wedDate');
+  await date.fill('2027-08-28');
+  await date.evaluate(input => input.form.requestSubmit());
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue(/28 августа/);
+  await page.clock.setFixedTime(new Date('2027-08-28T21:00:01Z'));
+  await page.locator('#wedDateFallback').click();
+  await expect(page.locator('#wedDateRecovery')).toBeHidden();
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue('');
+  await expect(date).toHaveAttribute('min', '2027-08-29');
+  expect(await page.evaluate(() => window.weddingOpens)).toHaveLength(1);
+});
+
+test('wedding brief drops an expired date on the next handoff after midnight', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2027-08-28T20:59:59Z'));
+  await page.goto('/svadebnye-torty/');
+  await page.locator('#wedDate').fill('2027-08-28');
+  await page.locator('[data-wed-style]').first().click();
+  await page.locator('#wedBrief .btn-hero-tg').click();
+  const draft = page.locator('#wedBriefExportText');
+  await expect(draft).toHaveValue(/28 августа/);
+  await page.clock.setFixedTime(new Date('2027-08-28T21:00:01Z'));
+  await page.locator('#wedBrief .btn-hero-max').click();
+  await expect(page.locator('#wedSelectedDate')).toBeHidden();
+  await expect(draft).toHaveValue(/Дата свадьбы: ___/);
+  await expect(draft).toHaveValue(/Pure Ivory/);
+  expect(new URL(await weddingWhatsAppUrl(page)).searchParams.get('text')).toBe(await draft.inputValue());
+});
+
+test('wedding brief lets guests review and remove only the details they chose', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => { window.open = () => null; });
+  await page.goto('/svadebnye-torty/');
+  const choices = page.locator('#wedBrief .wed-choices');
+  const draft = page.locator('#wedBriefExportText');
+  const date = page.locator('#wedDate');
+  const channels = page.locator('#wedBrief .wed-contact-links a');
+  const links = () => channels.evaluateAll(items => items.map(link => link.href));
+  const original = await links();
+  await expect(choices).toBeHidden();
+  await page.locator('#wedMore').click();
+  await expect(choices).toBeHidden();
+  await page.locator('#wedIncludeGuests').check();
+  await date.fill('2099-08-28');
+  await page.locator('[data-wed-style]').nth(2).click();
+  await page.locator('.wed-tasting-link').click();
+  await expect(choices).toHaveClass(/ym-hide-content/);
+  await expect(choices.locator('li:visible')).toHaveCount(4);
+  await expect(choices).toContainText('28 августа 2099');
+  await expect(choices).toContainText('55');
+  await page.evaluate(() => document.fonts.ready);
+  for (const [width, height] of [[320, 740], [1440, 900], [844, 390]]) {
+    await page.setViewportSize({ width, height });
+    await page.locator('.wed-tasting-link').click();
+    await expect.poll(() => choices.evaluate(list => {
+      const header = document.querySelector('.wed-header').getBoundingClientRect();
+      return [...list.querySelectorAll('button'), ...document.querySelectorAll('#wedBrief .wed-contact-links a')].every(el => {
+        const rect = el.getBoundingClientRect();
+        return rect.top >= header.bottom - 1 && rect.bottom <= innerHeight && rect.width >= 44 &&
+          rect.height >= 44 && rect.left >= 0 && rect.right <= innerWidth && el.parentElement.scrollWidth <= el.parentElement.clientWidth + 1;
+      });
+    }), { message: 'wedding choices and contacts at ' + width }).toBe(true);
+  }
+  await page.locator('#wedBrief .btn-hero-tg').click();
+  await expect(page.locator('#wedBriefCopy')).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#wedBriefOpen')).toBeInViewport({ ratio: 1 });
+  await expect(draft).toHaveValue(/Modern Sculptural/);
+  await date.evaluate(input => input.form.requestSubmit());
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue(/2099/);
+  await choices.getByRole('button', { name: 'Убрать стиль из заявки' }).press('Enter');
+  const tasting = choices.getByRole('button', { name: 'Убрать дегустацию из заявки' });
+  await expect(tasting).toBeFocused();
+  await expect(page.locator('#wedDateRecoveryText')).toHaveValue('');
+  await expect(draft).not.toHaveValue(/Modern Sculptural/);
+  await expect(draft).toHaveValue(/дегустационный сет/);
+  await choices.getByRole('button', { name: 'Убрать дату из заявки' }).click();
+  await expect(date).toHaveValue('');
+  await expect(draft).toHaveValue(/Дата свадьбы: ___/);
+  await expect(draft).toHaveValue(/Гостей: 55/);
+  await page.locator('#wedBrief .btn-hero-max').click();
+  expect(new URL(await weddingWhatsAppUrl(page)).searchParams.get('text')).toBe(await draft.inputValue());
+  await tasting.click();
+  await expect(draft).not.toHaveValue(/дегустац/);
+  await expect(page.locator('.wed-brief-helper')).toContainText('Нужна дегустация');
+  await choices.getByRole('button', { name: 'Убрать число гостей из заявки' }).click();
+  await expect(page.locator('#wedGuests')).toHaveValue('55');
+  await expect(page.locator('#wedIncludeGuests')).not.toBeChecked();
+  await expect(draft).toHaveValue(/Гостей: ___/);
+  await expect(choices).toBeHidden();
+  await expect(page.locator('#wedBriefExport')).toBeHidden();
+  await expect(page.locator('#wedBrief .btn-hero-wa')).toBeFocused();
+  expect(await links()).toEqual(original);
 });
 
 test('wedding private draft stays out of links and blocked WhatsApp offers full recovery', async ({page}) => {
@@ -2945,6 +3280,16 @@ test('meringue decorative backgrounds remain lazy and fill their sections', asyn
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));
   await page.goto('/meringue-roll/', {waitUntil:'domcontentloaded'});
+  // These three headings always sit on dark photos, even in the light theme.
+  const accents = page.locator('.style-band-quote em, .delivery-section h2 em');
+  await expect(accents).toHaveCount(3);
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+    await expect.poll(() => accents.evaluateAll(nodes => nodes.map(node => {
+      const css = getComputedStyle(node);
+      return [css.color, css.backgroundImage];
+    }))).toEqual(Array(3).fill(['rgb(232, 184, 122)', 'none']));
+  }
   const images=page.locator('img.style-band-photo,img.delivery-bg');
   await expect(images).toHaveCount(3);
   const sources=['../img/meringue_roll_bg.webp','../img/meringue_roll_bg.webp','../img/meringue_roll_4.webp'];
@@ -2958,7 +3303,8 @@ test('meringue decorative backgrounds remain lazy and fill their sections', asyn
     await image.scrollIntoViewIfNeeded();
     await expect.poll(()=>image.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
     const geometry=await image.evaluate(e=>{
-      const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),s=getComputedStyle(e);
+      const section=e.matches('.delivery-bg')?e.closest('.delivery-section'):e.parentElement;
+      const r=e.getBoundingClientRect(),p=section.getBoundingClientRect(),s=getComputedStyle(e);
       return {delta:Math.max(Math.abs(r.width-p.width),Math.abs(r.height-p.height),Math.abs(r.left-p.left),Math.abs(r.top-p.top)),fit:s.objectFit,opacity:s.opacity,filter:s.filter};
     });
     expect(geometry.delta).toBeLessThanOrEqual(1);
@@ -3138,3 +3484,87 @@ for (const route of ['/', '/prigorody/gatchina/', '/svadebnye-torty/']) {
     });
   }
 }
+
+test('wedding estimate link leads to the usable guest calculator', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/svadebnye-torty/');
+  await page.locator('.wed-estimate').click();
+  await expect(page).toHaveURL(/#wedCalcTitle$/);
+  await expect.poll(() => page.evaluate(() =>
+    document.querySelector('#wedCalcTitle').getBoundingClientRect().top -
+    document.querySelector('.wed-header').getBoundingClientRect().bottom
+  )).toBeGreaterThanOrEqual(12);
+  await expect(page.locator('#wedGuests')).toBeInViewport();
+  await page.locator('#wedGuests').press('ArrowRight');
+  await expect(page.locator('#wedGuestsOut')).toHaveText('55');
+});
+
+test('meringue quick links reach the photos, ingredients and delivery below the header', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const id of ['gallery', 'composition', 'delivery']) {
+    await page.goto('/meringue-roll/');
+    await page.locator(`.hero-links a[href="#${id}"]`).click();
+    await expect(page).toHaveURL(new RegExp('#' + id + '$'));
+    await expect.poll(() => page.evaluate(id => {
+      const top = document.getElementById(id).getBoundingClientRect().top;
+      return top >= document.querySelector('.site-hdr').getBoundingClientRect().bottom - 1 && top < innerHeight / 2;
+    }, id)).toBe(true);
+  }
+});
+
+test('roll order from the price section keeps price, messengers and phone in view', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/meringue-roll/');
+  await page.evaluate(() => document.fonts.ready);
+  const shortcut = page.locator('.split-order');
+  await expect(shortcut).toHaveAttribute('href', '#order');
+  await expect(page.locator('#order .price-card-num')).toHaveText('2 800 ₽');
+  await expect(page.locator('#order a')).toHaveCount(4);
+  for (const [width, height] of [[390, 844], [844, 390], [667, 375], [1440, 900]]) {
+    await page.setViewportSize({ width, height });
+    await shortcut.click();
+    await expect(page).toHaveURL(/#order$/);
+    await expect.poll(() => page.evaluate(() => {
+      const header = document.querySelector('.site-hdr').getBoundingClientRect().bottom;
+      return [...document.querySelectorAll('#order a, #order .price-card-num')].every(el => {
+        const rect = el.getBoundingClientRect();
+        const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+        return rect.top >= header - 1 && rect.bottom <= innerHeight && el.contains(hit) && el.scrollWidth <= el.clientWidth + 1;
+      });
+    }), { message: 'order controls at ' + width }).toBe(true);
+  }
+});
+
+test('roll safe area keeps review and order links clear, with return link out of mobile copy', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/meringue-roll/');
+  await page.evaluate(() => {
+    document.documentElement.style.setProperty('--mr-safe-top', '44px');
+    return document.fonts.ready;
+  });
+  const header = page.locator('.site-hdr');
+  const top = page.locator('#backTop');
+  const rect = locator => locator.evaluate(el => el.getBoundingClientRect().toJSON());
+  const bottom = (await rect(header)).bottom;
+  expect(bottom).toBe(104);
+  expect((await rect(page.locator('.hdr-order'))).top).toBeGreaterThanOrEqual(44);
+  expect((await rect(page.locator('.hero-photo'))).top).toBeGreaterThanOrEqual(bottom);
+  for (const id of ['gallery', 'composition', 'reviews', 'order', 'delivery']) {
+    const section = page.locator('#' + id);
+    await section.evaluate(el => el.scrollIntoView({ block: 'start', behavior: 'instant' }));
+    expect(Math.abs((await rect(section)).top - bottom)).toBeLessThanOrEqual(1);
+    await expect(top).not.toBeInViewport();
+  }
+  await top.scrollIntoViewIfNeeded();
+  await expect(top).toBeInViewport();
+  await expect(top).toHaveCSS('position', 'static');
+  await top.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('#reviews').evaluate(el => el.scrollIntoView({ behavior: 'instant' }));
+  await expect(top).toHaveCSS('position', 'fixed');
+  await expect(top).toBeVisible();
+  await top.click();
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+});

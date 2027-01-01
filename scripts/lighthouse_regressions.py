@@ -467,7 +467,7 @@ require(cache_gen, 'service-worker cache generation format drifted')
 require(int(cache_gen.group(1)) >= 186, 'service-worker cache generation rolled back')
 require("'/css/gallery/gallery-2026.css?v=20261215r03'," in sw, 'gallery CSS service-worker revision drifted')
 require(style_ref != '/css/style.css?v=20261023r01', 'service-worker precache still points at stale shared CSS revision')
-require("'/js/nav.js?v=20261215r01'," in sw, 'service-worker precache still points at stale shared nav.js revision')
+require("'/js/nav.js?v=20270101r01'," in sw, 'service-worker precache still points at stale shared nav.js revision')
 require("'/js/gallery/main.js?v=20261215r02'," in sw, 'service-worker precache still points at stale gallery runtime revision')
 require("'/js/gallery/data.js?v=20261120r03'," in sw, 'service-worker precache still points at stale gallery data revision')
 require("'/js/consent-analytics.js?v=20261209r01'," in sw, 'service-worker precache still points at stale consent loader revision')
@@ -681,7 +681,7 @@ require(not re.search(r'<link[^>]*rel="preload"[^>]*meringue_roll-hero-[md](?:2x
 # Контракт адаптивных картинок на /meringue-roll/: каждый <source> обязан нести
 # и srcset, и sizes — иначе браузер берёт первый кандидат (1024w) и снова тянет
 # тяжёлый кадр в маленький слот. 11 <picture> = hero + 5 галерейных + 2 сплита
-# + 3 декора.
+# + 2 прозрачных иллюстрации + фон доставки из галереи.
 import re as _re
 meringue_pictures = _re.findall(r'<picture>.*?</picture>', meringue, _re.S)
 require(len(meringue_pictures) == 11, f'meringue pictures: {len(meringue_pictures)}, ожидалось 11')

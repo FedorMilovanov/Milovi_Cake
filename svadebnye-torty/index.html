@@ -462,18 +462,116 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 .wed-wrap .wed-header .lp-logo {display:inline-flex;align-items:center;min-height:44px;}
 /* Direct date links must clear the fixed header on desktop as well as mobile. */
 .wed-wrap #wedDateForm { scroll-margin-top:calc(94px + env(safe-area-inset-top,0px)); }
+/* The starting rate and guest calculator share one line when space permits. */
+.wed-wrap .wed-kicker { gap:14px;letter-spacing:.22em;margin-bottom:12px }
+.wed-wrap .wed-hero h1 {
+  font-size:clamp(38px, 5.6vw, 82px);line-height:1.02;letter-spacing:-.035em;
+  font-weight:500;margin-bottom:12px;text-wrap:balance
+}
+.wed-wrap .wed-lead {
+  display:flex;align-items:center;flex-wrap:wrap;gap:0 20px;
+  max-width:none;margin:0
+}
+.wed-wrap .wed-meta {
+  padding:0;margin:0;border:0;color:var(--wed-ink);text-transform:none;
+  font:600 clamp(23px,2.1vw,30px)/1.25 'Cormorant Garamond',serif;letter-spacing:0
+}
+.wed-wrap .wed-estimate, .wed-wrap .wed-portfolio {
+  min-height:44px;display:inline-flex;align-items:center;gap:7px;
+  color:var(--wed-accent);font:500 14px/1.35 'Jost',sans-serif;
+  text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:1px
+}
+.wed-wrap .wed-estimate:hover, .wed-wrap .wed-portfolio:hover { color:var(--wed-ink) }
+.wed-wrap .wed-intro-links { display:none }
+.wed-wrap .wed-date-intro { max-width:48ch;font-size:16px;line-height:1.48;margin-bottom:18px }
+.wed-wrap .wed-date-row { display:grid;grid-template-columns:1fr 1.15fr;gap:10px }
+.wed-wrap .wed-date-row input[type="date"] {
+  width:100%;min-width:0;padding:0 12px;border-radius:6px;font-size:16px;
+  background:var(--wed-surface);border-color:var(--wed-outline)
+}
+.wed-wrap .wed-date-row .wed-btn, .wed-wrap .wed-mobile-first-action {
+  background:var(--wed-ink);color:var(--wed-surface);border:0;border-radius:6px;
+  font:500 15px/1.25 'Jost',sans-serif;text-transform:none;letter-spacing:.015em;
+  padding:12px 18px;gap:12px;text-decoration:none
+}
+.wed-wrap .wed-date-row .wed-btn:hover, .wed-wrap .wed-mobile-first-action:hover {
+  background:var(--wed-accent);color:var(--wed-surface)
+}
+.wed-wrap .wed-date-row .wed-btn:focus-visible, .wed-wrap .wed-hero-intro a:focus-visible {
+  outline:2px solid var(--wed-accent);outline-offset:4px
+}
+.wed-wrap #wedCalcTitle { scroll-margin-top:calc(96px + var(--wed-safe-top)) }
+.wed-wrap .wed-calc .bridal-mini { min-width:0 }
+.wed-wrap .wed-calc strong { color:var(--wed-ink);font-weight:500;line-height:1.15 }
+.wed-wrap .wed-guest-controls { display:flex;align-items:center;gap:12px;margin:6px 0 }
+.wed-wrap .wed-guest-controls input { flex:1;min-width:0;accent-color:var(--wed-accent) }
+.wed-wrap .wed-guest-controls button {
+  flex:0 0 44px;height:44px;background:var(--wed-field);border:1px solid var(--wed-outline);
+  border-radius:50%;cursor:pointer;color:var(--wed-ink)
+}
+.wed-wrap .wed-guest-controls button svg { display:block;margin:auto }
+.wed-wrap .wed-guest-controls button[aria-disabled="true"] { border-color:var(--wed-divider);color:var(--wed-muted);cursor:default }
+.wed-wrap .wed-guest-controls button[aria-disabled="false"]:hover { background:var(--wed-ink);color:var(--wed-surface) }
+.wed-wrap .wed-calc label, .wed-wrap .wed-calc .bridal-mini > span {
+  color:var(--wed-copy);font:400 15px/1.5 'Jost',sans-serif
+}
+.wed-wrap .wed-calc-actions:not([hidden]) {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;margin-top:16px
+}
+.wed-wrap .wed-calc-actions label { display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer }
+.wed-wrap .wed-calc-actions input { width:21px;height:21px;flex-shrink:0;accent-color:var(--wed-accent) }
+.wed-wrap .wed-calc-actions a {
+  display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 24px;
+  background:var(--wed-ink);color:var(--wed-surface);border-radius:6px;
+  font:500 15px/1.4 'Jost',sans-serif;text-decoration:none
+}
+.wed-wrap .wed-calc-actions a:hover { background:var(--wed-accent) }
+.wed-wrap .wed-guest-controls button:focus-visible, .wed-wrap .wed-calc-actions :focus-visible {
+  outline:2px solid var(--wed-accent);outline-offset:3px
+}
+@media (max-width:560px) {
+  .wed-wrap .wed-calc-actions a { width:100% }
+  .wed-wrap .wed-guest-controls { gap:8px }
+}
+@media (min-width:901px) {
+  /* Keep the floral tiers in frame even when the form grows or a popup is blocked. */
+  .wed-wrap .wed-hero { padding:0;min-height:min(100svh,68vw) }
+  .wed-wrap .wed-hero-visual { top:calc(72px + var(--wed-safe-top)) }
+  .wed-wrap .wed-hero-media img { object-position:100% 50% }
+  .wed-wrap .wed-hero-media::after {
+    content:'';position:absolute;inset:0;
+    background:linear-gradient(90deg,var(--wed-surface) 0%,color-mix(in srgb,var(--wed-surface) 88%,transparent) 34%,transparent 62%)
+  }
+  .wed-wrap .wed-hero-inner {
+    max-width:1620px;padding:calc(108px + var(--wed-safe-top)) 6vw 52px
+  }
+  .wed-wrap .wed-hero-content { max-width:min(43vw,560px) }
+  .wed-wrap .wed-hero-details { margin-top:15px;max-width:470px }
+  .wed-wrap .wed-note { margin-top:10px;line-height:1.5 }
+  .wed-wrap .wed-scroll { display:none }
+}
+@media (max-width:900px) {
+  .wed-wrap .wed-hero-intro {
+    padding-top:calc(100px + var(--wed-safe-top));padding-bottom:24px
+  }
+  .wed-wrap .wed-hero h1 { font-size:clamp(34px,10.6vw,62px);margin-bottom:6px }
+  .wed-wrap .wed-intro-links { display:flex;align-items:center;flex-wrap:wrap;gap:4px 22px;margin-top:12px }
+  .wed-wrap .wed-hero-details { padding-top:30px;padding-bottom:48px }
+}
+@media (max-width:480px) {
+  .wed-wrap .wed-date-row { grid-template-columns:1fr }
+}
+@media (max-width:359px) {
+  .wed-wrap .wed-hero-intro { padding-inline:18px }
+  .wed-wrap .wed-intro-links, .wed-wrap .wed-lead { column-gap:12px }
+  .wed-wrap .wed-mobile-first-action { padding-inline:14px }
+  .wed-wrap .wed-estimate, .wed-wrap .wed-portfolio { font-size:13px }
+}
 /* Mobile-first wedding conversion and touch quality. Scoped to wedding; no global assets. */
 @media (max-width:900px) {
  .wed-wrap .wed-mobile-first-action {
-   display:inline-flex; align-items:center; justify-content:space-between; gap:26px;
-   min-height:46px; width:max-content; max-width:100%; margin-top:17px;
-   padding:0 1px; border-bottom:1px solid var(--wed-accent);
-   color:var(--wed-ink); font:600 10.5px/1.3 'Jost',sans-serif;
-   letter-spacing:.17em; text-transform:uppercase; text-decoration:none;
-   transition:color .25s ease, gap .3s cubic-bezier(.22,1,.36,1);
+   display:inline-flex;align-items:center;justify-content:center;min-height:48px
  }
- .wed-wrap .wed-mobile-first-action span {font-size:18px;font-weight:400;line-height:1;}
- .wed-wrap .wed-mobile-first-action:focus-visible { outline:2px solid var(--gold);outline-offset:4px; }
  .wed-wrap .wed-hero-details > .wed-link {min-height:44px;align-items:center;margin-top:12px;}
  .wed-wrap .wed-collection-card a:focus-visible { outline:2px solid var(--gold);outline-offset:4px; }
 }
@@ -788,7 +886,34 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 
 
 <style id="wed-premium-editorial-20261118">
-/* Consolidated editorial rhythm, scoped to wedding; no global UI overrides. */
+/* Let the caption grow while keeping each price on the same baseline. */
+.wed-wrap #wedStyles .lp-section-head p { text-wrap: balance; }
+.wed-wrap #wedStyles .lp-card,
+.wed-wrap #wedStyles .lp-card-body { display: flex; flex-direction: column; min-width: 0; }
+.wed-wrap #wedStyles picture { display: block; overflow: hidden; }
+.wed-wrap #wedStyles .lp-card-body { flex: 1; }
+.wed-wrap #wedStyles .lp-card h3 { line-height: 1.14; text-wrap: balance; }
+.wed-wrap #wedStyles .lp-card p { margin-bottom: 18px; font-size: 15px; line-height: 1.55; }
+.wed-wrap #wedStyles .lp-card strong {
+  margin-top: auto; padding-top: 14px; border-top: 1px solid var(--wed-divider);
+  font-size: 16px; font-weight: 500; letter-spacing: .015em; text-transform: none; color: var(--wed-accent);
+}
+.wed-wrap #wedStyles .lp-card a {
+  color: var(--wed-accent); text-decoration: underline; text-underline-offset: .2em;
+}
+.wed-wrap #wedStyles .lp-card a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (min-width: 561px) and (max-width: 860px) {
+  .wed-wrap #wedStyles .lp-card { display: grid; grid-template-columns: min(41%, max(246px, 33vw)) minmax(0, 1fr); }
+  .wed-wrap #wedStyles .lp-card img { height: clamp(316px, 42vw, 360px); aspect-ratio: auto; }
+  .wed-wrap #wedStyles .lp-card-body { padding: clamp(16px, 3vw, 28px); justify-content: center; }
+  .wed-wrap #wedStyles .lp-card strong { margin-top: 0; }
+}
+@media (max-width: 560px) {
+  .wed-wrap #wedStyles { padding-top: 32px; }
+  .wed-wrap #wedStyles .lp-grid { max-width: 384px; margin-inline: auto; }
+  .wed-wrap #wedStyles .lp-card img { aspect-ratio: 4 / 5; }
+  .wed-wrap #wedStyles .lp-card-body { padding: 16px; }
+}
 .wed-wrap .wed-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto;flex:0 0 auto}
 .wed-wrap .wed-header-actions .lp-theme-toggle{margin:0;flex:0 0 44px;width:44px;height:44px;min-width:44px}
 .wed-wrap .wed-header-actions .wed-mobile-menu{margin:0;flex:0 0 44px}
@@ -841,12 +966,24 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 .wed-wrap .wed-messenger-contact--hero .wed-contact-brand-name{display:block;color:var(--wed-muted);font:500 10px/1.4 'Jost',sans-serif}
 .wed-wrap .wed-messenger-contact--hero .wed-contact-links svg{width:44px;height:44px;min-width:44px;min-height:44px;transform:none!important;filter:none!important}
 .wed-wrap .wed-messenger-contact--hero .hero-flat-text{display:none!important}
-.wed-wrap .wed-meta{border-top:0!important;padding:14px 2px 0!important;margin:0!important;line-height:1.8;letter-spacing:.12em;opacity:1}
+
 @media (max-width:700px){
  .wed-wrap .wed-messenger-contact--hero{width:100%;max-width:none;margin:17px 0 0;padding:15px 12px 14px}
  .wed-wrap .wed-messenger-contact--hero .wed-contact-links{gap:7px}
  .wed-wrap .wed-messenger-contact--hero .wed-contact-links a.btn-hero-messenger{height:76px;min-height:76px}
- .wed-wrap .wed-meta{border:0!important;padding:16px 0 0!important}
+
+}
+@media (min-width:901px) {
+ .wed-wrap .wed-messenger-contact--hero {
+   border:0;padding:0;background:none;gap:8px;margin:12px 0 0;align-items:flex-start
+ }
+ .wed-wrap .wed-messenger-contact--hero .wed-contact-links { max-width:none }
+ .wed-wrap .wed-messenger-contact--hero .wed-contact-links a.btn-hero-messenger {
+   height:58px;min-height:58px;flex-direction:row;gap:0;border-color:var(--wed-divider);
+   background:var(--wed-field)
+ }
+ .wed-wrap .wed-messenger-contact--hero .wed-contact-brand-name { font-size:12px;color:var(--wed-ink) }
+ .wed-wrap .wed-messenger-contact--hero .wed-messenger-caption { text-align:left }
 }
 /* Mobile direct-phone handoff: keep the three messenger cards unchanged. */
 .wed-wrap .wed-phone-direct{display:none}
@@ -877,22 +1014,36 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
  letter-spacing:.14em;text-transform:uppercase;text-decoration:none;
  border:0;border-bottom:1px solid rgba(174,125,65,.35)
 }
+.wed-wrap span[aria-hidden="true"] > svg{vertical-align:-.125em}
 .wed-wrap .wed-tasting-link span{font-size:16px;font-weight:400}
 .wed-wrap .wed-tasting-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
 .wed-wrap #wedBrief{scroll-margin-top:calc(94px + env(safe-area-inset-top,0px))}
 .wed-wrap .bridal-callout{margin-top:clamp(20px,3.5vw,44px)}
 .wed-wrap .bridal-callout .bridal-callout-inner{max-width:760px;margin:0 auto}
 .wed-wrap .bridal-callout .wed-brief-overline{color:#e3bd8e;margin:0 0 12px}
-.wed-wrap .wed-brief-fields{
- max-width:620px!important;margin:19px auto 0!important;
- font:500 11px/1.85 'Jost',sans-serif!important;letter-spacing:.105em;
- color:#e4c8a6!important
+.wed-wrap .wed-choices{
+ max-width:540px;margin:18px auto 0;padding:0;list-style:none;
+ border-bottom:1px solid rgba(245,222,190,.25);text-align:left
 }
-.wed-wrap .wed-selected-style{
- max-width:620px;margin:15px auto 0!important;
- color:#fff2dc!important;font:500 12px/1.7 'Jost',sans-serif!important
+.wed-choices li:not([hidden]){
+ display:grid;grid-template-columns:26% minmax(0,1fr) 44px;
+ align-items:center;gap:6px;border-top:1px solid rgba(245,222,190,.25);
+ color:#fff2dc;font:500 15px/1.35 'Jost',sans-serif;overflow-wrap:anywhere
 }
-.wed-wrap .wed-selected-style[hidden]{display:none!important}
+.wed-choices span:first-child{color:#e4c8a6;font-size:13px;font-weight:400}
+.wed-choices button{
+ width:44px;height:44px;cursor:pointer;border:0;border-radius:50%;
+ background:none;color:#f0d4b4;font:300 24px/1 'Jost',sans-serif
+}
+.wed-choices button:hover{background:rgba(255,249,241,.1);color:white}
+.wed-choices button:focus-visible{outline:2px solid #f0cd99;outline-offset:-4px}
+.wed-wrap .bridal-callout-inner .wed-brief-intro{
+ max-width:530px;font-size:16px;line-height:1.55;text-wrap:pretty;margin-bottom:0
+}
+@media (max-width:480px){
+ .wed-wrap .bridal-callout .bridal-callout-inner{padding:24px 16px}
+ .wed-choices li:not([hidden]){font-size:14px;grid-template-columns:56px minmax(0,1fr) 44px}
+}
 .wed-wrap .wed-brief-helper{
  max-width:520px;margin:15px auto 0!important;
  color:#e2cab1!important;font:400 12px/1.7 'Jost',sans-serif!important
@@ -945,7 +1096,6 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
  .wed-wrap .wed-brief-contact .wed-contact-links{gap:7px}
  .wed-wrap .wed-brief-contact .wed-contact-links a.btn-hero-messenger{height:79px;min-height:79px;padding:4px 2px}
  .wed-wrap .wed-brief-contact .wed-contact-links a.btn-hero-messenger svg{width:42px;height:42px;min-width:42px;min-height:42px}
- .wed-wrap .wed-brief-fields{font-size:10px!important;letter-spacing:.04em}
 }
 @media (prefers-reduced-motion:reduce){
  .wed-wrap .wed-brief-contact .wed-contact-links a.btn-hero-messenger{transition:none!important}
@@ -959,6 +1109,9 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
   background:rgba(255,249,241,.055);text-align:left
 }
 .wed-wrap .wed-brief-export[hidden]{display:none}
+#wedBriefExport{scroll-margin-bottom:12px}
+#wedBriefExport :is(button,a){scroll-margin-top:94px}
+#wedBriefExportText{font-size:16px;line-height:1.4}
 .wed-wrap .wed-brief-export h3{margin:0 0 7px;color:#fff0dc;font:500 20px/1.3 'Cormorant Garamond',Georgia,serif}
 .wed-wrap .wed-brief-export-intro{margin:0 0 13px;color:#e8d2ba;font:400 13px/1.5 'Jost',sans-serif}
 .wed-wrap .wed-brief-export label{display:block;margin:0 0 6px;color:#ebcfab;font:500 11px/1.5 'Jost',sans-serif;letter-spacing:.08em}
@@ -983,6 +1136,28 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
 .wed-wrap .wed-brief-export-status{min-height:1.2em;margin:9px 0 0;color:#f4d8ae;font:400 12px/1.55 'Jost',sans-serif}
 @media(min-width:901px){.wed-wrap .wed-header .lp-theme-toggle{min-width:44px;min-height:44px}}
 @media(max-width:380px){.wed-wrap .wed-brief-export{padding:14px}}
+@media(min-width:720px) and (max-height:540px){
+ .wed-wrap #wedBrief{scroll-margin-top:calc(76px + env(safe-area-inset-top,0px))}
+ .wed-wrap #wedBrief .bridal-callout-inner{
+  display:grid;grid-template-columns:1fr 1fr;column-gap:24px;
+  padding:18px 22px;align-items:center
+ }
+ #wedBrief :is(.wed-brief-overline,h2,.wed-brief-contact,.wed-brief-helper){grid-column:1}
+ #wedBrief .wed-choices{grid-column:2;grid-row:1/5;width:100%;margin:0}
+ #wedBrief .wed-brief-intro{grid-column:2;grid-row:1/5}
+ #wedBrief .wed-brief-export:not([hidden]){
+  grid-column:1/-1;grid-row:5;max-width:none;display:grid;
+  grid-template-columns:1fr 1fr;column-gap:18px;padding:14px
+ }
+ #wedBriefExport label{grid-column:2;grid-row:1}
+ #wedBriefExport textarea{grid-column:2;grid-row:2/5;height:100%;min-height:110px}
+ #wedBriefExport .wed-brief-export-actions{margin-top:0;flex-wrap:nowrap}
+ #wedBriefExport .wed-brief-export-actions > *{padding:8px 4px}
+ #wedBriefExport .wed-brief-export-status{min-height:3.1em}
+ #wedBrief h2{font-size:30px;margin:0}
+ #wedBrief .wed-brief-overline{margin:0}
+ #wedBrief .wed-brief-contact{margin-top:10px;gap:6px}
+}
 </style>
 </head>
 <body>
@@ -993,7 +1168,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       <nav aria-label="Мобильная навигация"><a href="/gallery/">Галерея</a><a href="/zakazat-tort-spb/">Заказать</a><a href="/prigorody/">Доставка</a><a href="/#contacts">Контакты</a></nav>
     </details></div>
   </header>
-  <a class="wed-mobile-sticky" href="#wedDateForm" hidden><span>Свадебный заказ</span><strong>Уточнить дату <span aria-hidden="true">↗</span></strong></a>
+  <a class="wed-mobile-sticky" href="#wedDateForm" hidden><span>Свадебный заказ</span><strong>Уточнить дату <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span></strong></a>
   <main>
     <section class="wed-hero" aria-labelledby="wedHeroTitle">
       <div class="wed-hero-visual">
@@ -1002,29 +1177,38 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       </div>
       <div class="wed-hero-inner"><div class="wed-hero-content">
         <div class="wed-hero-intro">
-          <div class="wed-kicker">Свадебные торты · Санкт-Петербург</div>
-          <h1 id="wedHeroTitle">Свадебные торты, которые станут частью вашей истории</h1>
-          <p class="wed-lead">Авторские свадебные торты ручной работы в Санкт-Петербурге.</p><a class="wed-mobile-first-action" href="#wedDateForm">Уточнить дату свадьбы <span aria-hidden="true">↗</span></a>
+          <div class="wed-kicker">Санкт-Петербург</div>
+          <h1 id="wedHeroTitle">Свадебные торты</h1>
+          <div class="wed-lead">
+            <span class="wed-meta">От&nbsp;3&nbsp;000&nbsp;₽/кг</span>
+            <a class="wed-estimate" href="#wedCalcTitle">Рассчитать вес и цену</a>
+          </div>
+          <div class="wed-intro-links">
+            <a class="wed-mobile-first-action" href="#wedDateForm">Уточнить дату
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 6h18v15H3zM3 10h18M8 3v5m8-5v5"/></svg>
+            </a>
+            <a class="wed-portfolio" href="#mediaShowcaseTitle">Наши работы</a>
+          </div>
         </div>
         <div class="wed-hero-details">
-          <p class="wed-date-intro">Укажите дату свадьбы — уточним возможность заказа и предложим оформление под ваш зал, палитру и число гостей.</p>
+          <p class="wed-date-intro">Подберём начинку и оформление под вашу свадьбу. Дегустацию и доставку на площадку обсудим заранее.</p>
           <form class="wed-date-form" id="wedDateForm">
             <label class="wed-date-label" for="wedDate">Дата вашей свадьбы</label>
-            <div class="wed-date-row"><input type="date" id="wedDate" class="ym-disable-keys" name="weddingDate" aria-label="Дата свадьбы" aria-describedby="wedDateHint"><button class="wed-btn" type="submit">Уточнить дату <span aria-hidden="true">→</span></button></div>
-            <p class="wed-note" id="wedDateHint" aria-live="polite">Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении. Если WhatsApp недоступен, выберите Telegram или MAX ниже.</p>
+            <div class="wed-date-row"><input type="date" id="wedDate" class="ym-disable-keys" name="weddingDate" aria-label="Дата свадьбы" aria-describedby="wedDateHint"><button class="wed-btn" type="submit">Уточнить дату <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h14M9 2l6 6-6 6"/></svg></span></button></div>
+            <p class="wed-note" id="wedDateHint" aria-live="polite">Откроется WhatsApp. Добавим дату в сообщение, если выберете её. Если WhatsApp недоступен, выберите Telegram или MAX ниже.</p>
             <div class="wed-brief-export ym-hide-content" id="wedDateRecovery" hidden>
               <label for="wedDateRecoveryText">Текст заявки</label>
               <textarea id="wedDateRecoveryText" class="ym-disable-keys" rows="4" readonly></textarea>
               <div class="wed-brief-export-actions">
-            <a id="wedDateFallback" class="wed-date-popup-fallback ym-disable-tracklink" href="https://wa.me/79119038886" target="_blank" rel="noopener noreferrer">Открыть WhatsApp вручную <span aria-hidden="true">→</span></a>
+            <a id="wedDateFallback" class="wed-date-popup-fallback ym-disable-tracklink" href="https://wa.me/79119038886" target="_blank" rel="noopener noreferrer">Открыть WhatsApp вручную <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h14M9 2l6 6-6 6"/></svg></span></a>
               </div>
             </div>
             <noscript>
-              <a class="wed-btn wed-date-nojs-link" href="https://wa.me/79119038886?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BE%D0%B1%D1%81%D1%83%D0%B4%D0%B8%D1%82%D1%8C%20%D1%81%D0%B2%D0%B0%D0%B4%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9%20%D1%82%D0%BE%D1%80%D1%82%20Milovi%20Cake.%20%D0%94%D0%B0%D1%82%D0%B0%20%D1%81%D0%B2%D0%B0%D0%B4%D1%8C%D0%B1%D1%8B%3A%20___%3B%20%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0%3A%20___%3B%20%D0%B3%D0%BE%D1%81%D1%82%D0%B5%D0%B9%3A%20___." target="_blank" rel="noopener noreferrer">Написать о дате в WhatsApp <span aria-hidden="true">→</span></a>
+              <a class="wed-btn wed-date-nojs-link" href="https://wa.me/79119038886?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BE%D0%B1%D1%81%D1%83%D0%B4%D0%B8%D1%82%D1%8C%20%D1%81%D0%B2%D0%B0%D0%B4%D0%B5%D0%B1%D0%BD%D1%8B%D0%B9%20%D1%82%D0%BE%D1%80%D1%82%20Milovi%20Cake.%20%D0%94%D0%B0%D1%82%D0%B0%20%D1%81%D0%B2%D0%B0%D0%B4%D1%8C%D0%B1%D1%8B%3A%20___%3B%20%D0%BF%D0%BB%D0%BE%D1%89%D0%B0%D0%B4%D0%BA%D0%B0%3A%20___%3B%20%D0%B3%D0%BE%D1%81%D1%82%D0%B5%D0%B9%3A%20___." target="_blank" rel="noopener noreferrer">Написать о дате в WhatsApp <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h14M9 2l6 6-6 6"/></svg></span></a>
               <p class="wed-note">Если JavaScript отключён, укажите дату и число гостей непосредственно в сообщении WhatsApp.</p>
             </noscript>
           </form>
-          <a class="wed-link" href="#wedCollection">Смотреть стили <span aria-hidden="true">→</span></a>
+          <a class="wed-link" href="#wedCollection">Смотреть стили <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h14M9 2l6 6-6 6"/></svg></span></a>
 
           <div class="wed-messenger-contact wed-messenger-contact--hero wed-contact-with-phone" role="group" aria-label="Связаться с Milovi Cake">
             <span class="wed-messenger-caption">Выберите удобный способ связи</span>
@@ -1056,7 +1240,6 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.79 19.79 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.33 1.84.56 2.8.69A2 2 0 0 1 22 16.92z"/></svg>
             <span>Позвонить&nbsp;·&nbsp;+7&nbsp;911&nbsp;903&nbsp;88&nbsp;86</span>
           </a>
-          <div class="wed-meta">Санкт-Петербург и область · Доставка к площадке · От&nbsp;3&nbsp;000&nbsp;₽/кг</div>
         </div>
       </div></div>
       <div class="wed-scroll" aria-hidden="true">Листайте вниз</div>
@@ -1126,7 +1309,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
             <a href="#wedBrief" data-wed-style="Pure Ivory">
               <span class="wed-collection-photo"><picture><source type="image/avif" srcset="/img/wedding-style-pure-ivory-sm.avif 480w, /img/wedding-style-pure-ivory.avif 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px"><img src="/img/wedding-style-pure-ivory.webp" srcset="/img/wedding-style-pure-ivory-sm.webp 480w, /img/wedding-style-pure-ivory.webp 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px" alt="Визуализация стиля: камерный айвори торт с цветком" width="720" height="964" loading="lazy" decoding="async" fetchpriority="low"/></picture></span>
               <span class="wed-collection-index">01 · визуализация стиля</span>
-              <h3 class="wed-collection-title">Pure Ivory<span aria-hidden="true">↗</span></h3>
+              <h3 class="wed-collection-title">Pure Ivory<span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span></h3>
               <span class="wed-collection-desc">Лаконичная элегантность в чистых формах.</span>
             </a>
           </article>
@@ -1134,7 +1317,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
             <a href="#wedBrief" data-wed-style="Botanical Romance">
               <span class="wed-collection-photo"><picture><source type="image/avif" srcset="/img/wedding-style-botanical-romance-sm.avif 480w, /img/wedding-style-botanical-romance.avif 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px"><img src="/img/wedding-style-botanical-romance.webp" srcset="/img/wedding-style-botanical-romance-sm.webp 480w, /img/wedding-style-botanical-romance.webp 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px" alt="Визуализация стиля: двухъярусный торт с цветами и розой" width="720" height="964" loading="lazy" decoding="async" fetchpriority="low"/></picture></span>
               <span class="wed-collection-index">02 · визуализация стиля</span>
-              <h3 class="wed-collection-title">Botanical Romance<span aria-hidden="true">↗</span></h3>
+              <h3 class="wed-collection-title">Botanical Romance<span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span></h3>
               <span class="wed-collection-desc">Цветочная композиция, вдохновлённая природой.</span>
             </a>
           </article>
@@ -1142,7 +1325,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
             <a href="#wedBrief" data-wed-style="Modern Sculptural">
               <span class="wed-collection-photo"><picture><source type="image/avif" srcset="/img/wedding-style-modern-sculptural-sm.avif 480w, /img/wedding-style-modern-sculptural.avif 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px"><img src="/img/wedding-style-modern-sculptural.webp" srcset="/img/wedding-style-modern-sculptural-sm.webp 480w, /img/wedding-style-modern-sculptural.webp 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px" alt="Визуализация стиля: двухъярусный торт с рельефной фактурой" width="720" height="964" loading="lazy" decoding="async" fetchpriority="low"/></picture></span>
               <span class="wed-collection-index">03 · визуализация стиля</span>
-              <h3 class="wed-collection-title">Modern Sculptural<span aria-hidden="true">↗</span></h3>
+              <h3 class="wed-collection-title">Modern Sculptural<span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span></h3>
               <span class="wed-collection-desc">Архитектурный силуэт и выразительная фактура.</span>
             </a>
           </article>
@@ -1150,7 +1333,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
             <a href="#wedBrief" data-wed-style="Golden Atelier">
               <span class="wed-collection-photo"><picture><source type="image/avif" srcset="/img/wedding-style-golden-atelier-sm.avif 480w, /img/wedding-style-golden-atelier.avif 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px"><img src="/img/wedding-style-golden-atelier.webp" srcset="/img/wedding-style-golden-atelier-sm.webp 480w, /img/wedding-style-golden-atelier.webp 720w" sizes="(max-width: 370px) calc(100vw - 40px), (max-width: 375px) calc(100vw - 48px), (max-width: 860px) calc(50vw - 30px), (max-width: 1600px) calc(25vw - 30px), 370px" alt="Визуализация стиля: свадебный торт с золотыми линиями и белыми цветами" width="720" height="964" loading="lazy" decoding="async" fetchpriority="low"/></picture></span>
               <span class="wed-collection-index">04 · визуализация стиля</span>
-              <h3 class="wed-collection-title">Golden Atelier<span aria-hidden="true">↗</span></h3>
+              <h3 class="wed-collection-title">Golden Atelier<span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span></h3>
               <span class="wed-collection-desc">Благородные акценты и авторский декор.</span>
             </a>
           </article>
@@ -1158,16 +1341,29 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         <p class="wed-collection-note">Эти четыре образа — визуализации стиля, а не фотографии выполненных заказов. Нажмите на понравившийся стиль — сохраним его для вашего брифа. <a class="wed-collection-backlink" href="#mediaShowcaseTitle">Смотреть реальные работы <span aria-hidden="true">↑</span></a></p>
         <div class="wed-collection-detail">
           <picture><source type="image/avif" srcset="/img/wedding-roulade-detail-sm.avif 800w, /img/wedding-roulade-detail.avif 1600w" sizes="(max-width: 500px) calc(100vw - 48px), (max-width: 860px) 50vw, 820px"><img src="/img/wedding-roulade-detail.webp" alt="Художественная визуализация двух меренговых рулетов с кремом, фисташкой и шоколадными украшениями на основе работ Milovi Cake" width="1600" height="900" loading="lazy" decoding="async"/></picture>
-          <div class="wed-collection-detail-copy"><span class="wed-collection-kicker">Визуализация</span><h3>Десерты, которые дополняют праздник</h3><a href="#wedStyles">Посмотреть десерты <span aria-hidden="true">→</span></a></div>
+          <div class="wed-collection-detail-copy"><span class="wed-collection-kicker">Визуализация</span><h3>Десерты, которые дополняют праздник</h3><a href="#wedStyles">Посмотреть десерты <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h14M9 2l6 6-6 6"/></svg></span></a></div>
         </div>
       </div>
     </section>
 <section class="lp-section" aria-labelledby="wedCalcTitle">
   <div class="bridal-panel">
-    <div class="lp-section-head"><h2 id="wedCalcTitle">Сколько торта нужно вашим гостям</h2><p>Ориентир — 170 г на гостя. Ползунок покажет вес с округлением до 0,1 кг, число ярусов и бюджет от&nbsp;3&nbsp;000&nbsp;₽/кг по показанному весу. Точную стоимость согласуем после брифа.</p></div>
+    <div class="lp-section-head"><h2 id="wedCalcTitle">Сколько торта нужно вашим гостям</h2><p>Считаем по 170 г на человека и округляем вес до 0,1 кг. Цена — от&nbsp;3&nbsp;000&nbsp;₽/кг. Точную стоимость согласуем после брифа.</p></div>
     <div class="wed-calc">
-      <div class="bridal-mini"><strong><span id="wedGuestsOut">50</span> гостей</strong><label for="wedGuests" style="display:block;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted)">Количество гостей</label><input type="range" id="wedGuests" min="15" max="150" step="5" value="50" aria-describedby="wedCalcOut"><span>От камерного торта до большой многоярусной композиции.</span></div>
+      <div class="bridal-mini">
+        <label for="wedGuests">Количество гостей</label>
+        <strong><span id="wedGuestsOut">50</span> гостей</strong>
+        <div class="wed-guest-controls">
+          <button type="button" id="wedFewer" aria-label="Уменьшить число гостей на 5" aria-controls="wedGuests" hidden><svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h16"/></svg></button>
+          <input type="range" id="wedGuests" min="15" max="150" step="5" value="50" aria-describedby="wedCalcOut" disabled>
+          <button type="button" id="wedMore" aria-label="Увеличить число гостей на 5" aria-controls="wedGuests" hidden><svg viewBox="0 0 20 20" width="18" height="18" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 10h16M10 2v16"/></svg></button>
+        </div>
+        <span>От 15 до 150 гостей с шагом в 5 человек.</span>
+      </div>
       <div class="bridal-mini"><strong id="wedCalcOut">≈ 8,5 кг · 3 яруса</strong><span id="wedCalcPrice" role="status">Ориентир по торту: ≈ 25&nbsp;500&nbsp;₽. Декор, конструкция и доставка согласуются отдельно.</span></div>
+    </div>
+    <div class="wed-calc-actions" id="wedCalcActions" hidden>
+      <label><input type="checkbox" class="ym-disable-keys" id="wedIncludeGuests">Указать число гостей в заявке</label>
+      <a href="#wedBrief">Перейти к заявке</a>
     </div>
   </div>
 </section>
@@ -1185,16 +1381,20 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     <span class="wed-brief-overline">Дополнительно к заказу</span>
     <h2 id="wedTastingTitle">Дегустация начинок</h2>
     <p>Дегустационный сет доступен по запросу: состав, стоимость, сроки и возможность изготовления согласуем индивидуально. Если хотите попробовать начинки перед свадьбой, сообщите об этом при обращении и заранее укажите аллергии и пищевые ограничения.</p>
-    <a class="wed-tasting-link" href="#wedBrief">Указать дегустацию в брифе <span aria-hidden="true">↗</span></a>
+    <a class="wed-tasting-link" href="#wedBrief">Добавить дегустацию в заявку <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span></a>
   </div>
 </section>
 <section class="bridal-callout" id="wedBrief" aria-labelledby="wedBriefTitle">
   <div class="bridal-callout-inner">
-    <p class="wed-brief-overline">Личная консультация · Milovi Cake</p>
-    <h2 id="wedBriefTitle">Начнём с вашей истории</h2>
-    <p>Один короткий бриф поможет подобрать оформление, вес и начинку. Напишите нам дату свадьбы и площадку, примерное число гостей, палитру и 2–3 понравившихся примера.</p>
-    <p class="wed-brief-fields">Дата · Площадка · Гости · Палитра · Референсы</p>
-    <p class="wed-selected-style" id="wedSelectedStyle" role="status" aria-live="polite" hidden></p>
+    <p class="wed-brief-overline">Свадебный заказ</p>
+    <h2 id="wedBriefTitle">Обсудим ваш торт</h2>
+    <p class="wed-brief-intro">Напишите дату свадьбы, площадку и число гостей. Если уже выбрали палитру или нашли примеры оформления, пришлите их в чат.</p>
+    <ul class="wed-choices ym-hide-content" aria-label="Детали заявки" hidden>
+      <li hidden><span>Дата</span><span id="wedSelectedDate"></span><button type="button" aria-label="Убрать дату из заявки">×</button></li>
+      <li hidden><span>Гостей</span><span id="wedSelectedGuests"></span><button type="button" aria-label="Убрать число гостей из заявки">×</button></li>
+      <li hidden><span>Стиль</span><span id="wedSelectedStyle"></span><button type="button" aria-label="Убрать стиль из заявки">×</button></li>
+      <li hidden><span>Начинки</span><span id="wedSelectedTasting"></span><button type="button" aria-label="Убрать дегустацию из заявки">×</button></li>
+    </ul>
     <div class="wed-messenger-contact wed-messenger-contact--final wed-brief-contact" role="group" aria-label="Связаться с Milovi Cake">
             <span class="wed-messenger-caption">Выберите мессенджер</span>
             <div class="wed-contact-links">
@@ -1223,22 +1423,27 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
           </div>
     <div class="wed-brief-export ym-hide-content" id="wedBriefExport" role="group" hidden aria-labelledby="wedBriefExportTitle">
   <h3 id="wedBriefExportTitle">Заявка для мессенджера</h3>
-  <p class="wed-brief-export-intro">Сохраните выбранные детали: скопируйте текст заявки и затем откройте нужный чат.</p>
+  <p class="wed-brief-export-intro">Скопируйте заявку и вставьте её в чат. Пропуски можно заполнить перед отправкой.</p>
   <label for="wedBriefExportText">Текст заявки</label>
-  <textarea id="wedBriefExportText" class="ym-disable-keys" readonly rows="7"></textarea>
+  <textarea id="wedBriefExportText" class="ym-disable-keys" readonly rows="6"></textarea>
   <div class="wed-brief-export-actions">
     <button type="button" id="wedBriefCopy">Скопировать текст</button>
     <a id="wedBriefOpen" href="https://t.me/milovi_cake" target="_blank" rel="noopener noreferrer">Открыть Telegram</a>
   </div>
   <p id="wedBriefCopyStatus" class="wed-brief-export-status" role="status" aria-live="polite"></p>
 </div>
-<p class="wed-brief-helper">Нужна дегустация? Упомяните это в сообщении — обсудим возможность отдельно.</p>
+<p class="wed-brief-helper">Нужна дегустация? Укажите это в сообщении.</p>
   </div>
 </section>
 
-    <section class="lp-section" id="wedStyles"><div class="lp-section-head"><h2>Что можно заказать</h2><p>Каждый торт согласуем по вкусу, весу, цветовой гамме и декору. Ниже — практичные ориентиры по форматам.</p></div><div class="lp-grid">
+    <section class="lp-section" id="wedStyles"><div class="lp-section-head"><h2>Что можно заказать</h2><p>Выберите формат для своего праздника. Вкус, вес и оформление обсудим вместе.</p></div><div class="lp-grid">
         <article class="lp-card">
-          <picture><source type="image/avif" srcset="/img/gallery/gallery-11.avif"><img src="/img/gallery/gallery-11.webp" alt="Камерный свадебный торт" width="640" height="480" loading="lazy" decoding="async"/></picture>
+          <picture>
+            <source media="(max-width: 700px)" type="image/avif" srcset="/img/gallery/gallery-11-mobile.avif">
+            <source type="image/avif" srcset="/img/gallery/gallery-11.avif">
+            <source media="(max-width: 700px)" type="image/webp" srcset="/img/gallery/gallery-11-mobile.webp">
+            <img src="/img/gallery/gallery-11.webp" alt="Камерный свадебный торт с сухоцветами в разрезе" width="1000" height="526" loading="lazy" decoding="async"/>
+          </picture>
           <div class="lp-card-body">
             <span class="wed-collection-kicker">Реальная работа</span>
             <h3>Камерный свадебный торт</h3>
@@ -1248,7 +1453,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         </article>
         <article class="lp-card">
           <picture>
-            <source type="image/avif" srcset="/img/wedding-superhero-couple-sm.avif 480w, /img/wedding-superhero-couple.avif 720w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1100px) 33vw, 352px">
+            <source type="image/avif" srcset="/img/wedding-superhero-couple-sm.avif 480w, /img/wedding-superhero-couple.avif 720w" sizes="(max-width: 560px) min(382px, 100vw - 50px), (max-width: 860px) min(41vw, max(246px, 33vw)), (max-width: 1100px) 33vw, 352px">
             <img src="/img/wedding-superhero-couple.webp" alt="Двухъярусный сине-золотой торт с фотографиями пары в супергеройских костюмах на художественном свадебном фоне" width="720" height="960" loading="lazy" decoding="async"/>
           </picture>
           <div class="lp-card-body">
@@ -1260,13 +1465,13 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         </article>
         <article class="lp-card">
           <picture>
-            <source type="image/avif" srcset="/img/wedding-cupcakes-styled-sm.avif 480w, /img/wedding-cupcakes-styled.avif 720w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1100px) 33vw, 352px">
+            <source type="image/avif" srcset="/img/wedding-cupcakes-styled-sm.avif 480w, /img/wedding-cupcakes-styled.avif 720w" sizes="(max-width: 560px) min(382px, 100vw - 50px), (max-width: 860px) min(41vw, max(246px, 33vw)), (max-width: 1100px) 33vw, 352px">
             <img src="/img/wedding-cupcakes-styled.webp" alt="Художественная свадебная визуализация коробки с капкейками в розовых, бордовых и кремовых оттенках" width="720" height="960" loading="lazy" decoding="async"/>
           </picture>
           <div class="lp-card-body">
             <span class="wed-collection-kicker">Визуализация оформления</span>
             <h3>Десерты к свадьбе</h3>
-            <p>Капкейки (от 6 шт. одного вкуса), пирожные «Павлова» (от 2 шт.) и меренговые рулеты (2 800 ₽). На изображении — художественный вариант свадебной подачи капкейков.</p>
+            <p>Капкейки (от 6 шт. одного вкуса), пирожные «Павлова» (от 2 шт.) и <a href="/meringue-roll/">меренговые рулеты</a> (2&nbsp;800&nbsp;₽). На изображении — художественный вариант свадебной подачи капкейков.</p>
             <strong>от 350 ₽/шт.</strong>
           </div>
         </article></div></section>
@@ -1344,7 +1549,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         </div>
         <a class="wed-school-project-link" href="https://french.milovicake.ru/" target="_blank" rel="noopener noreferrer" aria-label="Milovi School — Pâtisserie Russe, образовательная библиотека (откроется в новой вкладке)">
           <span>Milovi School <small>Pâtisserie Russe</small></span>
-          <span aria-hidden="true">↗</span>
+          <span aria-hidden="true"><svg aria-hidden="true" width="1em" height="1em" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13 13 3M4 3h9v9"/></svg></span>
         </a>
       </aside>
     </footer>
@@ -1459,7 +1664,10 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         formatter.formatToParts(new Date()).forEach(function (part) {
           if (part.type === 'year' || part.type === 'month' || part.type === 'day') date[part.type] = part.value;
         });
-        input.min = [date.year, date.month, date.day].join('-');
+        var today = [date.year, date.month, date.day].join('-');
+        if (input.min === today) return;
+        input.min = today;
+        if (window.MiloviWeddingBrief) window.MiloviWeddingBrief.update();
       }
       var fallback = document.getElementById('wedDateFallback');
       var recovery = document.getElementById('wedDateRecovery');
@@ -1470,7 +1678,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         retryUrl = '';
         recovery.hidden = true;
         recoveryText.value = '';
-        hint.textContent = 'Откроется WhatsApp. Дату подставим, если выберете; площадку и число гостей укажете в сообщении. Если WhatsApp недоступен, выберите Telegram или MAX ниже.';
+        hint.textContent = 'Откроется WhatsApp. Добавим дату в сообщение, если выберете её. Если WhatsApp недоступен, выберите Telegram или MAX ниже.';
       }
       function tryOpenDate(url) {
         var popup = null;
@@ -1505,7 +1713,13 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         }
       });
       fallback.addEventListener('click', function (event) {
-        if (!retryUrl || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        refreshMinDate();
+        if (!input.reportValidity() || !retryUrl) {
+          event.preventDefault();
+          input.focus();
+          return;
+        }
         if (tryOpenDate(retryUrl)) event.preventDefault();
         else hint.textContent = 'Скопируйте текст заявки и вставьте его в открывшийся чат WhatsApp.';
       });
@@ -1513,6 +1727,9 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       input.addEventListener('change', resetRecovery);
       document.addEventListener('milovi:wedding-brief-change', resetRecovery);
       input.addEventListener('focus', refreshMinDate);
+      window.addEventListener('pageshow', refreshMinDate);
+      // A foreground tab can remain open across midnight without a focus event.
+      document.getElementById('wedBrief').addEventListener('click', refreshMinDate, true);
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) refreshMinDate();
       });
@@ -1527,12 +1744,27 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
       var guestsOut = document.getElementById('wedGuestsOut');
       var weightOut = document.getElementById('wedCalcOut');
       var priceOut = document.getElementById('wedCalcPrice');
+      var fewer = document.getElementById('wedFewer');
+      var more = document.getElementById('wedMore');
+      function step(direction) {
+        var before = slider.value;
+        if (direction > 0) slider.stepUp();
+        else slider.stepDown();
+        if (before !== slider.value) slider.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      fewer.addEventListener('click', function () { step(-1); });
+      more.addEventListener('click', function () { step(1); });
+      slider.disabled = false;
+      fewer.hidden = more.hidden = false;
       function update() {
         var guests = Number(slider.value);
         // 170 г на гостя: считаем по тому же весу, который показываем (точность 0,1 кг).
         var weight = Math.round(guests * 17 / 10) / 10;
         var tiers = guests <= 30 ? '1–2 яруса' : guests <= 70 ? '3 яруса' : '3–4 яруса';
         guestsOut.textContent = guests;
+        slider.setAttribute('aria-valuetext', guests + ' гостей');
+        fewer.setAttribute('aria-disabled', String(guests <= Number(slider.min)));
+        more.setAttribute('aria-disabled', String(guests >= Number(slider.max)));
         weightOut.textContent = '≈ ' + weight.toFixed(1).replace('.', ',') + ' кг · ' + tiers;
         priceOut.textContent = 'Ориентир по торту: ≈ ' + Math.round(weight * 3000).toLocaleString('ru-RU') +
           '\u00a0₽. Декор, конструкция и доставка согласуются отдельно.';
@@ -1681,14 +1913,16 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
 <script id="wed-brief-style-selection">
 (function () {
   'use strict';
-  var state = document.getElementById('wedSelectedStyle');
+  var choices = document.querySelector('#wedBrief .wed-choices');
+  var intro = document.querySelector('#wedBrief .wed-brief-intro');
   var channels = document.querySelector('.wed-brief-contact');
-  if (!state || !channels) return;
+  if (!choices || !channels) return;
   var whatsapp = channels.querySelector('a.btn-hero-wa');
   var base = whatsapp ? new URL(whatsapp.href) : null;
   var baseMessage = base ? (base.searchParams.get('text') || '') : '';
   var tastingLink = document.querySelector('.wed-tasting-link');
   var tastingHelp = document.querySelector('#wedBrief .wed-brief-helper');
+  var tastingHint = tastingHelp.textContent;
   var exportPanel = document.getElementById('wedBriefExport');
   var exportTitle = document.getElementById('wedBriefExportTitle');
   var exportText = document.getElementById('wedBriefExportText');
@@ -1699,13 +1933,21 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
   var tastingRequested = false;
   var destination = '';
   var dateInput = document.getElementById('wedDate');
+  var guestInput = document.getElementById('wedGuests');
+  var includeGuests = document.getElementById('wedIncludeGuests');
+  function guestCount() {
+    return includeGuests.checked ? guestInput.value : '';
+  }
+  function hasBriefDetails() {
+    return selectedStyle || tastingRequested || formattedDate() || guestCount();
+  }
   var currentMessage = '';
   var generation = 0;
   var copyAttempt = 0;
   var copyInFlight = false;
 
   function formattedDate() {
-    if (!dateInput || !dateInput.value || !dateInput.checkValidity()) return '';
+    if (!dateInput || !dateInput.value || !dateInput.validity.valid) return '';
     return new Date(dateInput.value + 'T12:00:00').toLocaleDateString('ru-RU', {
       day: 'numeric', month: 'long', year: 'numeric', weekday: 'long'
     });
@@ -1718,19 +1960,50 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         (date || 'дата пока не выбрана').replace(/\.$/, '') +
         '. Площадка: ___, гостей: ___. Подскажите, свободна ли дата и какой формат торта подойдёт?'
       : baseMessage.replace('Дата свадьбы: ___', 'Дата свадьбы: ' + (date || '___'));
+    // The sample count is private until the visitor chooses to include it.
+    if (guestCount()) text = text.replace(/(Гостей|гостей): ___/, '$1: ' + guestCount());
     if (selectedStyle) text += '\nПредпочтительный стиль: ' + selectedStyle + '.';
     if (tastingRequested) text += '\nИнтересует дегустационный сет начинок: да.';
     return text;
   }
 
+  // Render the same opt-in fields that feed the draft. Removing the count
+  // leaves the calculator at the visitor's last estimate.
+  function detail(id, read, clear) {
+    var value = document.getElementById(id);
+    var row = value.parentElement;
+    var button = row.querySelector('button');
+    button.addEventListener('click', function () {
+      var buttons = Array.from(choices.querySelectorAll('li:not([hidden]) button'));
+      var index = buttons.indexOf(button);
+      clear();
+      updateBrief();
+      (buttons[index + 1] || buttons[index - 1] || whatsapp).focus();
+    });
+    return function () {
+      var label = read();
+      row.hidden = !label;
+      value.textContent = label;
+    };
+  }
+  var renderChoices = [
+    detail('wedSelectedDate', formattedDate, function () { dateInput.value = ''; }),
+    detail('wedSelectedGuests', guestCount, function () { includeGuests.checked = false; }),
+    detail('wedSelectedStyle', function () { return selectedStyle; }, function () { selectedStyle = ''; }),
+    detail('wedSelectedTasting', function () { return tastingRequested ? 'Дегустация' : ''; }, function () { tastingRequested = false; })
+  ];
+
   function updateBrief() {
-    if (selectedStyle) {
-      state.hidden = false;
-      state.textContent = 'Выбранное оформление: ' + selectedStyle + '.';
+    renderChoices.forEach(function (render) { render(); });
+    choices.hidden = !hasBriefDetails();
+    intro.hidden = !choices.hidden;
+    if (choices.hidden) {
+      exportPanel.hidden = true;
+      copyStatus.textContent = '';
     }
-    if (tastingRequested && tastingHelp) {
-      tastingHelp.textContent = 'Интерес к дегустации добавлен в сообщение. Возможность, сроки и стоимость согласуем отдельно.';
-    }
+    tastingHelp.textContent = tastingRequested
+      ? 'Интерес к дегустации добавлен в заявку. Сроки и стоимость уточним в чате.'
+      : tastingHint;
     var text = message();
     if (text !== currentMessage) {
       if (currentMessage && exportPanel && !exportPanel.hidden && copyStatus) {
@@ -1763,7 +2036,14 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     dateInput.addEventListener('input', updateBrief);
     dateInput.addEventListener('change', updateBrief);
   }
+  includeGuests.checked = false;
+  includeGuests.addEventListener('change', updateBrief);
+  guestInput.addEventListener('input', function () {
+    if (includeGuests.checked) updateBrief();
+  });
+  document.getElementById('wedCalcActions').hidden = false;
   window.MiloviWeddingBrief = {message: message, update: updateBrief};
+  window.addEventListener('pageshow', updateBrief);
 
   function showExport(name, href, notice) {
     destination = name;
@@ -1774,12 +2054,12 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     copyStatus.textContent = notice || '';
     updateBrief();
     exportPanel.scrollIntoView({block:'nearest',behavior:'instant'});
-    copyButton.focus({preventScroll:true});
+    copyButton.focus();
   }
 
   if (whatsapp && base && exportPanel && exportText && openLink) {
     whatsapp.addEventListener('click', function (event) {
-      if (!selectedStyle && !tastingRequested && !formattedDate()) return;
+      if (!hasBriefDetails()) return;
       if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       var next = new URL(base.href);
@@ -1802,13 +2082,14 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     var link = channels.querySelector('a.btn-hero-' + channel);
     if (!link || !exportPanel || !exportText || !openLink) return;
     link.addEventListener('click', function (event) {
-      if (!selectedStyle && !tastingRequested && !formattedDate()) return;
+      if (!hasBriefDetails()) return;
       event.preventDefault();
       showExport(channel === 'tg' ? 'Telegram' : 'MAX', link.href);
     });
   });
 
   if (copyButton && exportText && copyStatus) copyButton.addEventListener('click', async function () {
+    if (exportPanel.hidden) return;
     // Clipboard writes are not cancellable. Do not run competing writes whose
     // completions could reorder the actual clipboard content.
     if (copyInFlight) {
@@ -1819,20 +2100,19 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
     var text = exportText.value;
     var copyVersion = generation;
     var thisAttempt = ++copyAttempt;
-    var copyDestination = destination;
     try {
       if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
         throw new Error('clipboard unavailable');
       }
       await navigator.clipboard.writeText(text);
-      if (thisAttempt !== copyAttempt) return;
+      if (thisAttempt !== copyAttempt || exportPanel.hidden) return;
       if (copyVersion !== generation || text !== exportText.value) {
         copyStatus.textContent = 'Заявка изменилась во время копирования — скопируйте обновлённый текст.';
         return;
       }
-      copyStatus.textContent = 'Текст скопирован. Теперь откройте ' + (copyDestination || 'мессенджер') + '.';
+      copyStatus.textContent = 'Текст скопирован. Теперь откройте ' + destination + '.';
     } catch (error) {
-      if (thisAttempt !== copyAttempt) return;
+      if (thisAttempt !== copyAttempt || exportPanel.hidden) return;
       if (copyVersion !== generation || text !== exportText.value) {
         copyStatus.textContent = 'Заявка изменилась — скопируйте обновлённый текст.';
         return;
