@@ -1386,17 +1386,18 @@ function cbFaq(el){
   var navigationEntry = window.performance && typeof window.performance.getEntriesByType === 'function'
     ? window.performance.getEntriesByType('navigation')[0] : null;
   var legacyNavigation = window.performance && window.performance.navigation;
-  var restoredNavigationPending = !!(
+  var headerRestore = (
     (navigationEntry && (navigationEntry.type === 'reload' || navigationEntry.type === 'back_forward')) ||
     (!navigationEntry && legacyNavigation && (legacyNavigation.type === 1 || legacyNavigation.type === 2))
-  );
-  function clearRestoredNavigationPending() { restoredNavigationPending = false; }
+  ) ? 'document' : null;
+  function stopHeaderRestore() { headerRestore = null; }
   function updateHeader() {
     var currentY = window.scrollY;
-    // The first scroll after reload/history traversal may be browser restoration,
-    // not user input. Re-seed the baseline without hiding the mobile header.
-    if (restoredNavigationPending) {
-      restoredNavigationPending = false;
+    // A rebuilt document can scroll several times as layout settles after
+    // history restoration. Keep re-seeding until the first scroll gesture.
+    // A cached document only needs its initial position restored.
+    if (headerRestore) {
+      if (headerRestore === 'bfcache') stopHeaderRestore();
       lastScrollY = currentY;
       scrollDelta = 0;
       ticking = false;
@@ -1414,7 +1415,7 @@ function cbFaq(el){
     } else if (header) { header.classList.remove('header-hidden'); }
     lastScrollY = currentY; ticking = false;
   }
-  // History restoration completes before the next rendering frame; sample there.
+  // Sample the restored position in a frame, outside the parser.
   var headerSyncPending = false;
   function applyHeaderPositionSync() {
     headerSyncPending = false;
@@ -1434,11 +1435,11 @@ function cbFaq(el){
   }
   window.addEventListener('scroll', function() { if (!ticking) { requestAnimationFrame(updateHeader); ticking = true; } }, { passive: true });
   window.addEventListener('pageshow', function(event) {
-    if (event && event.persisted) restoredNavigationPending = true;
+    if (event && event.persisted) headerRestore = 'bfcache';
     scheduleHeaderPositionSync();
   });
   // Real user intent cancels the restoration guard before the next scroll event.
-  window.addEventListener('wheel', clearRestoredNavigationPending, { passive: true });
+  window.addEventListener('wheel', stopHeaderRestore, { passive: true });
   // A tap is not a scroll gesture: keep the restoration guard until vertical touch movement.
   var touchStartY = null;
   window.addEventListener('touchstart', function(event) {
@@ -1448,13 +1449,13 @@ function cbFaq(el){
   window.addEventListener('touchmove', function(event) {
     var touch = event.touches && event.touches[0];
     if (touch && touchStartY !== null && Math.abs(touch.clientY - touchStartY) > 3) {
-      clearRestoredNavigationPending();
+      stopHeaderRestore();
     }
   }, { passive: true });
   window.addEventListener('touchend', function() { touchStartY = null; }, { passive: true });
   window.addEventListener('touchcancel', function() { touchStartY = null; }, { passive: true });
   window.addEventListener('keydown', function(event) {
-    if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key)) clearRestoredNavigationPending();
+    if (/^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test(event.key)) stopHeaderRestore();
   });
   window.addEventListener('popstate', scheduleHeaderPositionSync);
   window.addEventListener('hashchange', scheduleHeaderPositionSync);

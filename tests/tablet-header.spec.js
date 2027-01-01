@@ -341,3 +341,25 @@ test('homepage header restores visibility after browser Back and reload at deskt
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(beforeReloadScroll);
   await expect(header).not.toHaveClass(/header-hidden/);
 });
+
+test('header restored scroll ignores later layout shifts until the first gesture', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await installHeaderScrollProbe(page, 0);
+  for (const route of ['/', '/prigorody/gatchina/']) {
+    await page.goto(route, { waitUntil: 'load' });
+    await page.reload({ waitUntil: 'load' });
+    await awaitInitialHeaderPageshow(page);
+    const header = page.locator('#siteHeader');
+    // Chromium can restore first, then anchor again as the page finishes layout.
+    await setHeaderScrollAndDispatch(page, 1400);
+    await setHeaderScrollAndDispatch(page, 1493);
+    await advanceHeaderFrame(page);
+    expect(await header.evaluate(el => el.classList.contains('header-hidden')), route).toBe(false);
+    await expect(header).toHaveClass(/scrolled/);
+    await page.evaluate(() => window.dispatchEvent(new WheelEvent('wheel', { deltaY: 20 })));
+    await setHeaderScrollAndDispatch(page, 1513);
+    await expect(header).not.toHaveClass(/header-hidden/);
+    await setHeaderScrollAndDispatch(page, 1574);
+    await expect(header).toHaveClass(/header-hidden/);
+  }
+});
