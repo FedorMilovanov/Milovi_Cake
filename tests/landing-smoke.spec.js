@@ -470,7 +470,7 @@ test.describe('premium media blocks', () => {
     await page.goto('/svadebnye-torty/', { waitUntil: 'domcontentloaded' });
     const card = page.locator('#wedStyles .lp-card').nth(2);
     await expect(card).toContainText('Визуализация оформления');
-    await expect(card).toContainText('меренговые рулеты');
+    await expect(card.getByRole('link', { name: 'меренговые рулеты' })).toHaveAttribute('href', '/meringue-roll/');
     await expect(card).toContainText('Павлова');
     await expect(card).toContainText('художественный вариант свадебной подачи');
     await expect(card.locator('img')).toHaveAttribute('src', '/img/wedding-cupcakes-styled.webp');
@@ -516,6 +516,9 @@ test.describe('premium media blocks', () => {
       const photo = page.locator('.wed-proof-cake-visual img');
       await photo.scrollIntoViewIfNeeded();
       await expect.poll(() => photo.evaluate((img) => img.currentSrc)).toContain('/img/gallery/gallery-11-mobile.avif');
+      const repeat = page.locator('#wedStyles img').first();
+      await repeat.scrollIntoViewIfNeeded();
+      await expect.poll(() => repeat.evaluate(img => img.currentSrc)).toBe(await photo.evaluate(img => img.currentSrc));
       const layout = await page.evaluate(() => {
         const video = document.querySelector('.wed-proof-video-frame video');
         const rect = video.getBoundingClientRect();
@@ -812,16 +815,23 @@ test.describe('premium media blocks', () => {
     await expect.poll(() => cards.nth(1).locator('img').evaluate((img) => img.naturalWidth)).toBeGreaterThan(0);
     const portrait = await cards.nth(1).locator('img').evaluate((img) => img.naturalHeight > img.naturalWidth);
     expect(portrait).toBe(true);
-    for (const width of [320, 390, 561, 768, 900, 1440]) {
+    for (const width of [320, 390, 560, 561, 768, 860, 900, 1440]) {
       await page.setViewportSize({ width, height: 844 });
       const layout = await page.evaluate(() => ({
+        cake: document.querySelectorAll('#wedStyles .lp-card img')[1].getBoundingClientRect().toJSON(),
+        prices: [...document.querySelectorAll('#wedStyles .lp-card strong')].map(el => el.getBoundingClientRect().top),
+        formats: [...document.querySelectorAll('#wedStyles .lp-card')].map(el => el.scrollWidth - el.clientWidth),
         photos: [...document.querySelectorAll('#wedStyles .lp-card img')]
           .map((img) => img.getBoundingClientRect().height),
         labelSize: parseFloat(getComputedStyle(document.querySelector('.wed-collection-index')).fontSize),
         columns: getComputedStyle(document.querySelector('.wed-collection-grid')).gridTemplateColumns.split(' ').length,
         overflow: document.documentElement.scrollWidth - innerWidth,
       }));
-      expect(layout.photos.every((height) => height <= 480 && Math.abs(height - layout.photos[0]) < 1)).toBe(true);
+      expect(layout.photos.every((height) => height > 0 && height <= 480 && Math.abs(height - layout.photos[0]) < 1)).toBe(true);
+      // The top decoration and the cake stand occupy almost all of the 3:4 source.
+      expect(layout.cake.height / layout.cake.width, String(width)).toBeGreaterThanOrEqual(1.24);
+      expect(Math.max(...layout.formats)).toBeLessThanOrEqual(1);
+      if (width > 860) expect(Math.max(...layout.prices) - Math.min(...layout.prices)).toBeLessThanOrEqual(1);
       expect(layout.labelSize).toBeGreaterThanOrEqual(10);
       expect(layout.columns).toBe(width <= 375 ? 1 : width <= 860 ? 2 : 4);
       expect(layout.overflow).toBeLessThanOrEqual(1);
@@ -1401,6 +1411,30 @@ test.describe('homepage structured data and links', () => {
 });
 
 test.describe('revised navigation and credentials', () => {
+  test('meringue cutouts stay beside the headings and outside all order details', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
+    await page.evaluate(() => document.fonts.ready);
+    await expect(page.locator('.ingredient-price')).toHaveText(/2\s800\s₽\s*1\s100\sг/);
+    for (const width of [320, 390, 481, 699, 700, 768, 769, 820, 1024, 1025, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      const sections = await page.locator('.split-text').evaluateAll(nodes => nodes.map(node => {
+        const rect = selector => node.querySelector(selector).getBoundingClientRect();
+        const art = rect('picture img');
+        const title = rect('h2');
+        const box = node.getBoundingClientRect();
+        const clipped = [...node.querySelectorAll('.ingredient, .ingredient-name, .ingredient-desc, h2')]
+          .filter(el => el.scrollWidth > el.clientWidth + 1).map(el => el.textContent.trim());
+        return { visible: art.width > 0 && art.height > 0,
+          contained: art.right <= box.right && art.left >= box.left && art.top >= box.top,
+          beside: title.right < art.left, clear: art.bottom <= rect('.sec-body').top, clipped };
+      }));
+      expect(sections, String(width)).toEqual(Array(2).fill({
+        visible: true, contained: true, beside: true, clear: true, clipped: [],
+      }));
+    }
+  });
+
   test('meringue storage terms remain readable and match the FAQ schema', async ({ page }) => {
     await page.goto('/meringue-roll/', { waitUntil: 'domcontentloaded' });
     await expect(page.locator('#loader')).toBeHidden();
@@ -3144,6 +3178,16 @@ test('meringue decorative backgrounds remain lazy and fill their sections', asyn
   await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(() => localStorage.setItem('milovi_analytics_consent_v1', 'denied'));
   await page.goto('/meringue-roll/', {waitUntil:'domcontentloaded'});
+  // These three headings always sit on dark photos, even in the light theme.
+  const accents = page.locator('.style-band-quote em, .delivery-section h2 em');
+  await expect(accents).toHaveCount(3);
+  for (const theme of ['dark', 'light']) {
+    await page.evaluate(value => document.documentElement.dataset.theme = value, theme);
+    await expect.poll(() => accents.evaluateAll(nodes => nodes.map(node => {
+      const css = getComputedStyle(node);
+      return [css.color, css.backgroundImage];
+    }))).toEqual(Array(3).fill(['rgb(232, 184, 122)', 'none']));
+  }
   const images=page.locator('img.style-band-photo,img.delivery-bg');
   await expect(images).toHaveCount(3);
   const sources=['../img/meringue_roll_bg.webp','../img/meringue_roll_bg.webp','../img/meringue_roll_4.webp'];
@@ -3157,7 +3201,8 @@ test('meringue decorative backgrounds remain lazy and fill their sections', asyn
     await image.scrollIntoViewIfNeeded();
     await expect.poll(()=>image.evaluate(e=>e.complete&&e.naturalWidth>0)).toBe(true);
     const geometry=await image.evaluate(e=>{
-      const r=e.getBoundingClientRect(),p=e.parentElement.getBoundingClientRect(),s=getComputedStyle(e);
+      const section=e.matches('.delivery-bg')?e.closest('.delivery-section'):e.parentElement;
+      const r=e.getBoundingClientRect(),p=section.getBoundingClientRect(),s=getComputedStyle(e);
       return {delta:Math.max(Math.abs(r.width-p.width),Math.abs(r.height-p.height),Math.abs(r.left-p.left),Math.abs(r.top-p.top)),fit:s.objectFit,opacity:s.opacity,filter:s.filter};
     });
     expect(geometry.delta).toBeLessThanOrEqual(1);

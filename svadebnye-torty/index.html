@@ -886,7 +886,34 @@ html[data-theme="dark"] .lp-theme-toggle .lp-ti-sun{display:block}
 
 
 <style id="wed-premium-editorial-20261118">
-/* Consolidated editorial rhythm, scoped to wedding; no global UI overrides. */
+/* Let the caption grow while keeping each price on the same baseline. */
+.wed-wrap #wedStyles .lp-section-head p { text-wrap: balance; }
+.wed-wrap #wedStyles .lp-card,
+.wed-wrap #wedStyles .lp-card-body { display: flex; flex-direction: column; min-width: 0; }
+.wed-wrap #wedStyles picture { display: block; overflow: hidden; }
+.wed-wrap #wedStyles .lp-card-body { flex: 1; }
+.wed-wrap #wedStyles .lp-card h3 { line-height: 1.14; text-wrap: balance; }
+.wed-wrap #wedStyles .lp-card p { margin-bottom: 18px; font-size: 15px; line-height: 1.55; }
+.wed-wrap #wedStyles .lp-card strong {
+  margin-top: auto; padding-top: 14px; border-top: 1px solid var(--wed-divider);
+  font-size: 16px; font-weight: 500; letter-spacing: .015em; text-transform: none; color: var(--wed-accent);
+}
+.wed-wrap #wedStyles .lp-card a {
+  color: var(--wed-accent); text-decoration: underline; text-underline-offset: .2em;
+}
+.wed-wrap #wedStyles .lp-card a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+@media (min-width: 561px) and (max-width: 860px) {
+  .wed-wrap #wedStyles .lp-card { display: grid; grid-template-columns: min(41%, max(246px, 33vw)) minmax(0, 1fr); }
+  .wed-wrap #wedStyles .lp-card img { height: clamp(316px, 42vw, 360px); aspect-ratio: auto; }
+  .wed-wrap #wedStyles .lp-card-body { padding: clamp(16px, 3vw, 28px); justify-content: center; }
+  .wed-wrap #wedStyles .lp-card strong { margin-top: 0; }
+}
+@media (max-width: 560px) {
+  .wed-wrap #wedStyles { padding-top: 32px; }
+  .wed-wrap #wedStyles .lp-grid { max-width: 384px; margin-inline: auto; }
+  .wed-wrap #wedStyles .lp-card img { aspect-ratio: 4 / 5; }
+  .wed-wrap #wedStyles .lp-card-body { padding: 16px; }
+}
 .wed-wrap .wed-header-actions{display:flex;align-items:center;justify-content:flex-end;gap:9px;margin-left:auto;flex:0 0 auto}
 .wed-wrap .wed-header-actions .lp-theme-toggle{margin:0;flex:0 0 44px;width:44px;height:44px;min-width:44px}
 .wed-wrap .wed-header-actions .wed-mobile-menu{margin:0;flex:0 0 44px}
@@ -1367,9 +1394,14 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
   </div>
 </section>
 
-    <section class="lp-section" id="wedStyles"><div class="lp-section-head"><h2>Что можно заказать</h2><p>Каждый торт согласуем по вкусу, весу, цветовой гамме и декору. Ниже — практичные ориентиры по форматам.</p></div><div class="lp-grid">
+    <section class="lp-section" id="wedStyles"><div class="lp-section-head"><h2>Что можно заказать</h2><p>Выберите формат для своего праздника. Вкус, вес и оформление обсудим вместе.</p></div><div class="lp-grid">
         <article class="lp-card">
-          <picture><source type="image/avif" srcset="/img/gallery/gallery-11.avif"><img src="/img/gallery/gallery-11.webp" alt="Камерный свадебный торт" width="640" height="480" loading="lazy" decoding="async"/></picture>
+          <picture>
+            <source media="(max-width: 700px)" type="image/avif" srcset="/img/gallery/gallery-11-mobile.avif">
+            <source type="image/avif" srcset="/img/gallery/gallery-11.avif">
+            <source media="(max-width: 700px)" type="image/webp" srcset="/img/gallery/gallery-11-mobile.webp">
+            <img src="/img/gallery/gallery-11.webp" alt="Камерный свадебный торт с сухоцветами в разрезе" width="1000" height="526" loading="lazy" decoding="async"/>
+          </picture>
           <div class="lp-card-body">
             <span class="wed-collection-kicker">Реальная работа</span>
             <h3>Камерный свадебный торт</h3>
@@ -1379,7 +1411,7 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         </article>
         <article class="lp-card">
           <picture>
-            <source type="image/avif" srcset="/img/wedding-superhero-couple-sm.avif 480w, /img/wedding-superhero-couple.avif 720w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1100px) 33vw, 352px">
+            <source type="image/avif" srcset="/img/wedding-superhero-couple-sm.avif 480w, /img/wedding-superhero-couple.avif 720w" sizes="(max-width: 560px) min(382px, 100vw - 50px), (max-width: 860px) min(41vw, max(246px, 33vw)), (max-width: 1100px) 33vw, 352px">
             <img src="/img/wedding-superhero-couple.webp" alt="Двухъярусный сине-золотой торт с фотографиями пары в супергеройских костюмах на художественном свадебном фоне" width="720" height="960" loading="lazy" decoding="async"/>
           </picture>
           <div class="lp-card-body">
@@ -1391,13 +1423,13 @@ html[data-theme="light"] .wed-wrap #wedDateRecovery textarea{background:#fffaf3;
         </article>
         <article class="lp-card">
           <picture>
-            <source type="image/avif" srcset="/img/wedding-cupcakes-styled-sm.avif 480w, /img/wedding-cupcakes-styled.avif 720w" sizes="(max-width: 700px) calc(100vw - 48px), (max-width: 1100px) 33vw, 352px">
+            <source type="image/avif" srcset="/img/wedding-cupcakes-styled-sm.avif 480w, /img/wedding-cupcakes-styled.avif 720w" sizes="(max-width: 560px) min(382px, 100vw - 50px), (max-width: 860px) min(41vw, max(246px, 33vw)), (max-width: 1100px) 33vw, 352px">
             <img src="/img/wedding-cupcakes-styled.webp" alt="Художественная свадебная визуализация коробки с капкейками в розовых, бордовых и кремовых оттенках" width="720" height="960" loading="lazy" decoding="async"/>
           </picture>
           <div class="lp-card-body">
             <span class="wed-collection-kicker">Визуализация оформления</span>
             <h3>Десерты к свадьбе</h3>
-            <p>Капкейки (от 6 шт. одного вкуса), пирожные «Павлова» (от 2 шт.) и меренговые рулеты (2 800 ₽). На изображении — художественный вариант свадебной подачи капкейков.</p>
+            <p>Капкейки (от 6 шт. одного вкуса), пирожные «Павлова» (от 2 шт.) и <a href="/meringue-roll/">меренговые рулеты</a> (2&nbsp;800&nbsp;₽). На изображении — художественный вариант свадебной подачи капкейков.</p>
             <strong>от 350 ₽/шт.</strong>
           </div>
         </article></div></section>

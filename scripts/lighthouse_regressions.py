@@ -681,7 +681,7 @@ require(not re.search(r'<link[^>]*rel="preload"[^>]*meringue_roll-hero-[md](?:2x
 # Контракт адаптивных картинок на /meringue-roll/: каждый <source> обязан нести
 # и srcset, и sizes — иначе браузер берёт первый кандидат (1024w) и снова тянет
 # тяжёлый кадр в маленький слот. 11 <picture> = hero + 5 галерейных + 2 сплита
-# + 3 декора.
+# + 2 прозрачных иллюстрации + фон доставки из галереи.
 import re as _re
 meringue_pictures = _re.findall(r'<picture>.*?</picture>', meringue, _re.S)
 require(len(meringue_pictures) == 11, f'meringue pictures: {len(meringue_pictures)}, ожидалось 11')

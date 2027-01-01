@@ -81,33 +81,34 @@ test('@image-budget meringue: hero скачан один раз и уклады�
 });
 
 test('@image-budget meringue: суммарный вес отрисованных картинок в бюджете', async ({ page }, testInfo) => {
-  const { bytes } = await collectImageBytes(page);
+  const { bytes, requests } = await collectImageBytes(page);
   await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
   await scrollThrough(page);
   await page.waitForTimeout(600);
 
-  // These two existing CSS background assets became native lazy images.
-  // Keep the historical foreground budget unchanged and account for every
-  // background byte separately, with the original asset sizes as hard caps.
+  // The delivery backdrop must reuse the exact gallery file. A full-size
+  // fallback or a second thumbnail would undo the saving on a cold visit.
   const drawn = await page.evaluate(() => [...document.images]
     .filter((img) => img.currentSrc && img.currentSrc.startsWith(location.origin))
     .map((img) => ({ url: img.currentSrc, background: img.matches('.style-band-photo, .delivery-bg') })));
   const backgrounds = drawn.filter((img) => img.background);
   expect(backgrounds).toHaveLength(3);
-  const backgroundCaps = new Map([
-    ['meringue_roll_4.webp', 100814],
-    ['meringue_roll_bg.webp', 96172],
+  const gallery = await page.locator('.gallery-item img[src$="meringue_roll_4.webp"]').evaluate(img => img.currentSrc);
+  expect(backgrounds[2].url).toBe(gallery);
+  expect(backgrounds[0].url).toBe(backgrounds[1].url);
+  expect(new URL(backgrounds[0].url).pathname).toBe('/img/meringue_roll_bg.webp');
+  const caps = new Map([
+    ['meringue_roll_4-sm.avif', 13048],
+    ['meringue_roll_4-md.avif', 29827],
+    ['meringue_roll_4-lg.avif', 41360],
   ]);
-  const backgroundUrls = [...new Set(backgrounds.map((img) => img.url))];
-  expect(backgroundUrls.map((url) => new URL(url).pathname.split('/').pop()).sort())
-    .toEqual([...backgroundCaps.keys()].sort());
-  let backgroundTotal = 0;
-  for (const url of backgroundUrls) {
-    const size = await sizeOf(page, bytes, url);
-    expect(size, url).toBeLessThanOrEqual(backgroundCaps.get(new URL(url).pathname.split('/').pop()));
-    backgroundTotal += size;
-  }
-  expect(backgroundTotal).toBeLessThanOrEqual(196986);
+  const thumbnail = new URL(gallery).pathname.split('/').pop();
+  expect([...caps.keys()]).toContain(thumbnail);
+  expect(await sizeOf(page, bytes, gallery), thumbnail).toBeLessThanOrEqual(caps.get(thumbnail));
+  // The thumbnail is counted in the foreground budget below. Only the
+  // shared band photo may incur an additional background download.
+  expect(await sizeOf(page, bytes, backgrounds[0].url)).toBeLessThanOrEqual(96172);
+  expect(requests.some(url => new URL(url).pathname === '/img/meringue_roll_4.webp')).toBe(false);
   const unique = [...new Set(drawn.filter((img) => !img.background).map((img) => img.url))];
 
   let total = 0;
@@ -194,7 +195,7 @@ test('@image-budget meringue: decorative cutouts preserve alpha in every respons
   await page.goto(PAGE, { waitUntil: 'domcontentloaded' });
   const result = await page.evaluate(async () => {
     const pictures = [...document.querySelectorAll('picture')].filter(p =>
-      p.querySelector('.roll-float, .box-float, .box-float-mobile'));
+      p.querySelector('.roll-float, .box-float'));
     const measured = [];
     const urls = new Map();
     for (const picture of pictures) {
@@ -234,9 +235,9 @@ test('@image-budget meringue: decorative cutouts preserve alpha in every respons
       measured.push({ url: new URL(url).pathname, clear: clear / pixels,
         solid: solid / pixels, alphaMAE: loss / pixels });
     }
-    return { pictures: pictures.length, measured };
+    return { pictures: pictures.map(p => p.querySelector('img').className), measured };
   });
-  expect(result.pictures).toBe(3);
+  expect(result.pictures).toEqual(['roll-float', 'box-float']);
   expect(result.measured).toHaveLength(8);
   for (const image of result.measured) {
     expect(image.clear, image.url + ' lost transparent background').toBeGreaterThan(.1);
